@@ -1355,7 +1355,12 @@ function buildCatalog(cat){
          default (the buyer picks one). Pictures = GAF's own Timberline HDZ close-ups (product-assets.gaf.com tlhdz-<colour>_1000.jpg),
          700px → selection-photos/roof/gaf-<slug>.jpg. $0 until priced in Every price. */
       ext.qs.splice(at + 2, 0, { id:'roof', bt:'', num:174, t:'Roof Shingles', cc:(ext.qs[Math.max(0, at - 1)] || {}).cc, line:'', room:ext, opt:1, type:'bt', v1:0, one:true, photo:true,
-        c:['Weathered Wood', 'Charcoal', 'Pewter Gray'].map(n=>({ t:'GAF Timberline HDZ - ' + n, p:0, unit:'', brand:'GAF Timberline HDZ', note:'architectural shingles', img:'selection-photos/roof/gaf-' + slugOf(n) + '.jpg' })) }); } }
+        c:['Weathered Wood', 'Charcoal', 'Pewter Gray'].map(n=>({ t:'GAF Timberline HDZ - ' + n, p:0, unit:'', brand:'GAF Timberline HDZ', note:'architectural shingles', img:'selection-photos/roof/gaf-' + slugOf(n) + '.jpg' })) });
+      /* CAST STONE (owner, 2026-12-02: "cultured stone cast fit series colors parchment, French gray and carbon … heading cast stone … default
+         none"): right after Roof Shingles; "None" preset (vesta:true → stdOf). Pictures = Cultured Stone's own Cast-Fit 8x16 profile photos
+         (westlakeroyalbuildingproducts.com/sites/default/files/2025-04/CS_Profile…), centre-cropped 700px → selection-photos/stone/cs-<slug>.jpg. */
+      ext.qs.splice(at + 3, 0, { id:'caststone', bt:'', num:174, t:'Cast Stone', cc:(ext.qs[Math.max(0, at - 1)] || {}).cc, line:'', room:ext, opt:1, type:'bt', v1:0, one:true, photo:true, vesta:true,
+        c:[{ t:'None', p:0, unit:'', noimg:'No cast stone' }, ...['Parchment', 'French Gray', 'Carbon'].map(n=>({ t:'Cultured Stone Cast-Fit - ' + n, p:0, unit:'', brand:'Cultured Stone Cast-Fit', note:'cast stone veneer', img:'selection-photos/stone/cs-' + slugOf(n) + '.jpg' }))] }); } }
   FOLLOW_UPS.forEach(([id, after, rid, title, cc, make, afterRe])=>{
     const parent = SECTIONS.flatMap(r=>r.qs).filter(q=>after.includes(q.bt) && (!rid || q.room.id === rid)); if(!parent.length) return;
     const sec = parent[0].room, at = sec.qs.lastIndexOf(parent[parent.length - 1]);
