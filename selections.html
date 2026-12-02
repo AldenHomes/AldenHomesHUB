@@ -792,6 +792,7 @@ const FOLLOW_UPS = [
   ['ttcolor', ['182'], null, 'Composite Porch Color (TimberTech)', 40, ()=>TIMBERTECH.map(n=>({ t:'TimberTech - ' + n, p:0, unit:'', brand:'TimberTech', img:MISC + 'timbertech-' + slugOf(n) + '.jpg' }))],
   ['railstyle', ['610'], null, 'Deck Railing Style', 41, ()=>[['Black pickets', 'railing-black-pickets'], ['Cable railing', 'railing-cable'], ['White railing', 'railing-white']].map(([t, img])=>({ t, p:0, unit:'', img:MISC + img + '.jpg' }))],
 ];
+const ZERO_ENTRY = [['ze_house', 'Zero Entry: Garage into House'], ['ze_deck', 'Zero Entry: Deck/Patio'], ['ze_door', 'Zero Entry: Front Door to Porch'], ['ze_walk', 'Zero Entry: Walk to Porch']];
 const WANT_FIRST = { '510':'Add a bar faucet in the butlers pantry', '530':'Add a soap dispenser', '532':'Add a pot filler', '534':'Add an air switch for the garbage disposal' };
 const KIT_CHROME_C = ['7594', '7185', 'S3945', 'S3946', 'S3947', 'S3948'];
 const AIR_BUTTON = { ch:'CH', ss:'SN', orb:'BRB', brass:'BG', black:'BL' };
@@ -934,8 +935,8 @@ function patioChoices(bt, list){
   if(bt === '152') return [{ t:'Therma-Tru S6021 man door', p:0, unit:'' }, { t:"Therma-Tru S86021 man door (8')", p:0, unit:'' }, { t:'No man door', p:0, unit:'' }];
   /* SUMP (owner, 2026-12-02): a sump pit is the no-charge default (stdOf); the sump pump keeps BuilderTrend's price; an in-ground basement
      has the sump included in the base price. Added at the END so the BT choices keep their indexes. */
-  // zero entry (owner, 2026-12-02): more zero entry spots on the Garage to House Door question, appended so older answers keep their indexes
-  if(bt === '164') return [...list, { t:'Zero entry deck/patio', p:0, unit:'', side:true }, { t:'Zero entry front door to porch', p:0, unit:'', side:true }, { t:'Zero entry walk to porch', p:0, unit:'', side:true }];
+  // zero entry (owner, 2026-12-02): zero entry is now its own Yes / No questions (ZERO_ENTRY); BT 164 keeps only the deadbolt
+  if(bt === '164') return list.filter(c=>!/zero entry/i.test(c.t));
   if(bt === '140') return [...list, { t:'In-ground basement (sump included in base price)', p:0, unit:'' }];
   if(bt === '600') return [{ t:'Patio', p:rawPrice('602', /patio/i), unit:'sq ft' }, { t:'Deck', p:rawPrice('602', /deck/i), unit:'sq ft' }];
   if(bt === '640') return list.flatMap(c=>/add covered/i.test(c.t) ? [{ ...c, t:'Covered patio (10x14)', unit:'' }, { ...c, t:'Covered deck (10x14)', unit:'' }] : [c]);
@@ -1315,6 +1316,12 @@ function buildCatalog(cat){
       c:FIN_CHOICES.map(({ baths, ...x })=>({ ...x, ...(rid === 'mbath' ? { k:x.k + '-m' } : rid === 'powder' ? { k:x.k + '-p' } : {}), p:null, unit:'' })) });
     sec.qs.unshift({ id:'col_' + rid, bt:'', num, t:'Faucet Collection - ' + sec.name, cc:50, line:'', room:sec, opt:1, type:'bt', v1:0, one:true, photo:true, col:true, tw:'Faucet Collection',
       c:FAUCETS.map(x=>({ t:x.name, p:0, p0:0, unit:'', img:moenImg(x.lav[0][0]), model:x.lav[0][0], fins:x.fins, sub:x.fins.map(k=>FIN_LABEL[k]).join(' · ') })) }); });
+  /* ZERO ENTRY (owner, 2026-12-02: "yes or no questions that way they show up on the final sheet"): four Yes / No questions right
+     after BT 164 Garage to House Door; "No" is the preset default and prints on the sheets (stdOf, order) until Yes is picked. */
+  { const gar = SECTIONS.find(r=>r.qs.some(q=>q.bt === '164'));
+    if(gar){ const at = gar.qs.findIndex(q=>q.bt === '164'), cc = gar.qs[at].cc;
+      gar.qs.splice(at + 1, 0, ...ZERO_ENTRY.map(([id, t])=>({ id, bt:'', num:164, t, cc, line:'', room:gar, opt:1, type:'bt', v1:0, one:true, ze:true,
+        c:[{ t:'Yes', p:0, unit:'' }, { t:'No', p:0, unit:'' }] }))); } }
   FOLLOW_UPS.forEach(([id, after, rid, title, cc, make, afterRe])=>{
     const parent = SECTIONS.flatMap(r=>r.qs).filter(q=>after.includes(q.bt) && (!rid || q.room.id === rid)); if(!parent.length) return;
     const sec = parent[0].room, at = sec.qs.lastIndexOf(parent[parent.length - 1]);
@@ -1401,6 +1408,7 @@ const stdOf = (q, L)=>mmPorch(q, L) ? { label:'L10 composite front porch', idx: 
   : q.bt === '608' ? { label:'#1 pressure treated' }
   : q.bt === '701' ? { label:'White windows' }
   : q.id === 'bstairs' ? { label:'Closed stairs to basement' }
+  : q.ze ? { label:'No', idx:1, order:true }
   : q.bt === '140' ? { label:'Sump pit', order:true }   // sump (owner, 2026-12-02): pit preset, pump or in-ground basement replace it
   : q.bt === '128' ? { label:"8' basement walls (standard height)" }   // foundation walls (owner, 2026-11-11): 8' preset, 9' / 10' are upgrades
   : q.bt === '780' ? { label:'Interior paint - flat ceiling/flat walls' }
@@ -2257,7 +2265,7 @@ const NR_CAPTION = { 'ceiling-vault':'Vaulted', 'ceiling-cathedral':'Cathedral',
 const nrGalleryHtml = q=>!q || !q.nrGallery ? '' : `<div class="nr-gal n${Math.min(q.nrGallery.length, 3)}">${q.nrGallery.map(f=>{ const cap = q.nrGallery.length > 1 ? NR_CAPTION[f.split('/').pop().replace('.jpg', '')] || '' : ''; return `<figure><img src="${esc(f)}" alt="${esc(cap || qTitle(q))}" loading="lazy">${cap ? `<figcaption>${esc(cap)}</figcaption>` : ''}</figure>`; }).join('')}</div>`;
 function nrPictures(){
   const hit = nrHit;
-  ALL_QS.filter(q=>String(q.bt) === '164').forEach(q=>{ q.nrGallery = ['selection-photos/options/garage-step.jpg', 'selection-photos/options/garage-zero-entry.jpg']; const z = q.c.find(c=>/zero entry/i.test(c.t)); if(z) z.nrThumb = q.nrGallery[1]; });
+  ALL_QS.filter(q=>q.id === 'ze_house').forEach(q=>{ q.nrGallery = ['selection-photos/options/garage-step.jpg', 'selection-photos/options/garage-zero-entry.jpg']; q.c[0].nrThumb = q.nrGallery[1]; });
   ALL_QS.forEach(q=>{ q.c.forEach(c=>{ if(c.img) return; const name = String(c.show || c.t), r = NR_PICS.find(([k, re])=>hit(k, q) && re.test(name)); if(r){ c.img = 'selection-photos/options/' + r[2] + '.jpg'; c.nrPic = true; } });
     const nrc = q.c.filter(c=>c.nrPic), pics = nrc.map(c=>c.img); let stdPic = '';
     try{ const so = stdOf(q, { answers:{}, custom:[], model:'', line:'', id:'' }); if(so && !q.c.some(c=>c.t === so.label)) stdPic = nrStdPic(q, so.label); } catch(e){}
