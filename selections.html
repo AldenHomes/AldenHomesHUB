@@ -1011,6 +1011,18 @@ const PHOTO_SETS = {
       'Greystone', 'Indigo', 'Lighthouse Red', 'Metropolitan Gray', 'Mocha', 'Nantucket', 'Oceanside', 'Pearl', 'Polaris', 'Regatta', 'Rye', 'Saddle', 'Slate',
       'Smoky Ash', 'Spruce', 'Stone Harbor', 'Wheat'], photos: true, ver: 2 },   // Market Square lap, double 4" (owner, 2026-11-02): Westlake's own shading picture over each colour's code from westlakeroyalbuildingproducts.com; ver = new picture link so phones don't keep the old ones
   ] },
+  /* BOARD & BATTEN (owner, 2026-12-02: "board and batten color choices… from the same companies as the siding… just like the siding
+     question"): BT 174. CertainTeed = their own Board & Batten swatch photos (certainteed.widen.net, 30 colours, Rough Cedar, 700px);
+     Exterior Portfolio = Westlake's see-through Board & Batten house picture over each colour's code from their page (same 28 colours
+     as the siding), cropped to the board & batten gables. Pictures in selection-photos/board-batten/. */
+  '174': { dir: 'board-batten', groups: [
+    { brand: 'CertainTeed', code: 'ct', note: 'Board & Batten, rough cedar finish', names: ['Autumn Red', 'Brownstone', 'Castle Stone', 'Charcoal Gray', 'Colonial White', 'Cypress',
+      'Deep Mineral', 'Desert Tan', 'Espresso', 'Flagstone', 'Forest', 'Granite Gray', 'Graystone', 'Herringbone', 'Melrose', 'Midnight Blue', 'Natural Clay', 'Pacific Blue',
+      'Sable Brown', 'Sandstone Beige', 'Savannah Wicker', 'Slate', 'Smoky Gray', 'Snow', 'Sparrow', 'Spruce', 'Sterling Gray', 'Tuxedo', 'Weathered Wood', 'Wedgewood Blue'], photos: true },
+    { brand: 'Exterior Portfolio', code: 'ep', note: 'Board & Batten (shown in the gables) · colors from the Exterior Portfolio color chart', names: ['Almost Midnight', 'Aspen White', 'Bone', 'Canyon', 'Carbon', 'Clay', 'Country Beige', 'Cypress', 'Driftwood', 'Espresso', 'Graphite',
+      'Greystone', 'Indigo', 'Lighthouse Red', 'Metropolitan Gray', 'Mocha', 'Nantucket', 'Oceanside', 'Pearl', 'Polaris', 'Regatta', 'Rye', 'Saddle', 'Slate',
+      'Smoky Ash', 'Spruce', 'Stone Harbor', 'Wheat'], photos: true },
+  ] },
 };
 const slugOf = t=>String(t).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 /* FRONT DOOR (owner, 2026-10-27: "click through and they would be on a fake house… as you hit next the next one pops in"; doors come
