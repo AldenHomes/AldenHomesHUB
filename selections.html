@@ -793,6 +793,8 @@ const FOLLOW_UPS = [
   ['railstyle', ['610'], null, 'Deck Railing Style', 41, ()=>[['Black pickets', 'railing-black-pickets'], ['Cable railing', 'railing-cable'], ['White railing', 'railing-white']].map(([t, img])=>({ t, p:0, unit:'', img:MISC + img + '.jpg' }))],
 ];
 const VESTA_COLORS = ['Warm Teak', 'Natural Oak', 'Smokey Ash', 'Amber Cherry', 'Gilded Grain', 'Autumn Thistle', 'Aged Walnut', 'Dark Espresso', 'Driftwood', 'Sand Dollar'];
+const SHAKE_COLORS = [['Smart Styles', ['Country Beige', 'Wheat', 'Aspen White', 'Cypress', 'Pearl', 'Mocha', 'Saddle', 'Clay', 'Bone', 'Greystone', 'Rye', 'Driftwood']],
+  ['Smart Styles Woodland', ['Black Walnut', 'Sedona Shadow', 'Mountain Ash', 'Rustic Gray']], ['Smart Styles Weathered', ['Gray Moss', 'Cottonwood', 'Aged Pewter', 'Stonehedge']]];
 const ZERO_ENTRY = [['ze_house', 'Zero Entry: Garage into House'], ['ze_deck', 'Zero Entry: Deck/Patio'], ['ze_door', 'Zero Entry: Front Door to Porch'], ['ze_walk', 'Zero Entry: Walk to Porch']];
 const WANT_FIRST = { '510':'Add a bar faucet in the butlers pantry', '530':'Add a soap dispenser', '532':'Add a pot filler', '534':'Add an air switch for the garbage disposal' };
 const KIT_CHROME_C = ['7594', '7185', 'S3945', 'S3946', 'S3947', 'S3948'];
@@ -1343,7 +1345,12 @@ function buildCatalog(cat){
   { const ext = SECTIONS.find(r=>r.qs.some(q=>q.bt === '174')) || SECTIONS.find(r=>r.id === 'ext');
     if(ext){ const i174 = ext.qs.findIndex(q=>q.bt === '174'), at = i174 >= 0 ? i174 + 1 : ext.qs.length;
       ext.qs.splice(at, 0, { id:'vesta', bt:'', num:174, t:'Metal Wood-Look Siding', cc:(ext.qs[Math.max(0, at - 1)] || {}).cc, line:'', room:ext, opt:1, type:'bt', v1:0, one:true, photo:true, vesta:true,
-        c:[{ t:'None', p:0, unit:'', noimg:'No metal wood-look siding' }, ...VESTA_COLORS.map(n=>({ t:'Vesta HD3 Woodgrain - ' + n, p:0, unit:'', brand:'Vesta HD3 Woodgrain', note:'Quality Edge steel plank siding', img:'selection-photos/vesta/vesta-' + slugOf(n) + '.jpg' }))] }); } }
+        c:[{ t:'None', p:0, unit:'', noimg:'No metal wood-look siding' }, ...VESTA_COLORS.map(n=>({ t:'Vesta HD3 Woodgrain - ' + n, p:0, unit:'', brand:'Vesta HD3 Woodgrain', note:'Quality Edge steel plank siding', img:'selection-photos/vesta/vesta-' + slugOf(n) + '.jpg' }))] });
+      /* SHAKES (owner, 2026-12-02, Exterior Portfolio colour card: "just the first column" = D7" cedar shingle, every colour on it):
+         right after the Vesta question; "None" preset (stdOf). Pictures = Westlake's own D7 shingle photo per colour (Portsmouth
+         Shake & Shingles page, where Exterior Portfolio's Smart Styles now live), 700px → selection-photos/shakes/ep-<slug>.jpg. */
+      ext.qs.splice(at + 1, 0, { id:'shakes', bt:'', num:174, t:'Shake Siding', cc:(ext.qs[Math.max(0, at - 1)] || {}).cc, line:'', room:ext, opt:1, type:'bt', v1:0, one:true, photo:true, vesta:true,
+        c:[{ t:'None', p:0, unit:'', noimg:'No shake siding' }, ...SHAKE_COLORS.flatMap(([grp, names])=>names.map(n=>({ t:'Exterior Portfolio ' + grp + ' - ' + n, p:0, unit:'', brand:'Exterior Portfolio ' + grp, note:'D7" cedar shingle', img:'selection-photos/shakes/ep-' + slugOf(n) + '.jpg' })))] }); } }
   FOLLOW_UPS.forEach(([id, after, rid, title, cc, make, afterRe])=>{
     const parent = SECTIONS.flatMap(r=>r.qs).filter(q=>after.includes(q.bt) && (!rid || q.room.id === rid)); if(!parent.length) return;
     const sec = parent[0].room, at = sec.qs.lastIndexOf(parent[parent.length - 1]);
