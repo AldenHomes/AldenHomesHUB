@@ -1360,7 +1360,13 @@ function buildCatalog(cat){
          none"): right after Roof Shingles; "None" preset (vesta:true → stdOf). Pictures = Cultured Stone's own Cast-Fit 8x16 profile photos
          (westlakeroyalbuildingproducts.com/sites/default/files/2025-04/CS_Profile…), centre-cropped 700px → selection-photos/stone/cs-<slug>.jpg. */
       ext.qs.splice(at + 3, 0, { id:'caststone', bt:'', num:174, t:'Cast Stone', cc:(ext.qs[Math.max(0, at - 1)] || {}).cc, line:'', room:ext, opt:1, type:'bt', v1:0, one:true, photo:true, vesta:true,
-        c:[{ t:'None', p:0, unit:'', noimg:'No cast stone' }, ...['Parchment', 'French Gray', 'Carbon'].map(n=>({ t:'Cultured Stone Cast-Fit - ' + n, p:0, unit:'', brand:'Cultured Stone Cast-Fit', note:'cast stone veneer', img:'selection-photos/stone/cs-' + slugOf(n) + '.jpg' }))] }); } }
+        c:[{ t:'None', p:0, unit:'', noimg:'No cast stone' }, ...['Parchment', 'French Gray', 'Carbon'].map(n=>({ t:'Cultured Stone Cast-Fit - ' + n, p:0, unit:'', brand:'Cultured Stone Cast-Fit', note:'cast stone veneer', img:'selection-photos/stone/cs-' + slugOf(n) + '.jpg' }))] });
+      /* FASCIA / SOFFIT / SPOUTING (owner, 2026-12-02: "we use plygem mastic and just want to offer the colors of white and black";
+         soffit = V-groove): three questions after Cast Stone, White / Black, no default (the buyer picks). Pictures are DRAWN (scratchpad
+         trim/draw.ps1 → selection-photos/trim/<kind>-<white|black>.jpg) — Ply Gem's site has only one small white soffit photo. */
+      [['fascia', 'Fascia Color', 'fascia'], ['soffit', 'Soffit Color (V-groove)', 'V-groove soffit'], ['spouting', 'Spouting Color', 'spouting']].forEach(([id, t, what], i)=>
+        ext.qs.splice(at + 4 + i, 0, { id, bt:'', num:174, t, cc:(ext.qs[Math.max(0, at - 1)] || {}).cc, line:'', room:ext, opt:1, type:'bt', v1:0, one:true, photo:true,
+          c:['White', 'Black'].map(n=>({ t:'Ply Gem Mastic - ' + n, p:0, unit:'', brand:'Ply Gem Mastic', note:what, img:'selection-photos/trim/' + id + '-' + n.toLowerCase() + '.jpg' })) })); } }
   FOLLOW_UPS.forEach(([id, after, rid, title, cc, make, afterRe])=>{
     const parent = SECTIONS.flatMap(r=>r.qs).filter(q=>after.includes(q.bt) && (!rid || q.room.id === rid)); if(!parent.length) return;
     const sec = parent[0].room, at = sec.qs.lastIndexOf(parent[parent.length - 1]);
