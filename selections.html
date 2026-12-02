@@ -1499,6 +1499,7 @@ function lines(L){
     r.qs.forEach(q=>{ if(!asked(q, L)) return;
       q.c.forEach((c, i)=>{
       const k = q.id + '#' + i, a = L.answers[k]; if(!a || !a.qty) return;
+      if(/^no man door/i.test(c.t)) return;   // nothing to build or order, so it stays off the sheets (owner, 2026-12-02)
       out.push({ key:k, q, where:'', label:(q.col && FAUCET_COUNT[q.room.id] ? c.t + ' — ' + FAUCET_COUNT[q.room.id] : q.ceil ? ceilLabel(L, c, a.qty) : (q.fauc || q.sh || c.gb) && (c.model || c.kit) ? orderLabel(q, c, L) : q.id === 'fdcolor' ? 'Benjamin Moore ' + (a.label || '(name to come)') : c.spec ? (c.show || c.t) + ' — ' + c.spec : c.t) + (c.unit ? ' · ' + a.qty.toLocaleString('en-US') + ' ' + c.unit : a.qty > 1 && !c.ceilAdd ? ' × ' + a.qty : ''), price:a.price * a.qty, cost:0, std:false, count:a.qty, tbd: c.kf ? optPrice(headPriceKey(c, L, q)) == null : c.k ? optPrice(c.k) == null : c.ceilAdd ? ceilFt() == null : c.p == null });
       });
       const so = stdOf(q, L);
@@ -1908,6 +1909,9 @@ function render(){
   document.body.classList.toggle('present', !!PRESENT);
   if(PRESENT){ cur = PRESENT; view = 'customer'; if(['vendors','codes'].includes(tab)) tab = 'summary'; }
   const L = lead();
+  // the page's title is the PDF's name when the sheet is saved from the browser or an iPad's Share menu (owner, 2026-12-02)
+  if(!window.PAGE_TITLE0) window.PAGE_TITLE0 = document.title;
+  document.title = L && (tab === 'quote' || tab === 'summary') ? docFileNow(L) : window.PAGE_TITLE0;
   if(PRESENT && !L){
     $('totalbar').style.display = 'none';
     $('root').innerHTML = sync.state === 'missing' || sync.state === 'closed'
@@ -2287,7 +2291,7 @@ function nrSide(L, k){
     <div class="nr-tot"><span>Total</span><span>${money(total(L))}</span></div>
     ${lock ? '<div class="nr-fin"><div class="nr-ok">Signed and locked</div></div>' : `<div class="nr-fin"><h4>Before you finish${items.length ? ' (' + items.length + ')' : ''}</h4>
       ${items.length ? shown.map(issue).join('') + (items.length > shown.length ? `<div class="nr-more">and ${items.length - shown.length} more</div>` : '') : '<div class="nr-ok">Everything has been looked at</div>'}
-      ${done ? `<div class="nr-ok">Confirmed ${esc(nice(L.quoteOk))}</div><button type="button" class="btn nr-wide" data-tab="quote">Show the pricing sheet</button><button type="button" class="btn good nr-wide" data-nr-leave="1">Finish and leave</button>`
+      ${done ? `<div class="nr-ok">Confirmed ${esc(nice(L.quoteOk))}</div>${k === 'v1' ? '<button type="button" class="btn nr-wide" data-tab="quote">Show the pricing sheet</button>' : '<button type="button" class="btn nr-wide" data-tab="summary">Show the selection sheet</button>'}<button type="button" class="btn good nr-wide" data-nr-leave="1">Finish and leave</button>`
         : `<button type="button" class="btn good nr-wide" id="quoteConfirm" ${ck.must.length ? 'disabled' : ''}>${k === 'v1' ? 'Confirm pricing' : 'Confirm selections'}</button>`}</div>`}
   </aside>`;
 }
@@ -2306,14 +2310,14 @@ function nrHome(L){
   const sSub = lock ? 'Signed' : !open ? 'Opens once Pricing is confirmed' : n('full') + ' chosen so far';
   const canSign = lock || (open && ok);
   return `<div class="nr-home noprint"><h2>Where are we with this home?</h2><div class="nr-cards">
-    ${card(1, 'Pricing', pSub, lock || ok, `<button type="button" class="btn primary" data-nr-enter="v1">${lock || ok ? 'Open again' : n('v1') ? 'Keep going' : 'Start'} &rarr;</button>`, open && !ok && !lock)}
-    ${card(2, 'Selections', sSub, lock, open ? `<button type="button" class="btn primary" data-nr-enter="full">${lock ? 'Open again' : n('full') ? 'Keep going' : 'Start'} &rarr;</button>` : '<button type="button" class="btn" disabled>Finish Pricing first</button>')}
+    ${card(1, 'Pricing', pSub, lock || ok, `<button type="button" class="btn primary" data-nr-enter="v1">${lock || ok ? 'Open again' : n('v1') ? 'Keep going' : 'Start'} &rarr;</button>${ok || lock ? '<button type="button" class="btn" data-tab="quote">See the pricing sheet</button>' : ''}`, open && !ok && !lock)}
+    ${card(2, 'Selections', sSub, lock, open ? `<button type="button" class="btn primary" data-nr-enter="full">${lock ? 'Open again' : n('full') ? 'Keep going' : 'Start'} &rarr;</button>${n('full') || lock ? '<button type="button" class="btn" data-tab="summary">See the selection sheet</button>' : ''}` : '<button type="button" class="btn" disabled>Finish Pricing first</button>')}
     ${card(3, 'Sign', lock ? 'Signed ' + nice(L.signedOn) : canSign ? 'Ready when they are' : 'Opens once the sheet is confirmed', lock, canSign ? `<button type="button" class="btn ${lock ? '' : 'good'}" data-tab="sign">${lock ? 'Signed copy' : 'Review and sign'}</button>` : '<button type="button" class="btn" disabled>Not ready yet</button>')}
-    </div>${view === 'staff' ? `<div class="nr-tools"><span>Office:</span><button type="button" class="btn sm" data-add-home="${L.id}">+ Price another home</button><button type="button" class="btn sm" data-tab="quote">Pricing sheet</button><button type="button" class="btn sm" data-tab="summary">Summary</button><button type="button" class="btn sm" data-tab="vendors">For vendors</button><button type="button" class="btn sm" data-tab="codes">By cost code</button></div>` : ''}</div>`;
+    </div>${view === 'staff' ? `<div class="nr-tools"><span>Office:</span><button type="button" class="btn sm" data-add-home="${L.id}">+ Price another home</button><button type="button" class="btn sm" data-tab="quote">Pricing sheet</button><button type="button" class="btn sm" data-tab="summary">Selection sheet</button><button type="button" class="btn sm" data-tab="vendors">For vendors</button><button type="button" class="btn sm" data-tab="codes">By cost code</button></div>` : ''}</div>`;
 }
 function nrDoc(L){
   const body = tab === 'quote' ? quoteTab(L) : tab === 'summary' ? summary(L) : tab === 'sign' ? sign(L) : tab === 'vendors' ? vendors(L) : codes(L);
-  const title = { quote:'Pricing sheet', summary:'Summary', sign:locked(L) ? 'Signed copy' : 'Sign', vendors:'For vendors', codes:'By cost code' }[tab] || '';
+  const title = { quote:'Pricing sheet', summary:'Selection sheet', sign:locked(L) ? 'Signed copy' : 'Sign', vendors:'For vendors', codes:'By cost code' }[tab] || '';
   return (PRESENT ? '' : nrHead(L, title, '<button type="button" class="btn sm" data-tab="home">&larr; Back to this home</button>')) + body;
 }
 function leadScreen(L){
@@ -2331,7 +2335,7 @@ function leadScreen(L){
 function leadScreenOld(L){
   const left = todo(L).length, staff = view === 'staff';
   const d = drift(L).filter(x=>x.diff), dSum = d.reduce((s,x)=>s+x.diff,0);
-  const tabs = [['v1','Pricing'],['quote','Pricing sheet'],['full','Selections'],['summary','Summary'],['sign', locked(L) ? 'Signed copy' : 'Sign']]
+  const tabs = [['v1','Pricing'],['quote','Pricing sheet'],['full','Selections'],['summary','Selection sheet'],['sign', locked(L) ? 'Signed copy' : 'Sign']]
     .map(([id, label])=>`<button type="button" class="tab ${tab===id?'on':''}" data-tab="${id}">${label}${id==='full' && left && !locked(L) ? `<span class="n">${left} to choose</span>` : ''}${id==='quote' && waiting(L).length ? `<span class="n">${waiting(L).length} to price</span>` : ''}</button>`).join('')
     + (staff ? [['vendors','For vendors'],['codes','By cost code']].map(([id,label])=>`<button type="button" class="tab staff ${tab===id?'on':''}" data-tab="${id}">${label}</button>`).join('') : '');
   const body = tab === 'home' ? nrHome(L) : tab === 'v1' ? sheetView(L, 'v1') : tab === 'full' ? sheetView(L, 'full') : tab === 'quote' ? quoteTab(L) : tab === 'summary' ? summary(L) : tab === 'sign' ? sign(L) : tab === 'vendors' ? vendors(L) : codes(L);
@@ -2527,7 +2531,7 @@ function sheetView(L, kind){
       <div class="noprint" style="display:flex;gap:10px;margin-top:18px;flex-wrap:wrap">
         ${prev ? `<button type="button" class="btn" data-room="${prev.id}">&larr; ${esc(prev.name)}</button>` : ''}
         <div class="grow"></div>
-        ${next ? `<button type="button" class="btn primary" data-room="${next.id}">Next: ${esc(next.name)} &rarr;</button>` : (pricing ? '' : `<button type="button" class="btn primary" data-tab="summary">See the summary &rarr;</button>`)}
+        ${next ? `<button type="button" class="btn primary" data-room="${next.id}">Next: ${esc(next.name)} &rarr;</button>` : (pricing ? '' : `<button type="button" class="btn primary" data-tab="summary">See the selection sheet &rarr;</button>`)}
       </div>`;
   }
   return `${hasbar}<div class="rooms">
@@ -2683,7 +2687,7 @@ const docFileBase = (L, kind, extra)=>[L.name, L.model, kind, extra].filter(Bool
 const docFileName = (L, kind, extra)=>docFileBase(L, kind, extra) + '.pdf';
 const docFileNow = L=>{ const v = viewVer >= 0 && (L.versions || [])[viewVer]; return tab === 'summary' ? docFileBase(L, 'Selection Sheet' + (sumPhotos ? ' with photos' : '')) : docFileBase(L, 'Pricing Sheet', v ? v.at.slice(0, 10) : ''); };
 let titleBeforePrint = '';
-window.addEventListener('beforeprint', ()=>{ const L = lead(); if(!L || !(QUOTE || tab === 'quote' || tab === 'summary')) return; titleBeforePrint = document.title; document.title = docFileNow(L); });
+window.addEventListener('beforeprint', ()=>{ const L = lead(); if(!L) return; titleBeforePrint = document.title; document.title = QUOTE ? docFileName(L, 'Pricing Sheet').slice(0, -4) : tab === 'summary' ? docFileNow(L) : docFileBase(L, 'Pricing Sheet'); });
 window.addEventListener('afterprint', ()=>{ if(titleBeforePrint){ document.title = titleBeforePrint; titleBeforePrint = ''; } });
 async function docPdf(btn, name){
   btn.disabled = true; const was = btn.textContent; btn.textContent = 'Making the PDF…';
@@ -2725,7 +2729,7 @@ async function docPdf(btn, name){
 let quoteState = 'loading';
 function quoteScreen(){
   const L = lead();
-  document.title = 'Your pricing sheet | Alden Homes';
+  document.title = L ? docFileName(L, 'Pricing Sheet').slice(0, -4) : 'Your pricing sheet | Alden Homes';
   const card = (h, p)=>`<div class="wrap"><div class="card" style="margin-top:60px;text-align:center"><h2>${h}</h2>${p ? `<p class="lede" style="margin:8px auto 0">${p}</p>` : ''}</div></div>`;
   if(!L) return quoteState === 'missing' ? card('This pricing sheet isn\'t available.', 'The link may be mistyped. Ask your Alden Homes rep to send it again.') : card('Opening your pricing sheet…');
   if(!L.quoteOk) return card('Your pricing sheet is still being reviewed.', 'We\'re double-checking the numbers. It will show here as soon as it\'s confirmed.');
@@ -2745,12 +2749,12 @@ async function loadShared(id, done){
   render();
 }
 
-let sumPhotos = false;
+let sumPhotos = true;   // the selection sheet opens WITH photos (owner, 2026-12-02: easy to look over)
 function summary(L){
   const left = todo(L);
   return `${left.length && !locked(L) ? `<div class="banner amber noprint"><p><strong>${left.length} still to choose</strong> before this can be signed.</p></div>` : ''}
     <div class="docbar noprint">
-      <div class="modesw"><button type="button" class="${sumPhotos ? '' : 'on'}" data-sumph="0">Summary</button><button type="button" class="${sumPhotos ? 'on' : ''}" data-sumph="1">With photos</button></div>
+      <div class="modesw"><button type="button" class="${sumPhotos ? '' : 'on'}" data-sumph="0">Without photos</button><button type="button" class="${sumPhotos ? 'on' : ''}" data-sumph="1">With photos</button></div>
       <label style="display:flex;align-items:center;gap:7px;font-size:14px;cursor:pointer"><input type="checkbox" id="docAll" ${docAll ? 'checked' : ''} style="width:18px;height:18px"> Show every line, including standard</label>
       <div class="grow"></div>
       <button type="button" class="btn" id="docPrint">Print</button><button type="button" class="btn" id="docPdf">Download PDF</button></div>
@@ -3134,7 +3138,7 @@ document.addEventListener('click', async e=>{
     // confirming also puts the sheet on the hub's server, so the customer's link works
     if(!premCheck(L)) return;
     L.quoteOk = iso(new Date()); keepVersion(L, 'confirmed');
-    syncTick(); render(); toast('Pricing confirmed. It can go to the customer now.'); return;
+    syncTick(); render(); toast(tab === 'full' ? 'Selections confirmed. The selection sheet is ready to look over.' : 'Pricing confirmed. It can go to the customer now.'); return;
   }
   if(t.closest('#quoteUndo')){ L.quoteOk = null; render(); return; }
   if(t.closest('#verKeep')){ keepVersion(L, 'saved'); render(); toast('A copy of this version is kept'); return; }
