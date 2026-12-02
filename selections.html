@@ -792,6 +792,7 @@ const FOLLOW_UPS = [
   ['ttcolor', ['182'], null, 'Composite Porch Color (TimberTech)', 40, ()=>TIMBERTECH.map(n=>({ t:'TimberTech - ' + n, p:0, unit:'', brand:'TimberTech', img:MISC + 'timbertech-' + slugOf(n) + '.jpg' }))],
   ['railstyle', ['610'], null, 'Deck Railing Style', 41, ()=>[['Black pickets', 'railing-black-pickets'], ['Cable railing', 'railing-cable'], ['White railing', 'railing-white']].map(([t, img])=>({ t, p:0, unit:'', img:MISC + img + '.jpg' }))],
 ];
+const VESTA_COLORS = ['Warm Teak', 'Natural Oak', 'Smokey Ash', 'Amber Cherry', 'Gilded Grain', 'Autumn Thistle', 'Aged Walnut', 'Dark Espresso', 'Driftwood', 'Sand Dollar'];
 const ZERO_ENTRY = [['ze_house', 'Zero Entry: Garage into House'], ['ze_deck', 'Zero Entry: Deck/Patio'], ['ze_door', 'Zero Entry: Front Door to Porch'], ['ze_walk', 'Zero Entry: Walk to Porch']];
 const WANT_FIRST = { '510':'Add a bar faucet in the butlers pantry', '530':'Add a soap dispenser', '532':'Add a pot filler', '534':'Add an air switch for the garbage disposal' };
 const KIT_CHROME_C = ['7594', '7185', 'S3945', 'S3946', 'S3947', 'S3948'];
@@ -1328,12 +1329,21 @@ function buildCatalog(cat){
       c:FIN_CHOICES.map(({ baths, ...x })=>({ ...x, ...(rid === 'mbath' ? { k:x.k + '-m' } : rid === 'powder' ? { k:x.k + '-p' } : {}), p:null, unit:'' })) });
     sec.qs.unshift({ id:'col_' + rid, bt:'', num, t:'Faucet Collection - ' + sec.name, cc:50, line:'', room:sec, opt:1, type:'bt', v1:0, one:true, photo:true, col:true, tw:'Faucet Collection',
       c:FAUCETS.map(x=>({ t:x.name, p:0, p0:0, unit:'', img:moenImg(x.lav[0][0]), model:x.lav[0][0], fins:x.fins, sub:x.fins.map(k=>FIN_LABEL[k]).join(' · ') })) }); });
-  /* ZERO ENTRY (owner, 2026-12-02: "yes or no questions that way they show up on the final sheet"): four Yes / No questions right
-     after BT 164 Garage to House Door; "No" is the preset default and prints on the sheets (stdOf, order) until Yes is picked. */
-  { const gar = SECTIONS.find(r=>r.qs.some(q=>q.bt === '164'));
-    if(gar){ const at = gar.qs.findIndex(q=>q.bt === '164'), cc = gar.qs[at].cc;
-      gar.qs.splice(at + 1, 0, ...ZERO_ENTRY.map(([id, t])=>({ id, bt:'', num:164, t, cc, line:'', room:gar, opt:1, type:'bt', v1:0, one:true, ze:true,
+  /* ZERO ENTRY (owner, 2026-12-02: "yes or no questions that way they show up on the final sheet"): four Yes / No questions; "No" is
+     the preset default and prints on the sheets (stdOf, order) until Yes is picked. MOVED the same day from after BT 164 to the END of
+     Foundation & basement (owner: "move all the zero entry questions to foundations"); num 122 so they're asked with or without a
+     basement (the basement feature starts at 127). */
+  { const fnd = SECTIONS.find(r=>r.id === 'bsmt'), q164 = SECTIONS.flatMap(r=>r.qs).find(q=>q.bt === '164');
+    if(fnd){ const cc = q164 ? q164.cc : (fnd.qs[0] || {}).cc;
+      fnd.qs.push(...ZERO_ENTRY.map(([id, t])=>({ id, bt:'', num:122, t, cc, line:'', room:fnd, opt:1, type:'bt', v1:0, one:true, ze:true,
         c:[{ t:'Yes', p:0, unit:'' }, { t:'No', p:0, unit:'' }] }))); } }
+  /* METAL WOOD-LOOK SIDING (owner, 2026-12-02: "options are None or … vesta hd3 wood grain profile plank, pull in all the colors and
+     images"): Selections-side photo pick right after BT 174 Board & Batten. "None" first and preset (stdOf); then Quality Edge's 10
+     Vesta HD3 woodgrain colours (their own swatch photos, selection-photos/vesta/), $0 until priced in Every price. */
+  { const ext = SECTIONS.find(r=>r.qs.some(q=>q.bt === '174')) || SECTIONS.find(r=>r.id === 'ext');
+    if(ext){ const i174 = ext.qs.findIndex(q=>q.bt === '174'), at = i174 >= 0 ? i174 + 1 : ext.qs.length;
+      ext.qs.splice(at, 0, { id:'vesta', bt:'', num:174, t:'Metal Wood-Look Siding', cc:(ext.qs[Math.max(0, at - 1)] || {}).cc, line:'', room:ext, opt:1, type:'bt', v1:0, one:true, photo:true, vesta:true,
+        c:[{ t:'None', p:0, unit:'', noimg:'No metal wood-look siding' }, ...VESTA_COLORS.map(n=>({ t:'Vesta HD3 Woodgrain - ' + n, p:0, unit:'', brand:'Vesta HD3 Woodgrain', note:'Quality Edge steel plank siding', img:'selection-photos/vesta/vesta-' + slugOf(n) + '.jpg' }))] }); } }
   FOLLOW_UPS.forEach(([id, after, rid, title, cc, make, afterRe])=>{
     const parent = SECTIONS.flatMap(r=>r.qs).filter(q=>after.includes(q.bt) && (!rid || q.room.id === rid)); if(!parent.length) return;
     const sec = parent[0].room, at = sec.qs.lastIndexOf(parent[parent.length - 1]);
@@ -1421,6 +1431,7 @@ const stdOf = (q, L)=>mmPorch(q, L) ? { label:'L10 composite front porch', idx: 
   : q.bt === '701' ? { label:'White windows' }
   : q.id === 'bstairs' ? { label:'Closed stairs to basement' }
   : q.ze ? { label:'No', idx:1, order:true }
+  : q.vesta ? { label:'None', idx:0 }
   : q.bt === '140' ? { label:'Sump pit', order:true }   // sump (owner, 2026-12-02): pit preset, pump or in-ground basement replace it
   : q.bt === '128' ? { label:"8' basement walls (standard height)" }   // foundation walls (owner, 2026-11-11): 8' preset, 9' / 10' are upgrades
   : q.bt === '780' ? { label:'Interior paint - flat ceiling/flat walls' }
@@ -1587,7 +1598,7 @@ function photoGridInner(q, L, lock, head, only){
     const pr = view === 'customer' || isStd ? '' : c.p == null ? '<small class="ph-price tbd">price to come</small>' : c.p ? `<small class="ph-price">${c.p < 0 ? '− ' + money2(-c.p) + ' credit' : '+ ' + money2(c.p)}</small>` : '';
     return `<div class="ph-tile ${on ? 'on' : ''} ${isStd ? 'stdon' : ''} ${flashKey === k ? 'flash' : ''}">
       <button type="button" class="ph-pick" data-bt-tog="${esc(k)}" ${lock ? 'disabled' : ''} aria-pressed="${on}" title="${on ? 'Chosen' : 'Choose'} ${esc(pn(c.t))}">
-        ${c.img ? `<img src="${esc(tileImg(q, c, L))}" alt="${esc(pn(c.t))}" loading="lazy">` : `<span class="ph-none">${std0 && std0.idx === c.i ? 'Comes with the home' : c.noimg || 'Photo to come'}</span>`}
+        ${c.img ? `<img src="${esc(tileImg(q, c, L))}" alt="${esc(pn(c.t))}" loading="lazy">` : `<span class="ph-none">${std0 && std0.idx === c.i && !c.noimg ? 'Comes with the home' : c.noimg || 'Photo to come'}</span>`}
         <span class="ph-name">${esc(pn(name))}${c.sub || c.spec ? `<small class="ph-sub">${esc(pn(c.sub || c.spec))}</small>` : ''}${pr}${q.col && fin && !(faucetOf(c.t) || { fins:[] }).fins.includes(fin) ? `<small class="ph-warn">Not made in ${esc(FIN_LABEL[fin])}</small>` : ''}</span>${on ? '<span class="ph-check">&#10003;</span>' : ''}</button>
       ${c.fins && c.model && c.fins.length > 1 ? `<div class="ph-fins">${c.fins.map(fk=>`<button type="button" class="ph-fin ${tileFinOf(q, c, L) === fk ? 'on' : ''}" data-fin-view="${esc(k)}|${fk}" title="See it in ${esc(FIN_LABEL[fk])}" aria-label="See it in ${esc(FIN_LABEL[fk])}" style="background:${FIN_DOT[fk]}"></button>`).join('')}</div>` : ''}
       ${c.img ? `<button type="button" class="ph-zoom" data-photo-view="${esc(k)}" title="See it bigger" aria-label="See ${esc(pn(c.t))} bigger"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="21" y2="21"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg></button>` : ''}</div>`; }).join('')}</div></div>`).join('') + '</div>';
