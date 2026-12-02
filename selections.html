@@ -2563,7 +2563,10 @@ const pickedOn = (q, L)=>choicesOf(q, L).some(c=>{ const a = L.answers[q.id + '#
    "Default: As per plan" line, or a named default like "Standard as per plan") is asked again on the Selections side, where the default is
    NOT preset: they pick a choice or press "Keep as per plan" (answers['plan:<id>']), and Confirm selections waits until they have. */
 const PLAN_SKIP = ['126', '164', '231', '724'];
-const perPlan = (q, L)=>{ if(!q.v1 || isLotPrem(q) || isIncl(q, L)) return false; const s = stdOf(q, L); return s ? /per plan/i.test(s.label) : !q.gdoor && !q.door && !PLAN_SKIP.includes(q.bt); };
+/* OFF (owner, 2026-12-02, later the same day: 'questions on pricing they left blank… don't need to come to selection, that means we didn't want it';
+   picked 'skip all blank ones'): nothing left blank on Pricing comes to Selections or the 'Before you finish' list. The old rule is kept below. */
+const perPlan = ()=>false;
+const perPlanOld = (q, L)=>{ if(!q.v1 || isLotPrem(q) || isIncl(q, L)) return false; const s = stdOf(q, L); return s ? /per plan/i.test(s.label) : !q.gdoor && !q.door && !PLAN_SKIP.includes(q.bt); };
 const planOk = (q, L)=>!!(L.answers['plan:' + q.id] || {}).label;
 const planLabel = (q, L)=>{ const s = stdOf(q, L); return s ? s.label : 'As per plan'; };
 const onSelSide = (q, L)=>!isLotPrem(q) && !(q.v1 && !q.fauc && !q.sh && !pickedOn(q, L) && !perPlan(q, L));
