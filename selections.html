@@ -983,7 +983,7 @@ function patioChoices(bt, list){
   // walkway (owner, 2026-10-21): additional walkway by the sq ft, priced in the back end (OPT_PRICES 'walk-sf'); stamped / colored stay
   // EXTERIOR MATERIALS (owner, 2026-10-27): on the pricing sheet under Exterior — standard as per plan (preset, stdOf), or add stone /
   // add wood as typed allowances (defaults in Home styles → Allowance amounts). BuilderTrend's swap choices (Flexlite / stone ilo …) dropped.
-  if(bt === '170') return [{ t:'Add stone allowance', p:0 }, { t:'Add wood allowance', p:0 }];
+  if(bt === '170') return [{ t:'Add stone allowance', p:0 }, { t:'Add metal wood-like allowance', p:0 }];
   if(bt === '181') return [{ t:'Additional walkway (per sq ft)', k:'walk-sf', p:null, unit:'sq ft' }, ...list];
   // under-cabinet rope lighting is priced per foot: typed in feet like the other per-foot lines
   if(bt === '514') return list.map(c=>/\(per foot\)/i.test(c.t) ? { ...c, t:c.t.replace(/\(per foot\)/i, '(per linear ft)'), unit:'ft' } : c);
@@ -2276,7 +2276,7 @@ const NR_PICS = [
   ['126', /./, 'basement-unfinished'], ['128', /./, 'basement-unfinished'], ['134', /egress/i, 'basement-egress'], ['136', /./, 'basement-finished'],
   ['138', /rough|RI with pit/i, 'basement-roughin'], ['138', /^finish/i, 'basement-bath'], ['140', /pump/i, 'sump-pump'],
   ['bstairs', /open|railing/i, 'stairs-open'], ['bstairs', /closed/i, 'stairs-closed'],
-  ['153', /./, 'car-charger'], ['154', /3rd car/i, 'garage-3car'], ['170', /stone/i, 'stone-closeup'], ['170', /wood/i, 'wood-closeup'], ['156', /rough/i, 'laundry-roughin'], ['gdglass', /double pane/i, 'garage-double-pane'], ['175', /hose/i, 'hose-bib'],
+  ['153', /./, 'car-charger'], ['154', /3rd car/i, 'garage-3car'], ['170', /stone/i, 'stone-closeup'], ['170', /wood/i, 'metal-woodgrain'], ['156', /rough/i, 'laundry-roughin'], ['gdglass', /double pane/i, 'garage-double-pane'], ['175', /hose/i, 'hose-bib'],
   ['180 182', /./, 'front-porch'], ['181', /./, 'walkway'], ['184', /./, 'porch-metal-roof'],
   ['193', /./, 'laundry-counter'], ['194', /bench/i, 'mudroom-bench'], ['194', /hanging/i, 'hanging-rod'],
   ['206', /^(std\.? style single|8' single)/i, 'pocket-door'], ['208', /^std\.? style single/i, 'barn-single'], ['208', /^std\.? style double/i, 'barn-double'], ['208', /^clear glass single/i, 'barn-clear-single'], ['208', /^obscure single/i, 'barn-frosted-single'], ['208', /^clear glass double/i, 'barn-clear-double'], ['208', /^obscure double/i, 'barn-frosted-double'], ['208', /^live edge/i, 'barn-live-edge'], ['210', /hidden/i, 'barn-hidden-track'],
