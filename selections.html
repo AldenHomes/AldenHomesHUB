@@ -930,6 +930,8 @@ const floorPrice = (c, L)=>{ const p = optPrice(c.k); if(p == null || !floorL10(
 let CAT_RAW = [];
 const rawPrice = (bt, re)=>{ const s = CAT_RAW.find(x=>x.bt === bt); const c = s && s.c.find(x=>re.test(x.t)); return c ? c.p : null; };
 function patioChoices(bt, list){
+  // GARAGE DOOR GLASS (owner, 2026-12-02): BT 160 drops the "16 x 8 door w/" in front of each option (stdOf adds "No glass" as the default)
+  if(bt === '160') return list.map(c=>{ const t = String(c.t).replace(/^16 x 8 door\s*(w\/)?\s*/i, ''); return { ...c, t: t.charAt(0).toUpperCase() + t.slice(1) }; });
   /* BASEMENT DEFAULT (owner, 2026-11-23): every home style can take a no-charge basement. Added at the END so the style prices keep their
      indexes (sheets use them); choicesOf always shows it beside the home's own priced basement. */
   if(bt === '126') return [...list, { t:'Default basement (no charge)', p:0, unit:'' }];
@@ -1485,7 +1487,7 @@ const money2 = n=>Number.isInteger(n) ? money(n) : (n < 0 ? '-$' : '$') + Math.a
 /* MOUNTAIN MEADOWS PORCH (owner, 2026-11-23): at MM, L10 composite on the front porch (BT 182) is the no-charge default, so it prints on the
    sheet / vendor list, the lower composite and the L10 upgrade aren't offered, and the TimberTech colour is always asked. */
 const mmPorch = (q, L)=>q.bt === '182' && !!L && L.dev === 'MM';
-const stdOf = (q, L)=>mmPorch(q, L) ? { label:'L10 composite front porch', idx: q.c.findIndex(c=>/l10/i.test(c.t)), order:true, orderLabel:'L10 composite front porch (Mountain Meadows standard)' } : q.bt === '134' ? { label:'None' } /* owner, 2026-12-02: default None, not 'As per plan' */ : q.bt === '152' ? { label:'Therma-Tru S6021 man door', idx:0, order:true }
+const stdOf = (q, L)=>mmPorch(q, L) ? { label:'L10 composite front porch', idx: q.c.findIndex(c=>/l10/i.test(c.t)), order:true, orderLabel:'L10 composite front porch (Mountain Meadows standard)' } : q.bt === '160' ? { label:'No glass' } /* owner, 2026-12-02 */ : q.bt === '134' ? { label:'None' } /* owner, 2026-12-02: default None, not 'As per plan' */ : q.bt === '152' ? { label:'Therma-Tru S6021 man door', idx:0, order:true }
   : q.bt === '256' ? { label:'Standard shower', idx: q.c.findIndex(c=>c.t === 'Standard shower'), order:true }
   : ['300', '340'].includes(q.bt) ? { label:'Standard tub/shower', idx: q.c.findIndex(c=>c.t === 'Standard tub/shower'), order:true } : q.id === 'gdstyle' ? { label:q.c[0].t, idx:0, order:true } : q.ceil ? { label: ceilStd(L) + "' ceilings (standard height)", idx: q.c.findIndex(c=>c.h === ceilStd(L)) } : q.fin ? { label:'Chrome' }
   : q.one && /toilet/i.test(q.t) ? { label:'Standard toilet', idx: q.c.findIndex(c=>c.t === 'Standard toilet') }
