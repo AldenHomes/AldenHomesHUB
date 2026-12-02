@@ -888,6 +888,8 @@ document.getElementById('addRequestSave').addEventListener('click', async ()=>{
       name, phone, email, address, lot, description,
       photoUrls, status, ...(arHouseId ? { houseId: arHouseId } : {}),
       submittedAt: new Date().toISOString(),
+      // who typed it in, so the "new service request" email skips them (and says "added" instead of "sent in")
+      ...(firebase.auth().currentUser ? { addedBy: { uid: firebase.auth().currentUser.uid, name: firebase.auth().currentUser.displayName || String(firebase.auth().currentUser.email || '').split('@')[0] } } : {}),
       ...(status === 'sent' ? { completedAt: new Date().toISOString() } : {}),
     });
 

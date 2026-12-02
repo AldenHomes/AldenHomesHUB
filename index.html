@@ -85,6 +85,7 @@
   .bell-item .kind.subNote{background:#eef0e8; color:var(--rust-2);}
   .bell-item .kind.costOver{background:#fbeae4; color:var(--danger);}
   .bell-item .kind.permitsNeeded{background:#fbeae4; color:var(--danger);}
+  .bell-item .kind.serviceNew{background:#e6ecf1; color:#5B7083;}
   .bell-item .kind.selPrice{background:#fdf3e2; color:#8a5d14;}
   .bell-item .kind.invReview, .bell-item .kind.invReady{background:#fdf3e2; color:#8a5d14;}
   .bell-item .kind.subWaiting{background:#fbeee0; color:#96661a;}
@@ -695,13 +696,14 @@ function renderBell(){
   document.getElementById('bellClear').style.display = bellNotes.some(bellUnread) ? '' : 'none';
   // Something from a sub (declined, sent a note, hasn't answered) opens that job on the schedule,
   // where another vendor can be picked. A staff note opens the home's notes.
-  const BELL_KINDS = { subDeclined:'Declined', subNote:'Sub note', subWaiting:'No answer', costOver:'Over usual', selPrice:'Price needed', invReview:'Invoices', invReady:'Invoices ready', permitsNeeded:'Permits' };
+  const BELL_KINDS = { subDeclined:'Declined', subNote:'Sub note', subWaiting:'No answer', costOver:'Over usual', selPrice:'Price needed', invReview:'Invoices', invReady:'Invoices ready', permitsNeeded:'Permits', serviceNew:'Service' };
   const bellLink = n=>n.todo && !(n.houseId && (n.replies || []).length) ? 'punch.html'   // a comment on a punch item is read on the home's page
     : n.kind === 'selPrice' ? `selections.html?open=${encodeURIComponent(n.sheetId || '')}`
     : n.kind === 'invReady' ? 'invoices.html?tab=ready'
     : n.kind === 'invReview' ? (n.invoiceId ? `invoices.html?open=${encodeURIComponent(n.invoiceId)}` : 'invoices.html')
     : n.kind === 'costOver' ? `house.html?id=${encodeURIComponent(n.houseId || '')}#costs`
     : n.kind === 'permitsNeeded' ? `house.html?id=${encodeURIComponent(n.houseId || '')}#permitsCard`
+    : n.kind === 'serviceNew' ? `service.html?open=${encodeURIComponent(n.requestId || '')}`
     : BELL_KINDS[n.kind] ? `construction.html?house=${encodeURIComponent(n.houseId || '')}&task=${encodeURIComponent(n.taskId || '')}`
     : `house.html?id=${encodeURIComponent(n.houseId || '')}#notes`;
   // if the newest thing on a note is a comment, that's what the bell shows
@@ -1159,6 +1161,7 @@ function renderMyWork(){
   const punchRow = t=>`<div class="mw-row"><button type="button" class="mw-check" data-mw-check="${escHtml(t.id)}" aria-label="Mark as done" title="Done"></button>
       <div class="mw-main"><div class="mw-t">${escHtml(t.text || '')}</div><div class="mw-m">${t.priority === 'high' ? '<span class="mw-chip red">High priority</span> ' : ''}${dueTag(t)}${escHtml(where(t))}</div>${punchPics(t)}</div></div>`;
   const noteHref = x=>x.kind === 'selPrice' ? `selections.html?open=${encodeURIComponent(x.sheetId || '')}`
+    : x.kind === 'serviceNew' ? `service.html?open=${encodeURIComponent(x.requestId || '')}`
     : x.kind === 'permitsNeeded' ? `house.html?id=${encodeURIComponent(x.houseId || '')}#permitsCard`
     : x.kind === 'invReady' ? 'invoices.html?tab=ready'
     : x.kind === 'invReview' ? (x.invoiceId ? `invoices.html?open=${encodeURIComponent(x.invoiceId)}` : 'invoices.html')

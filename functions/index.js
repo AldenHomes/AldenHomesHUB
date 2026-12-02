@@ -2576,6 +2576,7 @@ if(EMAIL_ON) exports.onNoteCreated = onDocumentCreated({ document: 'notes/{noteI
     : note.kind === 'invReady' ? `${site}invoices.html?tab=ready`
     : note.kind === 'selPrice' ? `${site}selections.html?open=${encodeURIComponent(note.sheetId || '')}`
     : note.kind === 'permitsNeeded' ? `${site}house.html?id=${encodeURIComponent(note.houseId || '')}#permitsCard`
+    : note.kind === 'serviceNew' ? `${site}service.html?open=${encodeURIComponent(note.requestId || '')}`
     : note.todo ? `${site}punch.html?item=${encodeURIComponent(event.params.noteId)}`
     : fromSub ? `${site}construction.html?house=${encodeURIComponent(note.houseId || '')}&task=${encodeURIComponent(note.taskId || '')}`
     : `${site}house.html?id=${encodeURIComponent(note.houseId || '')}#notes`;
@@ -2586,6 +2587,7 @@ if(EMAIL_ON) exports.onNoteCreated = onDocumentCreated({ document: 'notes/{noteI
   const wording = note.todo ? { heading: urgent ? 'High priority punch list item' : 'Punch list item for you', subject: `${urgent ? 'HIGH PRIORITY — ' : ''}Punch list: ${String(note.text || '').slice(0, 60)}`, lead: `<strong>${esc(who)}</strong> added a ${urgent ? '<strong style="color:#b3452f;">high priority</strong> ' : ''}punch list item for you${where}${esc(dueBy)}:`, plain: `${who} added a ${urgent ? 'HIGH PRIORITY ' : ''}punch list item for you${note.houseId ? ' for ' + house : ''}${dueBy}:`, button: 'Open the punch list' } : {
     subDeclined: { heading: 'A sub declined a job', subject: `Declined: ${who} on ${house}`, lead: `<strong>${esc(who)}</strong> declined a job on <strong>${esc(house)}</strong>:`, plain: `${who} declined a job on ${house}:`, button: 'Open this job' },
     subNote: { heading: 'Note from a sub', subject: `Note from ${who} on ${house}`, lead: `<strong>${esc(who)}</strong> sent a note about <strong>${esc(house)}</strong>:`, plain: `${who} sent a note about ${house}:`, button: 'Open this job' },
+    serviceNew: { heading: 'New service request', subject: `New service request: ${house}`, lead: `<strong>${esc(who)}</strong> ${note.by && note.by.uid ? 'added' : 'sent in'} a service request for <strong>${esc(house)}</strong>:`, plain: `${who} ${note.by && note.by.uid ? 'added' : 'sent in'} a service request for ${house}:`, button: 'Open the request' },
     permitsNeeded: { heading: 'Permits needed', subject: `Permits needed: ${house}`, lead: `<strong>${esc(house)}</strong> is signed and ready to go:`, plain: `${house} is signed and ready to go:`, button: 'Open the home' },
     invReview: { heading: 'Invoices to review', subject: 'Invoices to review', lead: `<strong>${esc(who)}</strong>:`, plain: `${who}:`, button: 'Open Invoices' },
     invReady: { heading: 'Invoices ready for QuickBooks', subject: `Invoices ready for QuickBooks${note.count ? ' (' + note.count + ')' : ''}`, lead: 'From the Invoices app:', plain: 'From the Invoices app:', button: 'Open the Ready list' },
@@ -2617,6 +2619,34 @@ if(EMAIL_ON) exports.onNoteCreated = onDocumentCreated({ document: 'notes/{noteI
       logger.error('Could not email a note mention', { uid, error: String(err) });
     }
   }
+});
+
+/* ============================================================
+   onServiceRequestCreated — a new service request (homeowner's form, the Service Center, or the assistant)
+   → ONE bell notice, kind 'serviceNew', for every login that switched on "A new service request comes in"
+   (Admin Settings → My notifications; off by default; owner, 2026-12-02). onNoteCreated emails it and
+   pushNoteCreated sends it to phones. Not tied to a home's notes (houseId ''), so it doesn't clutter the home's page.
+   ============================================================ */
+exports.onServiceRequestCreated = onDocumentCreated({ document: 'service-requests/{reqId}' }, async event=>{
+  const r = event.data.data() || {};
+  const wanted = await staffWanting('serviceNew');
+  if(!wanted.length) return;
+  let label = cleanText(r.address, 120) || cleanText(r.name, 80) || 'a home';
+  if(typeof r.houseId === 'string' && r.houseId && r.houseId !== 'none'){
+    const j = (await db.collection('jobs').doc(r.houseId).get()).data();
+    if(j) label = [`${j.community || ''} ${j.lot || ''}`.trim(), cleanText(r.address, 120)].filter(Boolean).join(' · ');
+  }
+  const staff = r.addedBy && typeof r.addedBy === 'object' ? r.addedBy : null;
+  const lines = [r.name && 'From: ' + cleanText(r.name, 80), r.phone && 'Phone: ' + cleanText(r.phone, 40), r.email && 'Email: ' + cleanText(r.email, 120),
+    r.address && 'Address: ' + cleanText(r.address, 160)].filter(Boolean);
+  const photos = (Array.isArray(r.photoUrls) ? r.photoUrls : []).filter(u=>typeof u === 'string' && /^https:\/\//.test(u)).slice(0, 6);
+  await db.collection('notes').add({
+    houseId: '', houseLabel: label, kind: 'serviceNew', requestId: event.params.reqId,
+    text: lines.join('\n') + '\n\n' + (cleanText(r.description, 1500) || '(no description)'),
+    by: staff ? { uid: String(staff.uid || ''), name: String(staff.name || 'Someone') } : { uid: '', name: cleanText(r.name, 80) || 'A homeowner' },
+    mentions: wanted, ...(photos.length ? { photos } : {}), at: new Date().toISOString(), readBy: {},
+  });
+  logger.info('New service request notice', { request: event.params.reqId, people: wanted.length });
 });
 
 /* ============================================================
@@ -3020,6 +3050,7 @@ function notePush(note){
     : kind === 'selPrice' ? 'selections.html?open=' + encodeURIComponent(note.sheetId || '')
     : kind === 'permitsNeeded' ? 'house.html?id=' + encodeURIComponent(note.houseId || '') + '#permitsCard'
     : kind === 'costOver' ? 'house.html?id=' + encodeURIComponent(note.houseId || '') + '#costs'
+    : kind === 'serviceNew' ? 'service.html?open=' + encodeURIComponent(note.requestId || '')
     : kind === 'punch' ? 'punch.html?item=' + encodeURIComponent(note.id || '')
     : fromSub ? 'construction.html?house=' + encodeURIComponent(note.houseId || '') + '&task=' + encodeURIComponent(note.taskId || '')
     : 'house.html?id=' + encodeURIComponent(note.houseId || '') + '#notes';
@@ -3029,6 +3060,7 @@ function notePush(note){
     subNote: 'Note from ' + who + at,
     subWaiting: 'Still waiting on a sub' + at,
     permitsNeeded: 'Permits needed' + at,
+    serviceNew: 'New service request' + at,
     costOver: 'Cost code over the last build' + at,
     selPrice: 'A price is needed' + at,
     invReview: 'Invoices to review',
