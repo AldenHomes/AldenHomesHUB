@@ -932,6 +932,9 @@ function patioChoices(bt, list){
   // garage man door (owner, 2026-11-02): Therma-Tru S6021 is the standard (6'8"), S86021 is the 8' one, or no man door at all.
   // The part numbers ride on each choice (spec) so they reach the pricing sheet, the vendor list and the signed sheet.
   if(bt === '152') return [{ t:'Therma-Tru S6021 man door', p:0, unit:'' }, { t:"Therma-Tru S86021 man door (8')", p:0, unit:'' }, { t:'No man door', p:0, unit:'' }];
+  /* SUMP (owner, 2026-12-02): a sump pit is the no-charge default (stdOf); the sump pump keeps BuilderTrend's price; an in-ground basement
+     has the sump included in the base price. Added at the END so the BT choices keep their indexes. */
+  if(bt === '140') return [...list, { t:'In-ground basement (sump included in base price)', p:0, unit:'' }];
   if(bt === '600') return [{ t:'Patio', p:rawPrice('602', /patio/i), unit:'sq ft' }, { t:'Deck', p:rawPrice('602', /deck/i), unit:'sq ft' }];
   if(bt === '640') return list.flatMap(c=>/add covered/i.test(c.t) ? [{ ...c, t:'Covered patio (10x14)', unit:'' }, { ...c, t:'Covered deck (10x14)', unit:'' }] : [c]);
   if(bt === '642') return list.map(c=>({ ...c, t: /patio/i.test(c.t) ? 'Additional sq ft - covered patio' : /deck/i.test(c.t) ? 'Additional sq ft - covered deck' : c.t, unit:'sq ft' }));
@@ -1268,7 +1271,7 @@ function buildCatalog(cat){
     const line = s.line || (twins[s.bt + '|' + s.t] ? 'ALDEN' : '');
     const tw = BATHS.includes(sec.id) ? s.t.replace(/\s*-\s*(Master|Main|Third|Powder) (Bath|Room).*$/i, '').trim() : '';
     const std = STD_FIRST[s.bt] || [];
-    sec.qs.push({ id, bt:s.bt, num, t:({ '764':'Finish Attic Room', '768':'Enlarge Attic Room', '790':'Flooring' })[s.bt] || s.t, cc:s.cc, line, room:sec, opt:1, type:'bt', tw, one: std.length > 0 || !!PHOTO_SETS[s.bt] || FAUCET_ONE.includes(FAUCET_KIND[s.bt]) || !!KITCHEN_KIND[s.bt] || s.bt === '522' || TILE_BT.includes(s.bt) || ['152', '526', '600', '640', '608', '701', '740', '764', '766', '768', '182', '248', '724'].includes(s.bt), photo: !!PHOTO_SETS[s.bt] || !!FAUCET_KIND[s.bt] || !!KITCHEN_KIND[s.bt] || s.bt === '522' || TILE_BT.includes(s.bt), want: !!WANT_FIRST[s.bt], fauc: !!FAUCET_KIND[s.bt] || !!KITCHEN_KIND[s.bt], mix: ['hwset', 'hwset-m', 'hwadd', 'hook'].includes(FAUCET_KIND[s.bt]), v1: PRICING_BT.has(num) || /lot premium/i.test(s.t) ? 1 : 0,
+    sec.qs.push({ id, bt:s.bt, num, t:({ '764':'Finish Attic Room', '768':'Enlarge Attic Room', '790':'Flooring' })[s.bt] || s.t, cc:s.cc, line, room:sec, opt:1, type:'bt', tw, one: std.length > 0 || !!PHOTO_SETS[s.bt] || FAUCET_ONE.includes(FAUCET_KIND[s.bt]) || !!KITCHEN_KIND[s.bt] || s.bt === '522' || TILE_BT.includes(s.bt) || ['140', '152', '526', '600', '640', '608', '701', '740', '764', '766', '768', '182', '248', '724'].includes(s.bt), photo: !!PHOTO_SETS[s.bt] || !!FAUCET_KIND[s.bt] || !!KITCHEN_KIND[s.bt] || s.bt === '522' || TILE_BT.includes(s.bt), want: !!WANT_FIRST[s.bt], fauc: !!FAUCET_KIND[s.bt] || !!KITCHEN_KIND[s.bt], mix: ['hwset', 'hwset-m', 'hwadd', 'hook'].includes(FAUCET_KIND[s.bt]), v1: PRICING_BT.has(num) || /lot premium/i.test(s.t) ? 1 : 0,
       // shower options: BuilderTrend's "Custom Shower" is left off (owner: a custom item covers it)
       c:splitChoices(s.bt, [...std.map(t=>({ t, p:0, unit:'' })), ...s.c.filter(c=>!(/^Shower Options/i.test(s.t) && /^custom shower$/i.test(String(c.t).trim())))]).map(c=>({ t:c.t, p:c.p, p0:c.p, grp:c.grp, k:c.k, typed:c.typed, side:c.side, rate:c.rate, ft:c.ft, lv:c.lv, mv:c.mv, img:c.img, brand:c.brand, note:c.note, model:c.model, fins:c.fins, disp:c.disp, sub:c.sub, kf:c.kf, up:c.up, kitm:c.kitm, kit:c.kit, gb:c.gb,
         ...(!c.img && CHOICE_IMG[s.bt] ? (m=>m ? { ...(m[1] ? { img:MISC + m[1] + '.jpg' } : {}), ...(m[2] ? { spec:m[2] } : {}), ...(m[3] ? { show:m[3] } : {}), ...(m[4] ? { noimg:m[4] } : {}) } : {})(CHOICE_IMG[s.bt].find(([re])=>re.test(String(c.t).trim()))) : {}), unit: c.unit === 'ft' || c.unit === 'sq ft' ? c.unit : c.unit === '' ? '' : /sq\.? ?ft|\/ ?sf\b|per sf/i.test(c.t) ? 'sq ft' : /\blf\b|linear|per ft|\/ ?ft\b/i.test(c.t) ? 'ft' : '' })) });
@@ -1396,6 +1399,7 @@ const stdOf = (q, L)=>mmPorch(q, L) ? { label:'L10 composite front porch', idx: 
   : q.bt === '608' ? { label:'#1 pressure treated' }
   : q.bt === '701' ? { label:'White windows' }
   : q.id === 'bstairs' ? { label:'Closed stairs to basement' }
+  : q.bt === '140' ? { label:'Sump pit', order:true }   // sump (owner, 2026-12-02): pit preset, pump or in-ground basement replace it
   : q.bt === '128' ? { label:"8' basement walls (standard height)" }   // foundation walls (owner, 2026-11-11): 8' preset, 9' / 10' are upgrades
   : q.bt === '780' ? { label:'Interior paint - flat ceiling/flat walls' }
   : q.bt === '790' ? { label: floorL10(L) ? 'LVP Level 10 (standard for this home)' : 'Standard flooring (vinyl / carpet)', keep:true }
@@ -1503,9 +1507,9 @@ function lines(L){
       out.push({ key:k, q, where:'', label:(q.col && FAUCET_COUNT[q.room.id] ? c.t + ' — ' + FAUCET_COUNT[q.room.id] : q.ceil ? ceilLabel(L, c, a.qty) : (q.fauc || q.sh || c.gb) && (c.model || c.kit) ? orderLabel(q, c, L) : q.id === 'fdcolor' ? 'Benjamin Moore ' + (a.label || '(name to come)') : c.spec ? (c.show || c.t) + ' — ' + c.spec : c.t) + (c.unit ? ' · ' + a.qty.toLocaleString('en-US') + ' ' + c.unit : a.qty > 1 && !c.ceilAdd ? ' × ' + a.qty : ''), price:a.price * a.qty, cost:0, std:false, count:a.qty, tbd: c.kf ? optPrice(headPriceKey(c, L, q)) == null : c.k ? optPrice(c.k) == null : c.ceilAdd ? ceilFt() == null : c.p == null });
       });
       const so = stdOf(q, L);
-      if(so && so.order && so.idx >= 0 && !q.c.some((c, i)=>(L.answers[q.id + '#' + i] || {}).qty)){
-        const c = q.c[so.idx];
-        out.push({ key:q.id + '#' + so.idx, q, where:'', label:so.orderLabel || (c.show || c.t) + (c.spec ? ' — ' + c.spec : ''), price:0, cost:0, std:true, count:1 });
+      if(so && so.order && !q.c.some((c, i)=>(L.answers[q.id + '#' + i] || {}).qty)){
+        const c = so.idx >= 0 ? q.c[so.idx] : null;   // a default that isn't one of the choices (sump pit) prints its own label
+        if(c || so.idx === undefined) out.push({ key:q.id + '#' + (c ? so.idx : 'std'), q, where:'', label:so.orderLabel || (c ? (c.show || c.t) + (c.spec ? ' — ' + c.spec : '') : so.label), price:0, cost:0, std:true, count:1 });
       }
       if(q.want && (L.answers['want:' + q.id] || {}).label && !q.c.some((c, i)=>(L.answers[q.id + '#' + i] || {}).qty))
         out.push({ key:'want:' + q.id, q, where:'', label:'Wanted — style still to pick', price:0, cost:0, std:false, typed:true });
@@ -2226,7 +2230,7 @@ function leadsScreen(){
    tiles only when it's pick-one and every choice has a plain picture; anything with a count, sq ft or typed amount stays a row with a larger photo. */
 const NR_PICS = [
   ['126', /./, 'basement-unfinished'], ['128', /./, 'basement-unfinished'], ['134', /egress/i, 'basement-egress'], ['136', /./, 'basement-finished'],
-  ['138', /rough|RI with pit/i, 'basement-roughin'], ['138', /^finish/i, 'basement-bath'], ['140', /./, 'sump-pump'],
+  ['138', /rough|RI with pit/i, 'basement-roughin'], ['138', /^finish/i, 'basement-bath'], ['140', /pump/i, 'sump-pump'],
   ['bstairs', /open|railing/i, 'stairs-open'], ['bstairs', /closed/i, 'stairs-closed'],
   ['153', /./, 'car-charger'], ['154', /3rd car/i, 'garage-3car'], ['170', /stone/i, 'stone-closeup'], ['170', /wood/i, 'wood-closeup'], ['156', /rough/i, 'laundry-roughin'], ['gdglass', /double pane/i, 'garage-double-pane'], ['175', /hose/i, 'hose-bib'],
   ['180 182', /./, 'front-porch'], ['181', /./, 'walkway'], ['184', /./, 'porch-metal-roof'],
