@@ -375,6 +375,11 @@
   body.present .ph-groups > .ph-group{flex-basis:calc(var(--n, 1) * 274px); min-width:min(260px, 100%);}
   #photoView{position:fixed; inset:0; background:rgba(20,22,24,.82); z-index:500; display:none; align-items:center; justify-content:center; padding:20px;}
   #photoView.show{display:flex;}
+  .cho.gdstd .gd-std-btns{display:flex; gap:8px; flex-wrap:wrap; margin-left:auto;}
+  .cho.gdstd.need{border-color:var(--amber); background:var(--amber-soft);}
+  .cho.gdstd .tog.on{background:var(--good); border-color:var(--good); color:#fff;}
+  .cho.gdstd .tog:not(.on){background:#fff; border-color:var(--line); color:var(--ink);}
+  .cho.gdstd .gd-std-btns .tog{flex:1 1 0; min-width:0; white-space:normal;}
   #glassAsk{position:fixed; inset:0; background:rgba(20,22,24,.55); z-index:520; display:none; align-items:center; justify-content:center; padding:20px;}
   #glassAsk.show{display:flex;}
   #glassAsk .ga-box{background:var(--paper-2); border-radius:12px; box-shadow:0 10px 40px rgba(0,0,0,.3); padding:26px 24px 18px; width:min(440px,94vw); text-align:center;}
@@ -1530,6 +1535,17 @@ function floorRows(q, L, lock){
     <input type="number" min="0" step="1" id="floorSq" placeholder="0" style="width:90px" aria-label="Square feet"><span class="muted" style="font-size:13px">sq ft</span>${each}
     <button type="button" class="tog" data-floor-add="${esc(q.id)}">Add</button></div>`;
 }
+/* STANDARD GARAGE DOOR SIZE (owner, 2026-12-02: "garage doors… default to standard 16x7 or 16x8, side by side on that line, make them choose
+   which one is standard, don't auto select"): BT 161 Upgrade Garage Door Size gets a top line with two buttons; the pick is stored as
+   answers['gdstd:<id>'] = { label:'16 x 7' } (not a choice, no price), printed on the sheets, and a must-do on Pricing until picked. */
+const GD_STD = ['16 x 7', '16 x 8'];
+const isGdStdQ = q=>q.bt === '161';
+const gdStdOf = (q, L)=>((L.answers['gdstd:' + q.id] || {}).label || '');
+function gdStdRow(q, L, lock){
+  const cur = gdStdOf(q, L);
+  return `<div class="cho std gdstd ${cur ? 'on' : 'need'}"><span class="ct"><b>Standard size:</b> ${cur ? esc(cur) + ' garage door' : 'pick which one is standard for this home'}</span>
+    <span class="gd-std-btns">${GD_STD.map(v=>`<button type="button" class="tog ${cur === v ? 'on' : ''}" data-gdstd="${esc(q.id)}|${esc(v)}" ${lock ? 'disabled' : ''}>${cur === v ? '&#10003; ' : ''}Standard ${esc(v)}</button>`).join('')}</span></div>`;
+}
 function stdRow(q, L, std, active, lock){
   const sc = q.c.find(c=>c.t === std.label && c.img), sk = sc ? q.id + '#' + q.c.indexOf(sc) : '', sp = sc || q.nrGallery || std.plain ? '' : nrStdPic(q, std.label);
   return `<div class="cho std ${active ? 'on' : ''}">${sc ? `<button type="button" class="cho-img" data-photo-view="${esc(sk)}" title="See it bigger"><img src="${esc(sc.img)}" alt="${esc(pn(std.label))}" loading="lazy"></button>` : sp ? `<span class="cho-img" style="cursor:default"><img src="${esc(sp)}" alt="${esc(pn(std.label))}" loading="lazy"></span>` : ''}<span class="ct"><b>Default:</b> ${esc(pn(std.label))}${sc && sc.spec ? `<small class="cho-spec">${esc(pn(sc.spec))}</small>` : ''}</span><span class="nochg">No charge</span>
@@ -1608,6 +1624,7 @@ function lines(L){
         if(c || so.idx === undefined) out.push({ key:q.id + '#' + (c ? so.idx : 'std'), q, where:'', label:so.orderLabel || (c ? (c.show || c.t) + (c.spec ? ' — ' + c.spec : '') : so.label), price:0, cost:0, std:true, count:1 });
       }
       if(planOk(q, L) && perPlan(q, L) && !pickedOn(q, L)) out.push({ key:'plan:' + q.id, q, where:'', label:planLabel(q, L), price:0, cost:0, std:true, count:1 });
+      if(isGdStdQ(q) && gdStdOf(q, L)) out.push({ key:'gdstd:' + q.id, q, where:'', label:'Standard ' + gdStdOf(q, L) + ' garage door', price:0, cost:0, std:false, typed:true });
       if(q.want && (L.answers['want:' + q.id] || {}).label && !q.c.some((c, i)=>(L.answers[q.id + '#' + i] || {}).qty))
         out.push({ key:'want:' + q.id, q, where:'', label:'Wanted — style still to pick', price:0, cost:0, std:false, typed:true });
       const qn = L.answers[qNoteKey(q)];   // the question's own note, after its picks
@@ -1715,7 +1732,7 @@ function prow(q, L, force){
   /* DEFAULT LINE (owner, 2026-11-23: "all standards show on the pricing question as a line that says default"): a pricing question with no
      named standard gets "Default: As per plan" (stores nothing). Questions with their own Default / Standard choice don't get a second one. */
   const plainStd = q.v1 && !std && !q.gdoor && !q.door && !PLAN_SKIP.includes(q.bt) ? { label:'As per plan', plain:true } : null;
-  const plainRow = selPlan ? (std && !q.photo && !q.gdoor && !q.door ? '' : planRow) : plainStd ? stdRow(q, L, plainStd, !choicesOf(q, L).some(c=>!c.side && (L.answers[q.id + '#' + c.i] || {}).qty), lock)
+  const plainRow = isGdStdQ(q) && q.v1 && !selPlan ? gdStdRow(q, L, lock) : selPlan ? (std && !q.photo && !q.gdoor && !q.door ? '' : planRow) : plainStd ? stdRow(q, L, plainStd, !choicesOf(q, L).some(c=>!c.side && (L.answers[q.id + '#' + c.i] || {}).qty), lock)
     : q.v1 && q.photo && std && !String(rows).includes('stdon') ? stdRow(q, L, std, stdActive, lock) : '';   // e.g. shower faucet before a collection is picked
   const picked = selPlan && !got.length ? `<span class="picked">${planOn ? 'Kept as per plan' : 'To finalize'}</span>` : std && stdActive && !got.length ? `<span class="picked">Default: ${esc(pn(std.label))}</span>` : got.length ? `<span class="picked">${got.length === 1 ? esc(pn(got[0].t).length > 34 ? pn(got[0].t).slice(0, 32) + '…' : pn(got[0].t)) : got.length + ' chosen'}${sum && view !== 'customer' ? ' · ' + plus(sum) : ''}</span>` : '';
   return `<div class="sel ${isOpen ? 'open' : ''}" id="q-${q.id}"><button type="button" class="sel-h" ${force ? '' : `data-sel="${esc(q.id)}"`} aria-expanded="${isOpen}"><b>${esc(qTitle(q))}</b>${autoNow ? '<span class="chip plain">same as master bath</span>' : ''}${q.line && LINE_NAMES[q.line] ? '' : (q.line ? `<span class="chip plain">${esc(q.line)}</span>` : '')}${isOpen ? '' : picked}${changed}
@@ -2374,6 +2391,7 @@ function nrChecks(L, k){
   const must = [], soft = [];
   nrCustom(L, k).filter(c=>c.pending).forEach(c=>must.push({ t:c.desc + ' needs a price', room:c.room, q:c.q || '' }));
   nrLines(L, k).forEach(l=>{ if(l.tbd) must.push({ t:qTitle(l.q) + ': price to come', room:l.q.room.id, q:l.q.id }); else if(String(l.key).startsWith('want:')) must.push({ t:qTitle(l.q) + ': style still to pick', room:l.q.room.id, q:l.q.id }); });
+  if(k === 'v1') SECTIONS.forEach(r=>r.qs.forEach(q=>{ if(isGdStdQ(q) && asked(q, L) && !gdStdOf(q, L)) must.push({ t:qTitle(q) + ': choose the standard size (16 x 7 or 16 x 8)', room:r.id, q:q.id }); }));
   if(k === 'full') SECTIONS.forEach(r=>r.qs.forEach(q=>{ if(perPlan(q, L) && askedFor(q, L, true) && !planOk(q, L) && !pickedOn(q, L)) must.push({ t:qTitle(q) + ': keep as per plan or pick one', room:r.id, q:q.id }); }));
   const seen = nrSeen(L, k); nrList(L, k).forEach(x=>{ if(!seen.includes(x.id)) soft.push({ t:x.name + ' not looked at yet', room:x.id, q:'' }); });
   return { must, soft };
@@ -3296,6 +3314,8 @@ document.addEventListener('click', async e=>{
     a.qty = (a.qty || 0) + sq; L.answers[k] = a; markOwn(L, q); flashKey = k; touch(L);
     const y = window.scrollY; render(); window.scrollTo(0, y); flashKey = ''; return;
   }
+  const gs = t.closest('[data-gdstd]');
+  if(gs && !locked(L)){ const [qid, v] = gs.dataset.gdstd.split('|'); L.answers['gdstd:' + qid] = { label:v, qty:0, price:0 }; touch(L); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
   const pl = t.closest('[data-plan]');
   if(pl && !locked(L)){ const q = qById(pl.dataset.plan); if(q){ q.c.forEach((c, j)=>{ if(!c.side) delete L.answers[q.id + '#' + j]; }); L.answers['plan:' + q.id] = { label:'yes', qty:0, price:0 }; markOwn(L, q); touch(L); const y = window.scrollY; render(); window.scrollTo(0, y); } return; }
   const wa = t.closest('[data-want]'), uw = t.closest('[data-unwant]');
