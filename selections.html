@@ -2599,6 +2599,9 @@ function linePhoto(l, L){
   const fin = q.room ? bathFin(L, q.room.id) : 'ch';
   if(c.disp){ const d = c.disp[fin] || c.disp.ch; if(d) return 'selection-photos/faucets/' + d + '.jpg'; }
   if(c.hw || c.hwFin) return tileImg(q, { ...c, i }, L);
+  // garage door (owner, 2026-12-02): the drawn Haas door in the picked colour; the colour line shows the picked (or standard) door in that colour
+  if(q.id === 'gdstyle' && c.gd) return gdPic(c.gd, (gdColorOf(L) || {}).hex || '#f1f1ec', 360) || '';
+  if(q.id === 'gdcolor' && c.hex){ const gq = qById('gdstyle'), gi = gq ? Math.max(0, pickedIdx(gq, L)) : -1; return gi >= 0 ? gdPic(gq.c[gi].gd, c.hex, 360) || '' : ''; }
   if(c.fins && c.model) return moenImg(c.model, c.fins.includes(fin) ? fin : 'ch');
   return c.img || '';
 }
