@@ -1350,7 +1350,12 @@ function buildCatalog(cat){
          right after the Vesta question; "None" preset (stdOf). Pictures = Westlake's own D7 shingle photo per colour (Portsmouth
          Shake & Shingles page, where Exterior Portfolio's Smart Styles now live), 700px → selection-photos/shakes/ep-<slug>.jpg. */
       ext.qs.splice(at + 1, 0, { id:'shakes', bt:'', num:174, t:'Shake Siding', cc:(ext.qs[Math.max(0, at - 1)] || {}).cc, line:'', room:ext, opt:1, type:'bt', v1:0, one:true, photo:true, vesta:true,
-        c:[{ t:'None', p:0, unit:'', noimg:'No shake siding' }, ...SHAKE_COLORS.flatMap(([grp, names])=>names.map(n=>({ t:'Exterior Portfolio ' + grp + ' - ' + n, p:0, unit:'', brand:'Exterior Portfolio ' + grp, note:'D7" cedar shingle', img:'selection-photos/shakes/ep-' + slugOf(n) + '.jpg' })))] }); } }
+        c:[{ t:'None', p:0, unit:'', noimg:'No shake siding' }, ...SHAKE_COLORS.flatMap(([grp, names])=>names.map(n=>({ t:'Exterior Portfolio ' + grp + ' - ' + n, p:0, unit:'', brand:'Exterior Portfolio ' + grp, note:'D7" cedar shingle', img:'selection-photos/shakes/ep-' + slugOf(n) + '.jpg' })))] });
+      /* ROOF SHINGLES (owner, 2026-12-02: "gaf timberline … weathered wood, charcoal, and pewter gray"): right after Shake Siding; no
+         default (the buyer picks one). Pictures = GAF's own Timberline HDZ close-ups (product-assets.gaf.com tlhdz-<colour>_1000.jpg),
+         700px → selection-photos/roof/gaf-<slug>.jpg. $0 until priced in Every price. */
+      ext.qs.splice(at + 2, 0, { id:'roof', bt:'', num:174, t:'Roof Shingles', cc:(ext.qs[Math.max(0, at - 1)] || {}).cc, line:'', room:ext, opt:1, type:'bt', v1:0, one:true, photo:true,
+        c:['Weathered Wood', 'Charcoal', 'Pewter Gray'].map(n=>({ t:'GAF Timberline HDZ - ' + n, p:0, unit:'', brand:'GAF Timberline HDZ', note:'architectural shingles', img:'selection-photos/roof/gaf-' + slugOf(n) + '.jpg' })) }); } }
   FOLLOW_UPS.forEach(([id, after, rid, title, cc, make, afterRe])=>{
     const parent = SECTIONS.flatMap(r=>r.qs).filter(q=>after.includes(q.bt) && (!rid || q.room.id === rid)); if(!parent.length) return;
     const sec = parent[0].room, at = sec.qs.lastIndexOf(parent[parent.length - 1]);
