@@ -1521,6 +1521,7 @@ function lines(L){
         const c = so.idx >= 0 ? q.c[so.idx] : null;   // a default that isn't one of the choices (sump pit) prints its own label
         if(c || so.idx === undefined) out.push({ key:q.id + '#' + (c ? so.idx : 'std'), q, where:'', label:so.orderLabel || (c ? (c.show || c.t) + (c.spec ? ' — ' + c.spec : '') : so.label), price:0, cost:0, std:true, count:1 });
       }
+      if(planOk(q, L) && perPlan(q, L) && !pickedOn(q, L)) out.push({ key:'plan:' + q.id, q, where:'', label:planLabel(q, L), price:0, cost:0, std:true, count:1 });
       if(q.want && (L.answers['want:' + q.id] || {}).label && !q.c.some((c, i)=>(L.answers[q.id + '#' + i] || {}).qty))
         out.push({ key:'want:' + q.id, q, where:'', label:'Wanted — style still to pick', price:0, cost:0, std:false, typed:true });
       const qn = L.answers[qNoteKey(q)];   // the question's own note, after its picks
@@ -1596,7 +1597,10 @@ function prow(q, L, force){
   const changed = q.v1 && was !== null && was !== now ? `<span class="chip soon">changed since pricing${was ? ' · was ' + esc(was) : ' · added'}</span>` : '';
   const std = stdOf(q, L);
   const stdActive = std && (std.keep || !choicesOf(q, L).some(c=>c.i !== std.idx && !c.side && (L.answers[q.id + '#' + c.i] || {}).qty));
-  const rows = q.gdoor ? garageStage(q, L, lock) : q.door ? doorStage(q, L, lock) : q.photo ? photoGrid(q, L, lock) : (std ? stdRow(q, L, std, stdActive, lock) : '') + (q.bt === '790' ? floorRows(q, L, lock) : choicesOf(q, L).filter(c=>!std || c.i !== std.idx).map(c=>{
+  // Selections side: an "as per plan" default isn't preset — they keep it on purpose or pick something (see perPlan)
+  const selPlan = tab === 'full' && perPlan(q, L), planOn = selPlan && planOk(q, L) && !pickedOn(q, L);
+  const planRow = selPlan ? `<div class="cho std ${planOn ? 'on' : ''}"><span class="ct"><b>${esc(pn(planLabel(q, L)))}</b>${planOn ? '' : '<span class="q-sub" style="display:block;margin:2px 0 0">Left as per plan at pricing. Keep it, or pick a choice below.</span>'}</span><span class="nochg">No charge</span>${planOn ? '<span class="stdmark">&#10003; Kept as per plan</span>' : `<button type="button" class="tog" data-plan="${esc(q.id)}" ${lock ? 'disabled' : ''}>Keep as per plan</button>`}</div>` : '';
+  const rows = q.gdoor ? garageStage(q, L, lock) : q.door ? doorStage(q, L, lock) : q.photo ? photoGrid(q, L, lock) : (std ? (selPlan ? planRow : stdRow(q, L, std, stdActive, lock)) : '') + (q.bt === '790' ? floorRows(q, L, lock) : choicesOf(q, L).filter(c=>!std || c.i !== std.idx).map(c=>{
     const k = q.id + '#' + c.i, a = L.answers[k], n = a ? a.qty : 0, p = a ? a.price : c.p;
     const price = view === 'customer' ? '' : c.p == null && !a ? '<span class="cp tbd">price to come</span>' : `<span class="cp">${p ? (p < 0 ? '− ' + money2(-p) + ' credit' : '+ ' + money2(p)) : 'no charge'}${c.unit ? ' / ' + c.unit : ''}</span>`;
     if(isAllow(q, c)){
@@ -1624,10 +1628,10 @@ function prow(q, L, force){
   const got = shown.filter(c=>(L.answers[q.id + '#' + c.i] || {}).qty), sum = got.reduce((t, c)=>{ const a = L.answers[q.id + '#' + c.i]; return t + a.price * a.qty; }, 0);
   /* DEFAULT LINE (owner, 2026-11-23: "all standards show on the pricing question as a line that says default"): a pricing question with no
      named standard gets "Default: As per plan" (stores nothing). Questions with their own Default / Standard choice don't get a second one. */
-  const plainStd = q.v1 && !std && !q.gdoor && !q.door && !['126', '164', '231', '724'].includes(q.bt) ? { label:'As per plan', plain:true } : null;
-  const plainRow = plainStd ? stdRow(q, L, plainStd, !choicesOf(q, L).some(c=>!c.side && (L.answers[q.id + '#' + c.i] || {}).qty), lock)
+  const plainStd = q.v1 && !std && !q.gdoor && !q.door && !PLAN_SKIP.includes(q.bt) ? { label:'As per plan', plain:true } : null;
+  const plainRow = selPlan ? (std && !q.photo && !q.gdoor && !q.door ? '' : planRow) : plainStd ? stdRow(q, L, plainStd, !choicesOf(q, L).some(c=>!c.side && (L.answers[q.id + '#' + c.i] || {}).qty), lock)
     : q.v1 && q.photo && std && !String(rows).includes('stdon') ? stdRow(q, L, std, stdActive, lock) : '';   // e.g. shower faucet before a collection is picked
-  const picked = std && stdActive && !got.length ? `<span class="picked">Default: ${esc(pn(std.label))}</span>` : got.length ? `<span class="picked">${got.length === 1 ? esc(pn(got[0].t).length > 34 ? pn(got[0].t).slice(0, 32) + '…' : pn(got[0].t)) : got.length + ' chosen'}${sum && view !== 'customer' ? ' · ' + plus(sum) : ''}</span>` : '';
+  const picked = selPlan && !got.length ? `<span class="picked">${planOn ? 'Kept as per plan' : 'To finalize'}</span>` : std && stdActive && !got.length ? `<span class="picked">Default: ${esc(pn(std.label))}</span>` : got.length ? `<span class="picked">${got.length === 1 ? esc(pn(got[0].t).length > 34 ? pn(got[0].t).slice(0, 32) + '…' : pn(got[0].t)) : got.length + ' chosen'}${sum && view !== 'customer' ? ' · ' + plus(sum) : ''}</span>` : '';
   return `<div class="sel ${isOpen ? 'open' : ''}" id="q-${q.id}"><button type="button" class="sel-h" ${force ? '' : `data-sel="${esc(q.id)}"`} aria-expanded="${isOpen}"><b>${esc(qTitle(q))}</b>${autoNow ? '<span class="chip plain">same as master bath</span>' : ''}${q.line && LINE_NAMES[q.line] ? '' : (q.line ? `<span class="chip plain">${esc(q.line)}</span>` : '')}${isOpen ? '' : picked}${changed}
       ${staff ? `<span class="staffline" style="display:inline-block">BT ${esc(q.bt || '—')} · code ${q.cc}</span>` : ''}${isOpen || got.length || std ? '' : `<span class="cnt">${shown.length} choice${shown.length === 1 ? '' : 's'}</span>`}
       <svg class="arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg></button>
@@ -2284,6 +2288,7 @@ function nrChecks(L, k){
   const must = [], soft = [];
   nrCustom(L, k).filter(c=>c.pending).forEach(c=>must.push({ t:c.desc + ' needs a price', room:c.room, q:c.q || '' }));
   nrLines(L, k).forEach(l=>{ if(l.tbd) must.push({ t:qTitle(l.q) + ': price to come', room:l.q.room.id, q:l.q.id }); else if(String(l.key).startsWith('want:')) must.push({ t:qTitle(l.q) + ': style still to pick', room:l.q.room.id, q:l.q.id }); });
+  if(k === 'full') SECTIONS.forEach(r=>r.qs.forEach(q=>{ if(perPlan(q, L) && askedFor(q, L, true) && !planOk(q, L) && !pickedOn(q, L)) must.push({ t:qTitle(q) + ': keep as per plan or pick one', room:r.id, q:q.id }); }));
   const seen = nrSeen(L, k); nrList(L, k).forEach(x=>{ if(!seen.includes(x.id)) soft.push({ t:x.name + ' not looked at yet', room:x.id, q:'' }); });
   return { must, soft };
 }
@@ -2467,7 +2472,15 @@ function hasFeat(L, f){
 const pickedOn = (q, L)=>choicesOf(q, L).some(c=>{ const a = L.answers[q.id + '#' + c.i]; return a && (a.qty || (c.rate && a.price)); }) || L.custom.some(c=>c.q === q.id);
 // the Moen faucet / shower / spa / hardware picks are made at the selections meeting, so they always come over (owner, 2026-10-27:
 // the shower photos were hidden because those lines are on the pricing sheet too and were left at standard there)
-const onSelSide = (q, L)=>!isLotPrem(q) && !(q.v1 && !q.fauc && !q.sh && !pickedOn(q, L));
+/* AS PER PLAN IS FINALIZED AT SELECTIONS (owner, 2026-12-02: "if any question is selected as default as per plan during [pricing] it needs
+   to show up to be finalized and actually selected during selections"): a pricing question whose default is "as per plan" (the plain
+   "Default: As per plan" line, or a named default like "Standard as per plan") is asked again on the Selections side, where the default is
+   NOT preset: they pick a choice or press "Keep as per plan" (answers['plan:<id>']), and Confirm selections waits until they have. */
+const PLAN_SKIP = ['126', '164', '231', '724'];
+const perPlan = (q, L)=>{ if(!q.v1 || isLotPrem(q) || isIncl(q, L)) return false; const s = stdOf(q, L); return s ? /per plan/i.test(s.label) : !q.gdoor && !q.door && !PLAN_SKIP.includes(q.bt); };
+const planOk = (q, L)=>!!(L.answers['plan:' + q.id] || {}).label;
+const planLabel = (q, L)=>{ const s = stdOf(q, L); return s ? s.label : 'As per plan'; };
+const onSelSide = (q, L)=>!isLotPrem(q) && !(q.v1 && !q.fauc && !q.sh && !pickedOn(q, L) && !perPlan(q, L));
 const askedFor = (q, L, sel)=>FAUCET_KIND[q.bt] !== 'spa' && asked(q, L) && (!sel || onSelSide(q, L));
 /* THE WALK-THROUGH (owner, 2026-10-27: "feel so clear and easy for the customer and the person going over it with them… look nice"):
    Customer view hides the office-only parts (lot premium, notes, custom-item adding, the "this home has" switches and view switch, the
@@ -3194,6 +3207,8 @@ document.addEventListener('click', async e=>{
     a.qty = (a.qty || 0) + sq; L.answers[k] = a; markOwn(L, q); flashKey = k; touch(L);
     const y = window.scrollY; render(); window.scrollTo(0, y); flashKey = ''; return;
   }
+  const pl = t.closest('[data-plan]');
+  if(pl && !locked(L)){ const q = qById(pl.dataset.plan); if(q){ q.c.forEach((c, j)=>{ if(!c.side) delete L.answers[q.id + '#' + j]; }); L.answers['plan:' + q.id] = { label:'yes', qty:0, price:0 }; markOwn(L, q); touch(L); const y = window.scrollY; render(); window.scrollTo(0, y); } return; }
   const wa = t.closest('[data-want]'), uw = t.closest('[data-unwant]');
   if((wa || uw) && !locked(L)){ const id = (wa || uw).dataset.want || (uw || {}).dataset && uw.dataset.unwant; const q = qById(wa ? wa.dataset.want : uw.dataset.unwant); if(!q) return;
     if(wa) L.answers['want:' + q.id] = { label:'yes', qty:0, price:0 }; else { delete L.answers['want:' + q.id]; q.c.forEach((c, i)=>{ delete L.answers[q.id + '#' + i]; }); }
