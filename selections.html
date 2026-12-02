@@ -1032,8 +1032,8 @@ const PHOTO_SETS = {
      Pictures are DRAWN sand-finish chips in each colour's shade from Dryvit's chart (scratchpad dv/draw.ps1) → selection-photos/stucco/
      dv-<name>-<number>.jpg — screens don't match real colours exactly; the office should show the real chart. "None" first, preset. */
   '173': { dir: 'stucco', none: 'No stucco', groups: [
-    // the office's 15 (owner, 2026-12-02), in their order; 107 isn't on Dryvit's current chart
-    { brand: 'Dryvit', code: 'dv', note: 'stucco colors · Dryvit standard color chart', names: ['Colonial Tan 117','Sandalwood Beige 112','Amarillo White 113','Manor White 108','Spectrum Brown 142','Prairie Clay 111','Suede 105','Dover Sky 104','Super White 101','China White 310','Natural White 103','Pearl Ash 106','Driftwood 133','Mountain Fog 132','Gull Gray 131'], photos: true },
+    // the office's 16 (owner, 2026-12-02), in their order; 107 Sunset Yellow is a Dryvit Freestyle colour, not on the standard chart → no shade, no picture
+    { brand: 'Dryvit', code: 'dv', note: 'stucco colors · Dryvit standard color chart', noPhoto: ['Sunset Yellow 107 (Freestyle)'], names: ['Colonial Tan 117','Sandalwood Beige 112','Amarillo White 113','Manor White 108','Spectrum Brown 142','Prairie Clay 111','Suede 105','Dover Sky 104','Super White 101','China White 310','Natural White 103','Pearl Ash 106','Sunset Yellow 107 (Freestyle)','Driftwood 133','Mountain Fog 132','Gull Gray 131'], photos: true },
   ] },
   // none (owner, 2026-12-02: board & batten "default to none"): a "None" choice first, preset (vesta:true → stdOf), left off the sheets
   '174': { dir: 'board-batten', none: 'No board & batten', groups: [
@@ -1246,7 +1246,7 @@ function doorsScreen(){
     <div class="eyebrow" style="margin-top:18px">Built in</div><div class="ds-sw" style="margin-top:6px">${BM_COLORS.map(([n, num, hex])=>`<div class="ds-chip" style="cursor:default"><span style="background:${hex}"></span><b>${esc(n)}</b><small>${esc(num)}</small></div>`).join('')}</div></div>`;
 }
 const photoChoices = bt=>{ const set = PHOTO_SETS[bt]; if(!set) return null;
-  return [...(set.none ? [{ t:'None', p:0, unit:'', noimg:set.none }] : []), ...set.groups.flatMap(g=>g.names.map(n=>({ t: (g.prefix || g.brand) + ' - ' + n, p: 0, unit: '', brand: g.brand, ...(g.prefix ? { show:n } : {}), note: g.note || '', img: g.photos ? `selection-photos/${set.dir}/${g.code}-${slugOf(n)}.jpg${g.ver ? '?v=' + g.ver : ''}` : '' })))]; };
+  return [...(set.none ? [{ t:'None', p:0, unit:'', noimg:set.none }] : []), ...set.groups.flatMap(g=>g.names.map(n=>({ t: (g.prefix || g.brand) + ' - ' + n, p: 0, unit: '', brand: g.brand, ...(g.prefix ? { show:n } : {}), note: g.note || '', img: g.photos && !(g.noPhoto || []).includes(n) ? `selection-photos/${set.dir}/${g.code}-${slugOf(n)}.jpg${g.ver ? '?v=' + g.ver : ''}` : '' })))]; };
 const splitChoices = (bt, list)=>(bt === '522' ? [{ t:'Stainless single bowl sink (AmeriSink AS130)', p:0, unit:'', img:MISC + 'sink-as130.jpg' }, { t:'Stainless double bowl sink (AmeriSink AS326)', p:0, unit:'', img:MISC + 'sink-as326.jpg' }] : null) || (KITCHEN_KIND[bt] ? kitchenChoices(KITCHEN_KIND[bt]) : null) || (FAUCET_KIND[bt] ? faucetChoices(FAUCET_KIND[bt]) : null) || photoChoices(bt) || patioChoices(bt, list) || (bt === '526' ? list.map(c=>/garbage disposal credit/i.test(c.t) ? { ...c, t:'No garbage disposal' } : c) : bt === '518' ? [{ t:'Added shelves (per linear ft)', k:'pantry-lf', p:null, unit:'ft' },
     ...list.filter(c=>!PANTRY_DROP.test(String(c.t).trim())).map(c=>/appliance/i.test(c.t) ? c : { ...c, t: /\/\s*lf/i.test(c.t) ? c.t : c.t + ' (per linear ft)', unit:'ft' })] :list.flatMap(c=>{ const to = (SPLIT[bt] || {})[String(c.t).trim().toLowerCase()]; return to ? to.map(x=>({ ...c, ...x })) : [c]; }));
 /* The master bath sets the other bathrooms (owner, 2026-10-14: people often make the bathrooms the same). A line in the main, third
