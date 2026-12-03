@@ -717,7 +717,7 @@ const overKey = (q, c)=>q.id + '|' + c.t;
 const overOn = c=>!c.k && !c.rate && !c.h && !c.ceilAdd;              // choices priced elsewhere: back-end option prices, typed tile, ceiling moves
 const OPT_BASE = {};                                    // no prices in this file: they come from the server
 // the regular (not touchless) Sleek, Arbor and Align kitchen faucets are no charge in every finish (owner, 2026-11-23)
-const optPrice = k=>/^kf-(5925|7594|7565)(-|$)/.test(k) ? 0 : OPT_PRICES[k] != null ? OPT_PRICES[k] : OPT_BASE[k] != null ? OPT_BASE[k]
+const optPrice = k=>/^kf-(5925|7594|7565|acr-4200)(-|$)/.test(k) ? 0 : OPT_PRICES[k] != null ? OPT_PRICES[k] : OPT_BASE[k] != null ? OPT_BASE[k]
   : /^fin-.*-[mp]$/.test(k) ? optPrice(k.slice(0, -2)) : null;   // a master bath / powder room finish price not set yet = the main bath's price
 const DOOR_CHOICES = [{ t:'Framed shower door', k:'door-framed' }, { t:'Frameless shower door', k:'door-frameless' }, { t:'Semi-frameless shower door', k:'door-semi' }];
 const FIN_CHOICES = [{ t:'Brushed nickel', k:'fin-bn' }, { t:'Brushed brass', k:'fin-brass' }, { t:'Black', k:'fin-black' }, { t:'Oil rubbed bronze', k:'fin-orb', baths:true }];
@@ -792,6 +792,7 @@ const CHOICE_IMG = { '273':TOILET_IMG, '313':TOILET_IMG, '353':TOILET_IMG, '379'
     [/^therma-tru s86021/i, 'mandoor-s86021', "Therma-Tru Smooth-Star S86021 · half glass, 2 panel · 8'0\" tall", "Man door, 8'0\""],
     [/^no man door/i, '', 'The garage is built without a man door', 'No man door', 'No door']] };
 const TIMBERTECH = ['American Walnut', 'Boardwalk', 'Brownstone', 'Castle Gate', 'Coastline', 'Dark Hickory', 'English Walnut', 'French White Oak', 'Kona', 'Mahogany', 'Slate Gray', 'Weathered Teak'];
+const TT_PREMIUM = ['Castle Gate', 'English Walnut', 'Weathered Teak', 'Mahogany', 'Dark Hickory'];
 const INT_DOORS = ['Cambrian', 'Camdale', 'Colburn', 'Conmivo', 'Connelly', 'Crayburn', 'Maddox', 'Montgomery', 'Rochele'];
 // Moen Designer Grab Bars by collection; finishes = what Moen makes each in
 const GRAB_BARS = [['Align', 'YG0418', '18"', 'ch,bn,black'], ['Align', 'YG0424', '24"', 'ch,bn,brass,black'], ['Voss', 'YG5118', '18"', 'ch,bn,brass,black,orb'], ['Voss', 'YG5124', '24"', 'ch,bn,brass,black,orb'],
@@ -803,7 +804,9 @@ const FOLLOW_UPS = [
     ()=>['White', 'Bone', 'Biscuit'].map(t=>({ t:'Aker TO-3660 tub color: ' + t, p:0, unit:'' })), /^aker to-3660/i]),
   ...[['mbath', '280'], ['bath2', '320'], ['bath3', '360'], ['powder', '386']].map(([rid, bt])=>['gbar_' + rid, [bt], rid, 'Grab Bar Style', 50,
     ()=>GRAB_BARS.map(([col, m, size, fins])=>({ t: col + ' - ' + size + ' designer grab bar (' + m + ')', p:0, unit:'', brand:col, img:moenImg(m), model:m, fins:fins.split(','), gb:true }))]),
-  ['ttcolor', ['182'], null, 'Composite Porch Color (TimberTech)', 40, ()=>TIMBERTECH.map(n=>({ t:'TimberTech - ' + n, p:0, unit:'', brand:'TimberTech', img:MISC + 'timbertech-' + slugOf(n) + '.jpg' }))],
+  // (owner, 2026-12-03 meeting): Castle Gate, English Walnut, Weathered Teak, Mahogany, Dark Hickory cost extra (k 'tt-premium', priced in Other option prices)
+  ['ttcolor', ['182'], null, 'Composite Porch Color (TimberTech)', 40, ()=>TIMBERTECH.map(n=>({ t:'TimberTech - ' + n, p:0, unit:'', brand:'TimberTech', img:MISC + 'timbertech-' + slugOf(n) + '.jpg',
+    ...(TT_PREMIUM.includes(n) ? { k:'tt-premium', p:null, sub:'Premium color' } : {}) }))],
   ['railstyle', ['610'], null, 'Deck Railing Style', 41, ()=>[['Black pickets', 'railing-black-pickets'], ['Cable railing', 'railing-cable'], ['White railing', 'railing-white']].map(([t, img])=>({ t, p:0, unit:'', img:MISC + img + '.jpg' }))],
 ];
 const VESTA_COLORS = ['Warm Teak', 'Natural Oak', 'Smokey Ash', 'Amber Cherry', 'Gilded Grain', 'Autumn Thistle', 'Aged Walnut', 'Dark Espresso', 'Driftwood', 'Sand Dollar'];
@@ -982,7 +985,7 @@ function patioChoices(bt, list){
      from the calculator); tile is typed in sq ft at a price per sq ft typed on the sheet (c.rate). BT's "Estimate 1-3" go. */
   if(bt === '790') return FLOOR_TYPES.flatMap(ft=>ft.levels.length
       ? ft.levels.map(n=>({ t:ft.t + ' Level ' + n, k:'floor-' + ft.key + n, p:null, unit:'sq ft', ft:ft.key, lv:n }))
-      : [{ t:ft.t, p:0, unit:'sq ft', rate:true, ft:ft.key, lv:0 }]);
+      : [{ t:ft.t, p:0, unit:'sq ft', rate:true, ft:ft.key, lv:0 }]).concat([{ t:'Flooring colors', p:0, unit:'', txt:true, side:true, ph:'e.g. LVP – Coastal Oak, carpet – Gray Mist' }]);
   /* Hose bibs (owner, 2026-10-21): 2 are standard at no charge (stdOf, kept); each one more is a set price (OPT_PRICES 'hosebib', on the
      server), counted with + / -. BuilderTrend's two lines (custom placement of the 2nd, a 3rd at a bundled price) give way to it. */
   if(bt === '175') return [{ t:'Additional hose bib (each)', k:'hosebib', p:null, unit:'' }];
@@ -1008,6 +1011,19 @@ function patioChoices(bt, list){
      door is a standard 6' 8" or 8' (no charge, one or the other) and an 8' or 6' 8" allowance typed on the sheet (one or the other). */
   if(bt === '156') return [...list, { t:'Move the laundry tub to the laundry room', p:0, unit:'', side:true, mv:true }];
   if(bt === '246') return [{ t:'Standard vault/cathedral ceiling', p:0, unit:'' }, ...list];
+  /* SELECTIONS MEETING (owner, 2026-12-03) */
+  // trim package: one of three styles (same cost), the trim colour typed, and the molding (BT 222 moved here)
+  if(bt === '218') return [{ t:'Traditional trim', p:0, unit:'' }, { t:'Beaded trim', p:0, unit:'' }, { t:'Square trim', p:0, unit:'' },
+    { t:'Trim color', p:0, unit:'', txt:true, side:true, ph:'Paint color, or white' }, { t:'Molding', p:0, unit:'', txt:true, side:true, ph:'Any molding they want (crown, etc.)' }];
+  // shelving: superslide wire shelving throughout is standard (stdOf); extra is per linear foot
+  if(bt === '226') return list.map(c=>/^add/i.test(c.t) ? { ...c, t:'Additional superslide wire shelving (per linear ft)', unit:'ft' } : c);
+  // Lennox Wi-Fi thermostat: standard in every home now, no charge
+  if(bt === '460') return [{ t:'Lennox Wi-Fi thermostat', p:0, unit:'' }];
+  // vented range hood: every home gets it
+  if(bt === '538') return [{ t:'Vented range hood', p:0, unit:'' }];
+  // stair finishes: carpet or painted as standard, or stained; the colour of each part typed
+  if(bt === '728') return [{ t:'Standard carpet (no exposed wood)', p:0, unit:'' }, { t:'Standard painted', p:0, unit:'' }, { t:'Stained', p:0, unit:'' },
+    ...list.map(c=>({ ...c, t:String(c.t).replace(/:\s*$/, ''), p:0, unit:'', txt:true, side:true, ph:'Paint or stain color' }))];
   if(bt === '231') return [{ t:'Standard 6\' 8" front door', p:0, unit:'', grp:'fdoor' }, { t:'Standard 8\' front door', p:0, unit:'', grp:'fdoor' },
     { t:'8\' front door allowance', p:0, unit:'', grp:'fdallow' }, { t:'6\' 8" front door allowance', p:0, unit:'', grp:'fdallow' }];
   // stair railing (owner, 2026-10-19): both options per linear foot, priced in the back end (BT only had a flat price for one)
@@ -1167,7 +1183,15 @@ const HAAS_COLORS = [['Polar White', '#f1f1ec'], ['Almond', '#e2d9c3'], ['Sahara
   // RA 360 aluminum only (Haas: powder-coated wood grains and anodized finishes)
   ['National Oak (RA 360)', '#a9763f'], ['Knotty Pine (RA 360)', '#c48a45'], ['Colony Maple (RA 360)', '#b9732f'], ['European Cherry (RA 360)', '#8e4a2a'], ['Antique Cherry (RA 360)', '#7a3f26'],
   ['Heritage Maple (RA 360)', '#a8652f'], ['Coffee (RA 360)', '#4a3326'], ['Cherry with Flame (RA 360)', '#9a4f2c'], ['National Cherry (RA 360)', '#7d3d24'], ['Spiced Walnut (RA 360)', '#6b4429'],
-  ['Black Walnut (RA 360)', '#3f2b1f'], ['Clear Anodized (RA 360)', '#b9bcbd'], ['Black Anodized (RA 360)', '#2a2b2d'], ['Dark Bronze Anodized (RA 360)', '#4b3a2c']];
+  ['Black Walnut (RA 360)', '#3f2b1f'], ['Clear Anodized (RA 360)', '#b9bcbd'], ['Black Anodized (RA 360)', '#2a2b2d'], ['Dark Bronze Anodized (RA 360)', '#4b3a2c'],
+  /* SELECTIONS MEETING (owner, 2026-12-03): the wood-look colours cost more (the price is typed in
+     Home styles → Other option prices, k 'gd-woodgrain', never here). Added at the END so earlier picks keep their place. */
+  ['American Walnut (wood look)', '#5a3b26', { k:'gd-woodgrain', p:null, wood:true }], ['English Oak (wood look)', '#8a6136', { k:'gd-woodgrain', p:null, wood:true }],
+  ['Mahogany (wood look)', '#6e3423', { k:'gd-woodgrain', p:null, wood:true }], ['Ash (wood look)', '#b49a74', { k:'gd-woodgrain', p:null, wood:true }],
+  ['Gray Wood (wood look)', '#7f7a72', { k:'gd-woodgrain', p:null, wood:true }]];
+// owner, 2026-12-03: the standard colours are Carbon Black, Charcoal, Brown, Gray, Almond, Polar White (and Bronze, picked in the meeting) —
+// the others are hidden (kept in the list so sheets that picked one still show it)
+const HAAS_HIDE = ['Sahara Tan', 'Sandstone', 'Trinar Beige', 'Trinar Brown', 'Espresso'];
 const gdChoices = ()=>GARAGE_DOORS.map(([m, d, spec, k])=>({ t:'Haas ' + m + ' garage door - ' + d, p:k ? null : 0, ...(k ? { k } : {}), unit:'', model:m, gd:spec, desc:d }));
 let gdMode = 'garage', gdAt = null;
 const gdPic = (spec, hex, w)=>window.House3D && House3D.garagePic ? House3D.garagePic(spec, hex, w) : '';
@@ -1196,17 +1220,21 @@ const pn = t=>view === 'customer' ? noPart(t) : String(t == null ? '' : t);
 // thumbnail name: the model, numbered when several share it (SelectView 1–4)
 const gdShort = (q, i)=>{ const m = q.c[i].model, same = q.c.filter(c=>c.model === m); return same.length > 1 ? m + ' ' + (same.indexOf(q.c[i]) + 1) : m; };
 function garageStage(q, L, lock){
-  if(q.id === 'gdcolor') return `<div class="ds"><div class="ds-sw">${q.c.map((c, i)=>`<button type="button" class="ds-chip ${(L.answers[q.id + '#' + i] || {}).qty ? 'on' : ''}" data-bt-tog="${esc(q.id + '#' + i)}" ${lock ? 'disabled' : ''}><span style="background:${c.hex}"></span><b>${esc(c.t)}</b></button>`).join('')}</div>
-    <div class="q-sub">Haas's standard colors, then the RA 360 aluminum door's wood grains and anodized finishes (RA 360 only). Colors on screen are close, not exact — check Haas's color chips. The garage door picture above updates with the color.</div></div>`;
+  if(q.id === 'gdcolor'){ const chip = (c, i)=>`<button type="button" class="ds-chip ${(L.answers[q.id + '#' + i] || {}).qty ? 'on' : ''}" data-bt-tog="${esc(q.id + '#' + i)}" ${lock ? 'disabled' : ''}><span style="background:${c.hex}"></span><b>${esc(c.t)}</b>${c.wood ? `<small>${view === 'customer' ? 'upgrade' : optPrice(c.k) == null ? 'price to come' : '+ ' + money2(optPrice(c.k))}</small>` : ''}</button>`;
+    const sh = (c, i)=>!c.hide || (L.answers[q.id + '#' + i] || {}).qty, grp = f=>q.c.map((c, i)=>sh(c, i) && f(c) ? chip(c, i) : '').join('');
+    return `<div class="ds"><div class="ds-sw">${grp(c=>!c.wood && !/RA 360/.test(c.t))}</div>
+    <div class="q-sub" style="margin-top:10px"><b>Wood look</b> · costs more</div><div class="ds-sw">${grp(c=>c.wood)}</div>
+    <div class="q-sub" style="margin-top:10px"><b>RA 360 aluminum door only</b></div><div class="ds-sw">${grp(c=>!c.wood && /RA 360/.test(c.t))}</div>
+    <div class="q-sub">Haas's standard colors, the wood-look colors (extra charge), then the RA 360 aluminum door's wood grains and anodized finishes (RA 360 only). Colors on screen are close, not exact — check Haas's color chips. The garage door picture above updates with the color.</div></div>`; }
   const sh = gdShown(L); if(!sh) return '';
   const col = gdColorOf(L), hex = col ? col.hex : '#f1f1ec', picked = pickedIdx(q, L), sk = q.id + '#' + sh.i, on = !!(L.answers[sk] || {}).qty, isStd = sh.i === 0;
   const modes = has3d(L) ? `<div class="ds-modes">${[['garage', 'Close-up on the house'], ['far', 'Whole house'], ['door', 'Just the door']].map(([k, t])=>`<button type="button" class="${gdMode === k ? 'on' : ''}" data-gd-mode="${k}">${t}</button>`).join('')}</div>` : '';
   const arrows = d=>`<button type="button" class="ds-arrow" data-gd-nav="${d}" aria-label="${d < 0 ? 'Back' : 'Next'}">${d < 0 ? '&lsaquo;' : '&rsaquo;'}</button>`;
-  const view = has3d(L) && gdMode !== 'door'
+  const stage = has3d(L) && gdMode !== 'door'
     ? `<div class="ds-view ds-house">${arrows(-1)}<div class="h3d-slot" data-h3d="${gdMode === 'far' ? 'far' : 'garage'}"${houseAttrs(L, { gd: sh.i })}></div>${arrows(1)}</div>`
     : `<div class="ds-view ds-gd">${arrows(-1)}<div class="gd-pic"><img src="${gdPic(sh.c.gd, hex, 900)}" alt="${esc(pn(sh.c.t))}"></div>${arrows(1)}</div>`;
   const pickBtn = on ? '&#10003; This is their garage door (tap to undo)' : isStd && picked < 0 ? '&#10003; Standard — comes with the home (tap to choose it)' : 'Choose this door';
-  return `<div class="ds">${modes}${view}
+  return `<div class="ds">${modes}${stage}
     <div class="ds-name"><b>${view === 'customer' ? 'Haas · ' : 'Haas ' + esc(sh.c.model) + ' · '}${esc(sh.c.desc)}</b><small>${sh.i + 1} of ${q.c.length}${isStd ? ' · Alden standard, no charge' : ''} · ${esc(col ? col.t : 'Polar White (no color picked yet)')}</small></div>
     <div class="ds-pick"><button type="button" class="btn ${on || (isStd && picked < 0) ? '' : 'primary'}" data-bt-tog="${esc(sk)}" ${lock ? 'disabled' : ''}>${pickBtn}</button></div>
     <div class="ds-strip">${q.c.map((c, i)=>`<button type="button" class="ds-thumb gd-thumb ${i === sh.i ? 'cur' : ''} ${(L.answers[q.id + '#' + i] || {}).qty || (i === 0 && picked < 0) ? 'on' : ''}" data-gd-go="${i}" title="${esc(pn(c.t))}"><img src="${gdPic(c.gd, hex, 240)}" alt=""><span>${view === 'customer' ? i + 1 : esc(gdShort(q, i))}${i === 0 ? ' · std' : ''}</span></button>`).join('')}</div>
@@ -1331,9 +1359,9 @@ function buildCatalog(cat){
     const line = s.line || (twins[s.bt + '|' + s.t] ? 'ALDEN' : '');
     const tw = BATHS.includes(sec.id) ? s.t.replace(/\s*-\s*(Master|Main|Third|Powder) (Bath|Room).*$/i, '').trim() : '';
     const std = STD_FIRST[s.bt] || [];
-    sec.qs.push({ id, bt:s.bt, num, t:({ '764':'Finish Attic Room', '768':'Enlarge Attic Room', '790':'Flooring' })[s.bt] || s.t, cc:s.cc, line, room:sec, opt:1, type:'bt', tw, one: std.length > 0 || !!PHOTO_SETS[s.bt] || FAUCET_ONE.includes(FAUCET_KIND[s.bt]) || !!KITCHEN_KIND[s.bt] || s.bt === '522' || TILE_BT.includes(s.bt) || ['140', '152', '526', '600', '640', '608', '701', '740', '764', '766', '768', '182', '248', '724'].includes(s.bt), photo: !!PHOTO_SETS[s.bt] || !!FAUCET_KIND[s.bt] || !!KITCHEN_KIND[s.bt] || s.bt === '522' || TILE_BT.includes(s.bt), want: !!WANT_FIRST[s.bt], vesta: !!(PHOTO_SETS[s.bt] || {}).none, fauc: !!FAUCET_KIND[s.bt] || !!KITCHEN_KIND[s.bt], mix: ['hwset', 'hwset-m', 'hwadd', 'hook'].includes(FAUCET_KIND[s.bt]), v1: PRICING_BT.has(num) || /lot premium/i.test(s.t) ? 1 : 0,
+    sec.qs.push({ id, bt:s.bt, num, t:({ '764':'Finish Attic Room', '768':'Enlarge Attic Room', '790':'Flooring' })[s.bt] || s.t, cc:s.cc, line, room:sec, opt:1, type:'bt', tw, one: std.length > 0 || !!PHOTO_SETS[s.bt] || FAUCET_ONE.includes(FAUCET_KIND[s.bt]) || !!KITCHEN_KIND[s.bt] || s.bt === '522' || TILE_BT.includes(s.bt) || ['218', '460', '538', '728', '140', '152', '526', '600', '640', '608', '701', '740', '764', '766', '768', '182', '248', '724'].includes(s.bt), photo: !!PHOTO_SETS[s.bt] || !!FAUCET_KIND[s.bt] || !!KITCHEN_KIND[s.bt] || s.bt === '522' || TILE_BT.includes(s.bt), want: !!WANT_FIRST[s.bt], vesta: !!(PHOTO_SETS[s.bt] || {}).none, fauc: !!FAUCET_KIND[s.bt] || !!KITCHEN_KIND[s.bt], mix: ['hwset', 'hwset-m', 'hwadd', 'hook'].includes(FAUCET_KIND[s.bt]), v1: PRICING_BT.has(num) || /lot premium/i.test(s.t) ? 1 : 0,
       // shower options: BuilderTrend's "Custom Shower" is left off (owner: a custom item covers it)
-      c:splitChoices(s.bt, [...std.map(t=>({ t, p:0, unit:'' })), ...s.c.filter(c=>!(/^Shower Options/i.test(s.t) && /^custom shower$/i.test(String(c.t).trim())))]).map(c=>({ t:c.t, p:c.p, p0:c.p, grp:c.grp, k:c.k, typed:c.typed, side:c.side, rate:c.rate, ft:c.ft, lv:c.lv, mv:c.mv, img:c.img, brand:c.brand, note:c.note, model:c.model, fins:c.fins, disp:c.disp, sub:c.sub, kf:c.kf, up:c.up, kitm:c.kitm, kit:c.kit, gb:c.gb, show:c.show, noimg:c.noimg,
+      c:splitChoices(s.bt, [...std.map(t=>({ t, p:0, unit:'' })), ...s.c.filter(c=>!(/^Shower Options/i.test(s.t) && /^custom shower$/i.test(String(c.t).trim())))]).map(c=>({ t:c.t, p:c.p, p0:c.p, grp:c.grp, k:c.k, typed:c.typed, side:c.side, rate:c.rate, ft:c.ft, lv:c.lv, mv:c.mv, img:c.img, brand:c.brand, note:c.note, model:c.model, fins:c.fins, disp:c.disp, sub:c.sub, kf:c.kf, up:c.up, kitm:c.kitm, kit:c.kit, gb:c.gb, show:c.show, noimg:c.noimg, txt:c.txt, ph:c.ph,
         ...(!c.img && CHOICE_IMG[s.bt] ? (m=>m ? { ...(m[1] ? { img:MISC + m[1] + '.jpg' } : {}), ...(m[2] ? { spec:m[2] } : {}), ...(m[3] ? { show:m[3] } : {}), ...(m[4] ? { noimg:m[4] } : {}) } : {})(CHOICE_IMG[s.bt].find(([re])=>re.test(String(c.t).trim()))) : {}), unit: c.unit === 'ft' || c.unit === 'sq ft' ? c.unit : c.unit === '' ? '' : /sq\.? ?ft|\/ ?sf\b|per sf/i.test(c.t) ? 'sq ft' : /\blf\b|linear|per ft|\/ ?ft\b/i.test(c.t) ? 'ft' : '' })) });
   });
   /* Basement stairs (owner, 2026-10-19): closed stairs are standard; open stairs cost extra and a basement railing has a preset
@@ -1367,7 +1395,7 @@ function buildCatalog(cat){
     if(gar){ const at = gar.qs.findIndex(q=>q.bt === '161'), cc = at >= 0 ? gar.qs[at].cc : 0;
       gar.qs.splice(at >= 0 ? at + 1 : gar.qs.length, 0,
         { id:'gdstyle', bt:'', num:161, t:'Garage Door Style (Haas)', cc, line:'', room:gar, opt:1, type:'bt', v1:0, one:true, gdoor:true, c:gdChoices() },
-        { id:'gdcolor', bt:'', num:161, t:'Garage Door Color (Haas)', cc, line:'', room:gar, opt:1, type:'bt', v1:0, one:true, gdoor:true, c:HAAS_COLORS.map(([t, hex])=>({ t, hex, p:0, unit:'' })) },
+        { id:'gdcolor', bt:'', num:161, t:'Garage Door Color (Haas)', cc, line:'', room:gar, opt:1, type:'bt', v1:0, one:true, gdoor:true, c:HAAS_COLORS.map(([t, hex, x])=>({ t, hex, p:0, unit:'', ...(x || {}), ...(HAAS_HIDE.includes(t) ? { hide:true } : {}) })) },
         { id:'gdglass', bt:'', num:161, t:'Garage Door Glass', cc, line:'', room:gar, opt:1, type:'bt', v1:1, one:true, nostep:true,
           c:[{ t:'Double pane glass in the garage door windows', k:'gd-dblpane', p:null, unit:'' }] }); } }
   [['mbath', 256], ['bath2', 300], ['bath3', 340], ['powder', 379]].forEach(([rid, num])=>{ const sec = SECTIONS.find(r=>r.id === rid); if(!sec || !sec.qs.length) return;
@@ -1418,7 +1446,7 @@ function buildCatalog(cat){
     const sec = parent[0].room, at = sec.qs.lastIndexOf(parent[parent.length - 1]);
     sec.qs.splice(at + 1, 0, { id, bt:'', num:parent[0].num, t: title + (rid ? ' - ' + sec.name : ''), cc, line:'', room:sec, opt:1, type:'bt', v1:0, one:true, photo:!afterRe, after:parent.map(q=>q.id), ...(afterRe ? { afterRe } : {}), c:make() }); });
   // STAIRS (owner, 2026-11-11): every stairs line can take several choices, each with a + / − quantity (e.g. two sets of stairs)
-  { const sec = SECTIONS.find(r=>r.id === 'stairs'); if(sec) sec.qs.forEach(q=>{ q.one = false; q.multi = true; }); }
+  { const sec = SECTIONS.find(r=>r.id === 'stairs'); if(sec) sec.qs.forEach(q=>{ if(q.bt === '728') return; q.one = false; q.multi = true; }); }
   // foundation wall height is one choice: 8' standard, or 9' or 10'
   { const q = SECTIONS.flatMap(r=>r.qs).find(q=>q.bt === '128'); if(q) q.one = true; }
   SECTIONS.flatMap(r=>r.qs).filter(q=>q.bt === '126').forEach(q=>{ q.one = true; }); // the priced basement or the no-charge one, never both
@@ -1434,6 +1462,14 @@ function buildCatalog(cat){
         c:Object.keys(HW_FIN).map(k=>({ t:HW_FIN[k][0], p:0, unit:'', code:k, hwFin:true, img:hwImg('acc', k) })) });
     if(at >= 0) sec.qs.splice(at + 1, 0, { id:'idstyle', bt:'', num:200, t:'Interior Door Style', cc:32, line:'', room:sec, opt:1, type:'bt', v1:0, one:true, photo:true,
       c:INT_DOORS.map(n=>({ t:n, p:0, unit:'', img:MISC + 'door-int-' + slugOf(n) + '.jpg' })) }); }
+  /* SELECTIONS MEETING (owner, 2026-12-03): window casing yes / no right after the Trim Package; the master bath mirror as one large or
+     two smaller mirrors, right after the master bath Mirror line. No charge, no default (the buyer picks). */
+  SECTIONS.forEach(r=>{ const at = r.qs.findIndex(q=>q.bt === '218'); if(at < 0) return;
+    r.qs.splice(at + 1, 0, { id:'wcasing', bt:'', num:218, t:'Window Casing', cc:r.qs[at].cc, line:'', room:r, opt:1, type:'bt', v1:0, one:true,
+      c:[{ t:'Yes, window casing', p:0, unit:'' }, { t:'No window casing', p:0, unit:'' }] }); });
+  { const mb = SECTIONS.find(r=>r.id === 'mbath'), at = mb ? mb.qs.findIndex(q=>q.bt === '277') : -1;
+    if(at >= 0) mb.qs.splice(at + 1, 0, { id:'mmirror', bt:'', num:277, t:'Master Bath Mirror Size', cc:mb.qs[at].cc, line:'', room:mb, opt:1, type:'bt', v1:0, one:true,
+      c:[{ t:'One large mirror', p:0, unit:'' }, { t:'Two smaller mirrors', p:0, unit:'' }] }); }
   SECTIONS = SECTIONS.filter(r=>r.qs.length);
   ROOMS = SECTIONS;
   PRICING = SECTIONS.map(r=>({ id:r.id, name:r.name, qs:r.qs.filter(q=>q.v1) })).filter(r=>r.qs.length);
@@ -1495,6 +1531,9 @@ const stdOf = (q, L)=>mmPorch(q, L) ? { label:'L10 composite front porch', idx: 
   : ['277', '317', '357', '383'].includes(q.bt) ? { label:'Standard mirror', idx: q.c.findIndex(c=>/^std. mirror/i.test(c.t)) }
   : q.bt === '720' ? { label:'Standard carpet stairs', idx: q.c.findIndex(c=>c.t === 'Standard carpet stairs') }
   : q.bt === '518' ? { label:'4 wire shelves', keep:true }
+  : q.bt === '226' ? { label:'Std. superslide wire shelving throughout', idx:0, keep:true, order:true }
+  : q.bt === '460' ? { label:'Lennox Wi-Fi thermostat', idx:0, order:true }
+  : q.bt === '538' ? { label:'Vented range hood', idx:0, order:true }
   : q.bt === '526' ? { label:'Garbage disposal' }
   : q.bt === '608' ? { label:'#1 pressure treated' }
   : q.bt === '701' ? { label:'White windows' }
@@ -1509,9 +1548,19 @@ const stdOf = (q, L)=>mmPorch(q, L) ? { label:'L10 composite front porch', idx: 
   : q.bt === '170' ? { label:'Standard as per plan' } : null;
 /* Flooring areas (owner, 2026-10-19): like the calculator's rows — each added area is a type + level with its sq ft; the form
    below adds another (the same type + level again adds to its sq ft). */
+/* TYPED BOXES (owner, 2026-12-03 selections meeting: a place to type the trim colour, the stair finish colours, the flooring colours…):
+   a choice with `txt` is a text box, saved as { qty:1, price:0, label } through the same handler as the front door colour (data-bm-name),
+   printed "Name: what was typed". They're `side` so a one-pick question keeps them. */
+function txtRow(q, c, L, lock){
+  const k = q.id + '#' + c.i, v = (L.answers[k] || {}).label || '';
+  return `<div class="cho ${v ? 'on' : ''}"><span class="ct">${esc(c.t)}</span><input type="text" data-bm-name="${esc(k)}" value="${esc(v)}" placeholder="${esc(c.ph || 'Type it here')}" style="flex:1 1 220px;min-width:0" ${lock ? 'disabled' : ''}></div>`;
+}
+// FRONT DOOR 8' (owner, 2026-12-03): an 8' front door's part number has an 8 after the S (S4816 -> S84816)
+const fd8 = L=>{ const q = ALL_QS.find(x=>x.bt === '231'); return !!q && q.c.some((c, i)=>/8'/.test(c.t) && !/6' 8/.test(c.t) && (L.answers[q.id + '#' + i] || {}).qty); };
+const fdLabel = (c, L)=>fd8(L) ? c.t.replace(c.model, c.model.replace(/^S/, 'S8')) + " (8' door)" : c.t;
 function floorRows(q, L, lock){
   const cs = choicesOf(q, L), cust = view === 'customer';
-  const have = cs.filter(c=>{ const a = L.answers[q.id + '#' + c.i]; return a && (a.qty || (c.rate && a.price)); });
+  const have = cs.filter(c=>{ const a = L.answers[q.id + '#' + c.i]; return !c.txt && a && (a.qty || (c.rate && a.price)); });
   const rows = have.map(c=>{
     const k = q.id + '#' + c.i, a = L.answers[k], n = a.qty || 0, p = a.price || 0;
     const each = cust ? '' : c.rate
@@ -1565,6 +1614,7 @@ const asked = (q, L)=>{
   if(isSkip(q, L)) return false;
   // a home with a basement doesn't need the slab foundation line (owner, 2026-10-27)
   if(q.bt === '122' && hasFeat(L, FEATURES.find(f=>f.id === 'bsmt'))) return false;
+  if(q.bt === '276' || q.bt === '222') return false;   // master bath sink bowl question removed; molding moved into Trim Package (owner, 2026-12-03)
   // composite decking is only asked for a deck: a patio-only home doesn't see it
   if(q.bt === '608' && !q.c.some((c, i)=>(L.answers[q.id + '#' + i] || {}).qty)){ const pick = bt=>{ const p = ALL_QS.find(x=>x.bt === bt); return p ? p.c.filter((c, i)=>(L.answers[p.id + '#' + i] || {}).qty).map(c=>c.t).join(' ') : ''; }, got = pick('600') + ' ' + pick('640'); if(/patio/i.test(got) && !/deck/i.test(got)) return false; }
   if(q.after && !q.after.some(id=>{ const p = qById(id); return p && (mmPorch(p, L) || p.c.some((c, i)=>(L.answers[id + '#' + i] || {}).qty && (!q.afterRe || q.afterRe.test(c.t)))); })) return false;
@@ -1618,7 +1668,7 @@ function lines(L){
       const k = q.id + '#' + i, a = L.answers[k]; if(!a || !a.qty) return;
       if(/^no man door/i.test(c.t)) return;
       if(c.t === 'None' && q.room.id === 'ext') return;   // "None" picked in Exterior isn't printed (owner, 2026-12-02)   // nothing to build or order, so it stays off the sheets (owner, 2026-12-02)
-      out.push({ key:k, q, where:'', label:(q.col && FAUCET_COUNT[q.room.id] ? c.t + ' — ' + FAUCET_COUNT[q.room.id] : q.ceil ? ceilLabel(L, c, a.qty) : (q.fauc || q.sh || c.gb) && (c.model || c.kit) ? orderLabel(q, c, L) : q.id === 'fdcolor' ? 'Benjamin Moore ' + (a.label || '(name to come)') : c.spec ? (c.show || c.t) + ' — ' + c.spec : c.t) + (c.unit ? ' · ' + a.qty.toLocaleString('en-US') + ' ' + c.unit : a.qty > 1 && !c.ceilAdd ? ' × ' + a.qty : ''), price:a.price * a.qty, cost:0, std:false, count:a.qty, tbd: c.kf ? optPrice(headPriceKey(c, L, q)) == null : c.k ? optPrice(c.k) == null : c.ceilAdd ? ceilFt() == null : c.p == null });
+      out.push({ key:k, q, where:'', label:(q.col && FAUCET_COUNT[q.room.id] ? c.t + ' — ' + FAUCET_COUNT[q.room.id] : q.ceil ? ceilLabel(L, c, a.qty) : (q.fauc || q.sh || c.gb) && (c.model || c.kit) ? orderLabel(q, c, L) : q.id === 'fdcolor' ? 'Benjamin Moore ' + (a.label || '(name to come)') : c.txt ? c.t + ': ' + (a.label || '') : q.id === 'fdstyle' && c.model ? fdLabel(c, L) : c.spec ? (c.show || c.t) + ' — ' + c.spec : c.t) + (c.unit ? ' · ' + a.qty.toLocaleString('en-US') + ' ' + c.unit : a.qty > 1 && !c.ceilAdd ? ' × ' + a.qty : ''), price:a.price * a.qty, cost:0, std:false, count:a.qty, tbd: c.kf ? optPrice(headPriceKey(c, L, q)) == null : c.k ? optPrice(c.k) == null : c.ceilAdd ? ceilFt() == null : c.p == null });
       });
       const so = stdOf(q, L);
       if(so && so.order && !q.c.some((c, i)=>(L.answers[q.id + '#' + i] || {}).qty)){
@@ -1701,13 +1751,14 @@ function prow(q, L, force){
   const was = L.v1Snap ? (L.v1Snap[q.id] || '') : null, now = snapQ(q, L);
   const changed = q.v1 && was !== null && was !== now ? `<span class="chip soon">changed since pricing${was ? ' · was ' + esc(was) : ' · added'}</span>` : '';
   const std = stdOf(q, L);
-  const stdActive = std && (std.keep || !choicesOf(q, L).some(c=>c.i !== std.idx && !c.side && (L.answers[q.id + '#' + c.i] || {}).qty));
+  const stdActive = std && (std.keep || (!choicesOf(q, L).some(c=>c.i !== std.idx && !c.side && (L.answers[q.id + '#' + c.i] || {}).qty) && !L.custom.some(x=>x.q === q.id)));   // a custom item on the question (e.g. a typed credit) also replaces the default (owner, 2026-12-03)
   // Selections side: an "as per plan" default isn't preset — they keep it on purpose or pick something (see perPlan)
   const selPlan = tab === 'full' && perPlan(q, L), planOn = selPlan && planOk(q, L) && !pickedOn(q, L);
   const planRow = selPlan ? `<div class="cho std ${planOn ? 'on' : ''}"><span class="ct"><b>${esc(pn(planLabel(q, L)))}</b>${planOn ? '' : '<span class="q-sub" style="display:block;margin:2px 0 0">Left as per plan at pricing. Keep it, or pick a choice below.</span>'}</span><span class="nochg">No charge</span>${planOn ? '<span class="stdmark">&#10003; Kept as per plan</span>' : `<button type="button" class="tog" data-plan="${esc(q.id)}" ${lock ? 'disabled' : ''}>Keep as per plan</button>`}</div>` : '';
-  const rows = q.gdoor ? garageStage(q, L, lock) : q.door ? doorStage(q, L, lock) : q.photo ? photoGrid(q, L, lock) : (std ? (selPlan ? planRow : stdRow(q, L, std, stdActive, lock)) : '') + (q.bt === '790' ? floorRows(q, L, lock) : choicesOf(q, L).filter(c=>!std || c.i !== std.idx).map(c=>{
+  const rows = q.gdoor ? garageStage(q, L, lock) : q.door ? doorStage(q, L, lock) : q.photo ? photoGrid(q, L, lock) : (std ? (selPlan ? planRow : stdRow(q, L, std, stdActive, lock)) : '') + (q.bt === '790' ? floorRows(q, L, lock) + choicesOf(q, L).filter(c=>c.txt).map(c=>txtRow(q, c, L, lock)).join('') : choicesOf(q, L).filter(c=>!std || c.i !== std.idx).map(c=>{
     const k = q.id + '#' + c.i, a = L.answers[k], n = a ? a.qty : 0, p = a ? a.price : c.p;
     const price = view === 'customer' ? '' : c.p == null && !a ? '<span class="cp tbd">price to come</span>' : `<span class="cp">${p ? (p < 0 ? '− ' + money2(-p) + ' credit' : '+ ' + money2(p)) : 'no charge'}${c.unit ? ' / ' + c.unit : ''}</span>`;
+    if(c.txt) return txtRow(q, c, L, lock);
     if(isAllow(q, c)){
       const amt = n ? p : allowDefault(q, c.i);
       if(custView()) return `<div class="cho ${n ? 'on' : ''}">${c.img ? `<button type="button" class="cho-img" data-photo-view="${esc(k)}" title="See it bigger"><img src="${esc(c.img)}" alt="${esc(pn(c.t))}" loading="lazy"></button>` : ''}<span class="ct">${esc(pn(c.t).replace(/\s*allowance\s*$/i, ''))}</span><span class="muted" style="font-size:13px">${n ? '&#10003; Added' : 'Ask your Alden Homes rep'}</span></div>`;   // the buyer never sees an amount (owner, 2026-11-23)
@@ -1734,7 +1785,7 @@ function prow(q, L, force){
   /* DEFAULT LINE (owner, 2026-11-23: "all standards show on the pricing question as a line that says default"): a pricing question with no
      named standard gets "Default: As per plan" (stores nothing). Questions with their own Default / Standard choice don't get a second one. */
   const plainStd = q.v1 && !std && !q.gdoor && !q.door && !PLAN_SKIP.includes(q.bt) ? { label:'As per plan', plain:true } : null;
-  const plainRow = isGdStdQ(q) && q.v1 && !selPlan ? gdStdRow(q, L, lock) : selPlan ? (std && !q.photo && !q.gdoor && !q.door ? '' : planRow) : plainStd ? stdRow(q, L, plainStd, !choicesOf(q, L).some(c=>!c.side && (L.answers[q.id + '#' + c.i] || {}).qty), lock)
+  const plainRow = isGdStdQ(q) && q.v1 && !selPlan ? gdStdRow(q, L, lock) : selPlan ? (std && !q.photo && !q.gdoor && !q.door ? '' : planRow) : plainStd ? stdRow(q, L, plainStd, !choicesOf(q, L).some(c=>!c.side && (L.answers[q.id + '#' + c.i] || {}).qty) && !L.custom.some(x=>x.q === q.id), lock)
     : q.v1 && q.photo && std && !String(rows).includes('stdon') ? stdRow(q, L, std, stdActive, lock) : '';   // e.g. shower faucet before a collection is picked
   const picked = selPlan && !got.length ? `<span class="picked">${planOn ? 'Kept as per plan' : 'To finalize'}</span>` : std && stdActive && !got.length ? `<span class="picked">Default: ${esc(pn(std.label))}</span>` : got.length ? `<span class="picked">${got.length === 1 ? esc(pn(got[0].t).length > 34 ? pn(got[0].t).slice(0, 32) + '…' : pn(got[0].t)) : got.length + ' chosen'}${sum && view !== 'customer' ? ' · ' + plus(sum) : ''}</span>` : '';
   return `<div class="sel ${isOpen ? 'open' : ''}" id="q-${q.id}"><button type="button" class="sel-h" ${force ? '' : `data-sel="${esc(q.id)}"`} aria-expanded="${isOpen}"><b>${esc(qTitle(q))}</b>${autoNow ? '<span class="chip plain">same as master bath</span>' : ''}${q.line && LINE_NAMES[q.line] ? '' : (q.line ? `<span class="chip plain">${esc(q.line)}</span>` : '')}${isOpen ? '' : picked}${changed}
@@ -2218,7 +2269,9 @@ function bathCard(){
     ${row('gd-selectview3', 'Garage door: Haas SelectView, windows staggered', 'Upgrade over the standard Haas 663')}
     ${row('gd-selectview4', 'Garage door: Haas SelectView, row of windows across the top', 'Upgrade over the standard Haas 663')}
     ${row('gd-tl', 'Garage door: Haas TL Series lites', 'Upgrade over the standard Haas 663')}
-    ${row('gd-dblpane', 'Garage door: double pane glass', 'Haas windows are single pane as standard; this upgrades the garage door windows (price from Shank Door)')}
+    ${row('gd-woodgrain', 'Garage door: wood-look color', 'American Walnut, English Oak, Mahogany, Ash, Gray Wood')}
+    ${row('tt-premium', 'Composite porch: premium TimberTech color', 'Castle Gate, English Walnut, Weathered Teak, Mahogany, Dark Hickory')}
+    ${row('gd-dblpane','Garage door: double pane glass', 'Haas windows are single pane as standard; this upgrades the garage door windows (price from Shank Door)')}
     ${row('hosebib', 'Additional hose bib, each', 'Exterior section; 2 are standard')}
     ${row('walk-sf', 'Additional walkway, per sq ft', 'Front porch & entrance section')}
     <div class="eyebrow" style="margin-top:16px">Kitchen (price per finish, from the kitchen faucet sheet)</div>
@@ -2589,7 +2642,8 @@ const perPlan = ()=>false;
 const perPlanOld = (q, L)=>{ if(!q.v1 || isLotPrem(q) || isIncl(q, L)) return false; const s = stdOf(q, L); return s ? /per plan/i.test(s.label) : !q.gdoor && !q.door && !PLAN_SKIP.includes(q.bt); };
 const planOk = (q, L)=>!!(L.answers['plan:' + q.id] || {}).label;
 const planLabel = (q, L)=>{ const s = stdOf(q, L); return s ? s.label : 'As per plan'; };
-const onSelSide = (q, L)=>!isLotPrem(q) && !(q.v1 && !q.fauc && !q.sh && !pickedOn(q, L) && !perPlan(q, L));
+const onSelSide = (q, L)=>!isLotPrem(q) && !(q.v1 && !q.fauc && !q.sh && !SEL_ALWAYS.includes(q.bt) && !pickedOn(q, L) && !perPlan(q, L));
+const SEL_ALWAYS = ['518', '790'];   // pantry shelving, flooring colour (owner, 2026-12-03)
 const askedFor = (q, L, sel)=>FAUCET_KIND[q.bt] !== 'spa' && asked(q, L) && (!sel || onSelSide(q, L));
 /* THE WALK-THROUGH (owner, 2026-10-27: "feel so clear and easy for the customer and the person going over it with them… look nice"):
    Customer view hides the office-only parts (lot premium, notes, custom-item adding, the "this home has" switches and view switch, the
@@ -2757,7 +2811,7 @@ function quoteDoc(L, forCustomer, opts){
     r.qs.forEach(q=>{ if(!asked(q, L)) return; const got = mine.filter(l=>l.q.id === q.id);
       if(got.length) got.forEach(l=>rows.push(l.typed
         ? `<tr>${ph ? '<td class="dph"></td>' : ''}<td colspan="${staff ? 5 : 2}" class="dn">${/_n$/.test(l.q.id) || l.q.id === 'misc' ? 'Note: ' : esc(l.q.t) + ': '}${esc(l.label)}</td></tr>`
-        : `<tr>${phCell(l)}<td>${office && l.q.bt ? `<span class="mono" style="font-size:12px">${esc(l.q.bt)}</span> ` : ''}${esc(selDoc ? qTitle(l.q) : l.q.t)}${l.where ? ' · ' + esc(l.where) : ''}</td><td>${esc(office || l.q.id === 'fdcolor' ? l.label : noPart(l.label))}</td><td class="num">${l.tbd ? '<em>price to come</em>' : l.price ? plus(l.price) : 'no charge'}</td>${staff ? `<td class="num st">${l.cost ? money(l.cost) : ''}</td><td class="num st">${l.price ? money(l.price - l.cost) : ''}</td>` : ''}</tr>`));
+        : `<tr>${phCell(l)}<td>${office && l.q.bt ? `<span class="mono" style="font-size:12px">${esc(l.q.bt)}</span> ` : ''}${esc(selDoc ? qTitle(l.q) : l.q.t)}${l.where ? ' · ' + esc(l.where) : ''}</td><td>${esc(office || l.q.id === 'fdcolor' || (l.q.c || []).some(c=>c.txt) ? l.label : noPart(l.label))}</td><td class="num">${l.tbd ? '<em>price to come</em>' : l.price ? plus(l.price) : 'no charge'}</td>${staff ? `<td class="num st">${l.cost ? money(l.cost) : ''}</td><td class="num st">${l.price ? money(l.price - l.cost) : ''}</td>` : ''}</tr>`));
       else if(docAll && q.v1) rows.push(stdRow(q));
     });
     mine.filter(l=>l.typed && !r.qs.includes(l.q)).forEach(l=>rows.push(`<tr>${ph ? '<td class="dph"></td>' : ''}<td colspan="2" class="dn">Note: ${esc(l.label)}</td></tr>`));
@@ -3481,7 +3535,7 @@ document.addEventListener('change', e=>{
     
     const label = (nameBox ? nameBox.value : '').trim(), hex = hexBox ? hexBox.value : '';
     if(!label){ delete L3.answers[k]; }
-    else { q.c.forEach((x, j)=>{ if(q.id + '#' + j !== k) delete L3.answers[q.id + '#' + j]; }); L3.answers[k] = { qty:1, price:0, label }; }
+    else { if(q.door) q.c.forEach((x, j)=>{ if(q.id + '#' + j !== k) delete L3.answers[q.id + '#' + j]; }); L3.answers[k] = { qty:1, price:0, label }; }
     touch(L3); const y = window.scrollY; render(); window.scrollTo(0, y); return;
   }
   if(e.target.dataset && e.target.dataset.lotprem){
