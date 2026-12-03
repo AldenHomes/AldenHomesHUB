@@ -1379,7 +1379,7 @@ function buildCatalog(cat){
      doesn't switch the standard off. Number 146 puts it inside the basement's own feature, so it's only asked with a basement. */
   { const sec = SECTIONS.find(r=>r.id === 'bsmt');
     if(sec) sec.qs.push({ id:'bstairs', bt:'', num:146, t:'Basement Stairs', cc:57, line:'', room:sec, opt:1, type:'bt', v1:1, nostep:true,
-      c:[{ t:'Open stairs to basement', k:'bsmt-open', p:null, unit:'' }, { t:'Basement railing', k:'bsmt-rail', p:null, unit:'', side:true }] }); }
+      c:[{ t:'Open stairs to basement', k:'bsmt-open', p:null, unit:'' }] }); }   // basement railing taken off (owner, 2026-12-03)
   { const gar = SECTIONS.find(r=>r.id === 'gar'), lau = SECTIONS.find(r=>r.id === 'lau'), q = gar && gar.qs.find(x=>x.bt === '156');
     if(q && lau){ q.mvHome = true; lau.qs.unshift({ ...q, room:lau, mvHome:false, mvAway:true }); } }
   // a fixture finish at the top of every bathroom (its number puts it inside the bathroom's own on/off feature)
@@ -2277,7 +2277,6 @@ function bathCard(){
     ${row('pantry-lf', 'Added pantry shelves, per linear ft', '4 wire shelves are standard; this is each extra foot of shelf')}
     ${row('rail-lf', 'Deck railing, per linear ft', 'Asked on the patio & deck section')}
     ${row('bsmt-open', 'Open stairs to basement', 'Basement section; closed stairs are standard')}
-    ${row('bsmt-rail', 'Basement railing', 'Basement section')}
     ${row('shower-16034stts', 'Aker 16034STTS one-piece shower (subway tile look)', 'Shower Options in each bath; the standard is the Aker S-60 fiberglass shower')}
     ${row('tub-3660-fg', 'Aker TO-3660 tub with fiberglass walls', 'Shower Options in each bath')}
     ${row('tub-3660-tile', 'Aker TO-3660 tub with tile walls (to 7 ft)', 'Shower Options in each bath')}
@@ -2317,6 +2316,9 @@ function allowCard(){
       return `<div class="sty-row"><div class="t"><b>${esc(q.t)}</b><small>BT ${esc(q.bt || '—')}${q.line ? ' · ' + esc(LINE_NAMES[q.line] || q.line) : ''} · ${esc(c.t)}</small>${chg('allow', k)}</div>
         <span class="muted">$</span><input type="number" min="0" step="1" data-allowdef="${esc(k)}" value="${allowDefault(q, i)}" style="width:120px"></div>`; }).join('')}</div>`;
 }
+/* the question card in the middle of the screen (a tall one starts at its top instead, so nothing is cut off) */
+function centerQ(){ const g = document.querySelector('.guide'); if(!g){ window.scrollTo(0, 0); return; }
+  const r = g.getBoundingClientRect(); window.scrollTo(0, Math.max(0, window.scrollY + r.top - Math.max(12, (window.innerHeight - r.height) / 2))); }
 function styleSave(){
   styState = 'Saving…'; const el = $('styState'); if(el) el.textContent = styState;
   clearTimeout(styTimer);
@@ -3283,7 +3285,7 @@ document.addEventListener('click', async e=>{
       if(gIdx > 0) gIdx--;
       else if(list[i - 1]){ roomId = list[i - 1].id; gIdx = list[i - 1].qs.filter(q=>askedFor(q, L, tab === 'full')).length - 1; }
     }
-    render(); window.scrollTo(0, 0); return;   // each new question starts at the top (owner, 2026-11-23; replaces "keep the scroll position")
+    render(); centerQ(); return;   // each new question is centred on screen (owner, 2026-12-03; replaces "starts at the top")
   }
   const hb = t.closest('[data-has]');
   if(hb && !locked(L)){
