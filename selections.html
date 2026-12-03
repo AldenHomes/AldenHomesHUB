@@ -1462,7 +1462,8 @@ function buildCatalog(cat){
   { const sec = SECTIONS.find(r=>r.id === 'stairs'), at = sec ? sec.qs.findIndex(q=>q.bt === '720') : -1;
     if(at >= 0){ const q = sec.qs[at];
       sec.qs.splice(at + 1, 0, { ...q, id:'bsmt720', num:146, t:'Basement Stairs', bsmtStair:true,
-        c:q.c.map(c=>c.t === 'Standard carpet stairs' ? { ...c, t:'Unfinished basement stairs', p:0 } : { ...c }) }); } }
+        c:[...q.c.map(c=>c.t === 'Standard carpet stairs' ? { ...c, t:'Unfinished basement stairs', p:0 } : { ...c }),
+          { t:'Carpet stairs', k:'bsmt-carpet', p:null, unit:'' }] }); } }   // carpet (owner, 2026-12-03), at the end so picks keep their place; price on the server
   // foundation wall height is one choice: 8' standard, or 9' or 10'
   { const q = SECTIONS.flatMap(r=>r.qs).find(q=>q.bt === '128'); if(q) q.one = true; }
   SECTIONS.flatMap(r=>r.qs).filter(q=>q.bt === '126').forEach(q=>{ q.one = true; }); // the priced basement or the no-charge one, never both
@@ -2296,6 +2297,7 @@ function bathCard(){
     <div class="eyebrow" style="margin-top:16px">Kitchen (price per finish, from the kitchen faucet sheet)</div>
     ${KITCHEN.flatMap(x=>x.items.flatMap(([m, d, fins])=>fins.split(',').map(fk=>row('kf-' + m.toLowerCase() + '-' + fk, x.name + ' · ' + d + ' · ' + FIN_LABEL[fk], /^AC-|ACR/.test(m) ? 'Kitchen' : 'Moen ' + m)))).join('')}
     ${row('ff-less-sf', 'Smaller first floor, credit per sq ft', 'A credit: type it as a minus number')}
+    ${row('bsmt-carpet', 'Basement stairs: carpet', 'Stairs section, Basement Stairs question')}
     ${row('sump-inground', 'Sump: credit for an in-ground basement', 'A credit: type it as a minus number')}
 </div>${floorCard()}`;
 }
