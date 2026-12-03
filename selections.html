@@ -1428,6 +1428,17 @@ function buildCatalog(cat){
     if(fnd){ const cc = q164 ? q164.cc : (fnd.qs[0] || {}).cc;
       fnd.qs.push(...ZERO_ENTRY.map(([id, t])=>({ id, bt:'', num:122, t, cc, line:'', room:fnd, opt:1, type:'bt', v1:0, one:true, ze:true,
         c:[{ t:'Yes', p:0, unit:'' }, { t:'No', p:0, unit:'' }] }))); } }
+  /* COMPOSITE SIDING (owner, 2026-12-03: "after siding composite siding, get all the colors from Everlast lap siding 6 7/8 reveal, default
+     to none"): Selections-side photo pick right after BT 171 Siding; "None" preset (vesta:true → stdOf, not printed). Everlast Advanced
+     Composite lap siding, 6 7/8" reveal (Everlast calls it the standard 7" lap), all 15 colours from everlastsiding.com/products; pictures
+     = Everlast's own colour photos with the printed name cropped off, 700x430 → selection-photos/composite-siding/everlast-<slug>.jpg.
+     $0 until priced in Every price. */
+  { const ext = SECTIONS.find(r=>r.qs.some(q=>q.bt === '171')) || SECTIONS.find(r=>r.id === 'ext');
+    if(ext){ const i171 = ext.qs.findIndex(q=>q.bt === '171'), at = i171 >= 0 ? i171 + 1 : ext.qs.length;
+      ext.qs.splice(at, 0, { id:'compsiding', bt:'', num:171, t:'Composite Siding', cc:(ext.qs[Math.max(0, at - 1)] || {}).cc, line:'', room:ext, opt:1, type:'bt', v1:0, one:true, photo:true, vesta:true,
+        c:[{ t:'None', p:0, unit:'', noimg:'No composite siding' }, ...['Harbor Blue', 'Blue Spruce', 'Willow', 'Spanish Moss', 'Antique Ivory', 'Sand Dune', 'Misty Taupe', 'Chestnut',
+          'Saddle Wood', 'Seaside Grey', 'Slate', 'Flagstone', 'Storm Grey', 'Cabernet Red', 'Natural White'].map(n=>({ t:'Everlast composite lap siding - ' + n, p:0, unit:'',
+          brand:'Everlast composite lap siding', note:'6 7/8" reveal', img:'selection-photos/composite-siding/everlast-' + slugOf(n) + '.jpg' }))] }); } }
   /* METAL WOOD-LOOK SIDING (owner, 2026-12-02: "options are None or … vesta hd3 wood grain profile plank, pull in all the colors and
      images"): Selections-side photo pick right after BT 174 Board & Batten. "None" first and preset (stdOf); then Quality Edge's 10
      Vesta HD3 woodgrain colours (their own swatch photos, selection-photos/vesta/), $0 until priced in Every price. */
@@ -3113,7 +3124,7 @@ function sign(L){
    picture and a link to the maker's page. Benjamin Moore codes (typed or the front door colour) link straight to that colour. No prices.
    Download PDF keeps the links clickable (html2pdf adds them); the link is also printed as text for paper. */
 const DRAFT_PARTS = [
-  ['Outside', ['b171','b173','b174','vesta','shakes','caststone','roof','standseam','fascia','soffit','spouting','b700','b701','b231','fdstyle','fdglass','fdcolor','b236','b232','b152','gdstyle','gdcolor','b160m','ttcolor','b610','railstyle','b616']],
+  ['Outside', ['b171','compsiding','b173','b174','vesta','shakes','caststone','roof','standseam','fascia','soffit','spouting','b700','b701','b231','fdstyle','fdglass','fdcolor','b236','b232','b152','gdstyle','gdcolor','b160m','ttcolor','b610','railstyle','b616']],
   ['Inside', ['b218','b220','wcasing','b200','idstyle','b212','dhstyle','dhfin','b780','b562','b728','b724','b790','b500','fin_kit','fin_mbath','fin_bath2','fin_bath3','fin_powder','tubclr_mbath','tubclr_bath2','tubclr_bath3']]];
 const BM_CODE = /\b(?:HC|OC|AF|CSP|CC|CW|AC|2\d{3})-?\d{1,3}\b/i;
 function drafterLink(q, l){
@@ -3126,6 +3137,7 @@ function drafterLink(q, l){
   if(id === 'b174') return /exterior portfolio/i.test(t) ? ['Exterior Portfolio Board & Batten colors', 'https://www.westlakeroyalbuildingproducts.com/siding-and-accessories/exterior-portfolio/board-batten-siding']
     : /certainteed/i.test(t) ? ['CertainTeed Board & Batten colors', 'https://www.certainteed.com/products/siding-products/board-batten'] : null;
   if(id === 'b173') return /dryvit/i.test(t) ? ['Dryvit color chart', 'https://www.dryvit.com/finishes-and-colors/colors'] : null;
+  if(id === 'compsiding') return ['Everlast lap siding colors', 'https://www.everlastsiding.com/products#evercolor'];
   if(id === 'vesta') return ['Quality Edge Vesta plank colors', 'https://qualityedge.com/products/steel-siding/vesta-plank/'];
   if(id === 'shakes') return ['Exterior Portfolio shake & shingle colors', 'https://www.westlakeroyalbuildingproducts.com/siding-and-accessories/portsmouth/siding'];
   if(id === 'caststone') return ['Cultured Stone Cast-Fit colors', 'https://www.westlakeroyalbuildingproducts.com/stone/cultured-stone/cast-fit'];
