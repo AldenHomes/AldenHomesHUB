@@ -1440,6 +1440,12 @@ function buildCatalog(cat){
         c:[{ t:'None', p:0, unit:'', noimg:'No composite siding' }, ...['Harbor Blue', 'Blue Spruce', 'Willow', 'Spanish Moss', 'Antique Ivory', 'Sand Dune', 'Misty Taupe', 'Chestnut',
           'Saddle Wood', 'Seaside Grey', 'Slate', 'Flagstone', 'Storm Grey', 'Cabernet Red', 'Natural White'].map(n=>({ t:'Everlast composite lap siding - ' + n, p:0, unit:'',
           brand:'Everlast composite lap siding', note:'6 7/8" reveal', img:'selection-photos/composite-siding/everlast-' + slugOf(n) + '.jpg' }))] }); } }
+  /* CORNER POSTS (owner, 2026-12-03: "after siding next question should say corner post, options are white or match siding"): Selections
+     side, right after BT 171 Siding (before Composite Siding), one pick, no charge, no default (the buyer picks). */
+  { const ext = SECTIONS.find(r=>r.qs.some(q=>q.bt === '171'));
+    if(ext){ const at = ext.qs.findIndex(q=>q.bt === '171') + 1;
+      ext.qs.splice(at, 0, { id:'cornerpost', bt:'', num:171, t:'Corner Posts', cc:ext.qs[at - 1].cc, line:'', room:ext, opt:1, type:'bt', v1:0, one:true,
+        c:[{ t:'White corner posts', p:0, unit:'' }, { t:'Corner posts to match the siding', p:0, unit:'' }] }); } }
   /* METAL WOOD-LOOK SIDING (owner, 2026-12-02: "options are None or … vesta hd3 wood grain profile plank, pull in all the colors and
      images"): Selections-side photo pick right after BT 174 Board & Batten. "None" first and preset (stdOf); then Quality Edge's 10
      Vesta HD3 woodgrain colours (their own swatch photos, selection-photos/vesta/), $0 until priced in Every price. */
@@ -3125,7 +3131,7 @@ function sign(L){
    picture and a link to the maker's page. Benjamin Moore codes (typed or the front door colour) link straight to that colour. No prices.
    Download PDF keeps the links clickable (html2pdf adds them); the link is also printed as text for paper. */
 const DRAFT_PARTS = [
-  ['Outside', ['b171','compsiding','b173','b174','vesta','shakes','caststone','roof','standseam','fascia','soffit','spouting','b700','b701','b231','fdstyle','fdglass','fdcolor','b236','b232','b152','gdstyle','gdcolor','b160m','ttcolor','b610','railstyle','b616']],
+  ['Outside', ['b171','cornerpost','compsiding','b173','b174','vesta','shakes','caststone','roof','standseam','fascia','soffit','spouting','b700','b701','b231','fdstyle','fdglass','fdcolor','b236','b232','b152','gdstyle','gdcolor','b160m','ttcolor','b610','railstyle','b616']],
   ['Inside', ['b218','b220','wcasing','b200','idstyle','b212','dhstyle','dhfin','b780','b562','b728','b724','b790','b500','fin_kit','fin_mbath','fin_bath2','fin_bath3','fin_powder','tubclr_mbath','tubclr_bath2','tubclr_bath3']]];
 const BM_CODE = /\b(?:HC|OC|AF|CSP|CC|CW|AC|2\d{3})-?\d{1,3}\b/i;
 function drafterLink(q, l){
