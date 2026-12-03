@@ -237,7 +237,7 @@
   .sharelink{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px}
   .sharelink input{flex:1 1 280px;font-family:"Courier New",monospace;font-size:13px}
   body.pdfing .noprint{display:none!important}
-  @page{margin:0}
+  @page{size:letter;margin:.45in .5in .55in}   /* every printed page keeps a margin (owner, 2026-12-03: pages 2+ ran off the edge) */
   /* office notes + follow-up on a lead (never shown to the customer) */
   .office{background:var(--staff-soft);border:1px solid #c9d8e6;border-radius:var(--radius);padding:16px 18px;margin-top:16px}
   .office h2{color:var(--staff);font-size:16px}
@@ -506,7 +506,7 @@
   .g-std{font-size:13.5px;color:var(--ink-soft);margin-top:12px}
   body.present .guide .sel-h b{font-size:30px}
   body.present .guide .cho .ct{font-size:20px}
-  @media print{ body.printdoc #root > :not(.docwrap){display:none!important} body.printdoc .doc, body.quote .doc{box-shadow:none;max-width:none;margin:0;padding:10mm 12mm} body.quote{background:#fff} }
+  @media print{ body.printdoc #root > :not(.docwrap){display:none!important} body.printdoc .doc, body.quote .doc{box-shadow:none;max-width:none;margin:0;padding:0;border-radius:0} body.quote{background:#fff} }
   @media print{ .top,.tabs,.totalbar,.noprint{display:none!important} body{background:#fff;padding:0} .card{box-shadow:none;border:1px solid #ccc} }
   /* new layout */
   .nr-gal{display:grid;gap:8px;margin-bottom:16px}.nr-gal.n1{grid-template-columns:minmax(0,620px)}.nr-gal.n2{grid-template-columns:repeat(2,minmax(0,1fr))}.nr-gal.n3{grid-template-columns:repeat(3,minmax(0,1fr))}
