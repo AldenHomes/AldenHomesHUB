@@ -1841,15 +1841,19 @@ exports.selectionsApi = onRequest({ cors: ALLOWED_ORIGINS, maxInstances: 10 }, a
           if(!(xd.presentUntil > new Date().toISOString())) return { closed: true };
           const sheet = JSON.parse(xd.sheet);
           if(sheet.stage === 'signed') return { rev: xd.rev, sheet: selPublic(sheet), nav: xd.nav || null };
-          sheet.answers = sheet.answers && typeof sheet.answers === 'object' ? sheet.answers : {};
+          // where the customer's screen is (owner, 2026-12-03: both screens follow whoever moved last)
+          const navIn = b.nav && typeof b.nav === 'object' ? { tab: String(b.nav.tab || '').slice(0, 20), roomId: String(b.nav.roomId || '').slice(0, 30) } : null;
           const ans = b.ans && typeof b.ans === 'object' ? b.ans : {};
+          if(navIn && !Object.keys(ans).length && !(Array.isArray(b.del) && b.del.length) && !(b.top && b.top.favs)){
+            tx.update(selRef(id), { nav: navIn }); return { rev: xd.rev || 0, nav: navIn }; }
+          sheet.answers = sheet.answers && typeof sheet.answers === 'object' ? sheet.answers : {};
           Object.keys(ans).slice(0, 300).forEach(k=>{ if(/^[A-Za-z0-9_:@~.-]{1,60}(#\d{1,3})?$/.test(k)) sheet.answers[k] = ans[k]; });
           (Array.isArray(b.del) ? b.del : []).slice(0, 300).forEach(k=>{ delete sheet.answers[k]; });
           if(b.top && b.top.favs && typeof b.top.favs === 'object') sheet.favs = b.top.favs;
           const text = JSON.stringify(sheet);
           if(text.length > 200000) return { tooBig: true };
-          tx.update(selRef(id), { sheet: text, rev: (xd.rev || 0) + 1, at: new Date().toISOString() });
-          return { rev: (xd.rev || 0) + 1, sheet: selPublic(sheet), nav: xd.nav || null };
+          tx.update(selRef(id), { sheet: text, rev: (xd.rev || 0) + 1, at: new Date().toISOString(), ...(navIn ? { nav: navIn } : {}) });
+          return { rev: (xd.rev || 0) + 1, sheet: selPublic(sheet), nav: navIn || xd.nav || null };
         });
         if(out.closed){ res.status(403).json({ error: 'closed' }); return; }
         if(out.tooBig){ res.status(413).json({ error: 'size' }); return; }

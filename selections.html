@@ -1196,7 +1196,8 @@ const gdChoices = ()=>GARAGE_DOORS.map(([m, d, spec, k])=>({ t:'Haas ' + m + ' g
 let gdMode = 'garage', gdAt = null;
 const gdPic = (spec, hex, w)=>window.House3D && House3D.garagePic ? House3D.garagePic(spec, hex, w) : '';
 function gdShown(L){ const q = qById('gdstyle'); if(!q) return null; const i = gdAt != null ? gdAt : Math.max(0, pickedIdx(q, L)); return { q, i, c:q.c[i] }; }
-function gdColorOf(L){ const q = qById('gdcolor'), i = q ? pickedIdx(q, L) : -1; return i >= 0 ? q.c[i] : null; }
+function gdColorOf(L){ const q = qById('gdcolor'), i = q ? pickedIdx(q, L) : -1; return i >= 0 ? q.c[i] : q ? q.c.find(c=>c.t === GD_STD_COLOR) || null : null; }
+const GD_STD_COLOR = 'Brown';   // the standard garage door colour (owner, 2026-12-03: "Brown is the standard by default")
 // what the house shows: the garage door being looked at (or picked / the standard) in the picked colour, and the front door picked (or the one on screen)
 function houseAttrs(L, opt = {}){
   const gq = qById('gdstyle'), gi = opt.gd != null ? opt.gd : gq ? Math.max(0, pickedIdx(gq, L)) : -1, gc = gdColorOf(L);
@@ -1220,7 +1221,7 @@ const pn = t=>view === 'customer' ? noPart(t) : String(t == null ? '' : t);
 // thumbnail name: the model, numbered when several share it (SelectView 1–4)
 const gdShort = (q, i)=>{ const m = q.c[i].model, same = q.c.filter(c=>c.model === m); return same.length > 1 ? m + ' ' + (same.indexOf(q.c[i]) + 1) : m; };
 function garageStage(q, L, lock){
-  if(q.id === 'gdcolor'){ const chip = (c, i)=>`<button type="button" class="ds-chip ${(L.answers[q.id + '#' + i] || {}).qty ? 'on' : ''}" data-bt-tog="${esc(q.id + '#' + i)}" ${lock ? 'disabled' : ''}><span style="background:${c.hex}"></span><b>${esc(c.t)}</b>${c.wood ? `<small>${view === 'customer' ? 'upgrade' : optPrice(c.k) == null ? 'price to come' : '+ ' + money2(optPrice(c.k))}</small>` : ''}</button>`;
+  if(q.id === 'gdcolor'){ const none = pickedIdx(q, L) < 0, chip = (c, i)=>`<button type="button" class="ds-chip ${(L.answers[q.id + '#' + i] || {}).qty || (none && c.t === GD_STD_COLOR) ? 'on' : ''}" data-bt-tog="${esc(q.id + '#' + i)}" ${lock ? 'disabled' : ''}><span style="background:${c.hex}"></span><b>${esc(c.t)}</b>${c.wood ? `<small>${view === 'customer' ? 'upgrade' : optPrice(c.k) == null ? 'price to come' : '+ ' + money2(optPrice(c.k))}</small>` : ''}</button>`;
     const sh = (c, i)=>!c.hide || (L.answers[q.id + '#' + i] || {}).qty, grp = f=>q.c.map((c, i)=>sh(c, i) && f(c) ? chip(c, i) : '').join('');
     return `<div class="ds"><div class="ds-sw">${grp(c=>!c.wood && !/RA 360/.test(c.t))}</div>
     <div class="q-sub" style="margin-top:10px"><b>Wood look</b> · costs more</div><div class="ds-sw">${grp(c=>c.wood)}</div>
@@ -1235,7 +1236,7 @@ function garageStage(q, L, lock){
     : `<div class="ds-view ds-gd">${arrows(-1)}<div class="gd-pic"><img src="${gdPic(sh.c.gd, hex, 900)}" alt="${esc(pn(sh.c.t))}"></div>${arrows(1)}</div>`;
   const pickBtn = on ? '&#10003; This is their garage door (tap to undo)' : isStd && picked < 0 ? '&#10003; Standard — comes with the home (tap to choose it)' : 'Choose this door';
   return `<div class="ds">${modes}${stage}
-    <div class="ds-name"><b>${view === 'customer' ? 'Haas · ' : 'Haas ' + esc(sh.c.model) + ' · '}${esc(sh.c.desc)}</b><small>${sh.i + 1} of ${q.c.length}${isStd ? ' · Alden standard, no charge' : ''} · ${esc(col ? col.t : 'Polar White (no color picked yet)')}</small></div>
+    <div class="ds-name"><b>${view === 'customer' ? 'Haas · ' : 'Haas ' + esc(sh.c.model) + ' · '}${esc(sh.c.desc)}</b><small>${sh.i + 1} of ${q.c.length}${isStd ? ' · Alden standard, no charge' : ''} · ${esc(col ? col.t + (pickedIdx(qById('gdcolor'), L) < 0 ? ' (standard)' : '') : 'no color picked yet')}</small></div>
     <div class="ds-pick"><button type="button" class="btn ${on || (isStd && picked < 0) ? '' : 'primary'}" data-bt-tog="${esc(sk)}" ${lock ? 'disabled' : ''}>${pickBtn}</button></div>
     <div class="ds-strip">${q.c.map((c, i)=>`<button type="button" class="ds-thumb gd-thumb ${i === sh.i ? 'cur' : ''} ${(L.answers[q.id + '#' + i] || {}).qty || (i === 0 && picked < 0) ? 'on' : ''}" data-gd-go="${i}" title="${esc(pn(c.t))}"><img src="${gdPic(c.gd, hex, 240)}" alt=""><span>${view === 'customer' ? i + 1 : esc(gdShort(q, i))}${i === 0 ? ' · std' : ''}</span></button>`).join('')}</div>
     <div class="q-sub">Haas Door 600 series (through Shank Door). The pictures are drawn from Haas's panel and window layouts; windows are single pane unless double pane glass is added below.</div></div>`;
@@ -1525,7 +1526,7 @@ const money2 = n=>Number.isInteger(n) ? money(n) : (n < 0 ? '-$' : '$') + Math.a
 const mmPorch = (q, L)=>q.bt === '182' && !!L && L.dev === 'MM';
 const stdOf = (q, L)=>mmPorch(q, L) ? { label:'L10 composite front porch', idx: q.c.findIndex(c=>/l10/i.test(c.t)), order:true, orderLabel:'L10 composite front porch (Mountain Meadows standard)' } : q.bt === '160' ? { label:'No glass' } /* owner, 2026-12-02 */ : q.bt === '134' ? { label:'None' } /* owner, 2026-12-02: default None, not 'As per plan' */ : q.bt === '152' ? { label:'Therma-Tru S6021 man door', idx:0, order:true }
   : q.bt === '256' ? { label:'Standard shower', idx: q.c.findIndex(c=>c.t === 'Standard shower'), order:true }
-  : ['300', '340'].includes(q.bt) ? { label:'Standard tub/shower', idx: q.c.findIndex(c=>c.t === 'Standard tub/shower'), order:true } : q.id === 'gdstyle' ? { label:q.c[0].t, idx:0, order:true } : q.ceil ? { label: ceilStd(L) + "' ceilings (standard height)", idx: q.c.findIndex(c=>c.h === ceilStd(L)) } : q.fin ? { label:'Chrome' }
+  : ['300', '340'].includes(q.bt) ? { label:'Standard tub/shower', idx: q.c.findIndex(c=>c.t === 'Standard tub/shower'), order:true } : q.id === 'gdstyle' ? { label:q.c[0].t, idx:0, order:true } : q.id === 'gdcolor' ? { label:GD_STD_COLOR, idx:q.c.findIndex(c=>c.t === GD_STD_COLOR), order:true } : q.ceil ? { label: ceilStd(L) + "' ceilings (standard height)", idx: q.c.findIndex(c=>c.h === ceilStd(L)) } : q.fin ? { label:'Chrome' }
   : q.one && /toilet/i.test(q.t) ? { label:'Standard toilet', idx: q.c.findIndex(c=>c.t === 'Standard toilet') }
   : q.one && /^shower faucet/i.test(q.t) ? { label:'Standard shower faucet', idx: q.c.findIndex(c=>c.t === 'Standard shower faucet') }
   : ['277', '317', '357', '383'].includes(q.bt) ? { label:'Standard mirror', idx: q.c.findIndex(c=>/^std. mirror/i.test(c.t)) }
@@ -1614,7 +1615,7 @@ const asked = (q, L)=>{
   if(isSkip(q, L)) return false;
   // a home with a basement doesn't need the slab foundation line (owner, 2026-10-27)
   if(q.bt === '122' && hasFeat(L, FEATURES.find(f=>f.id === 'bsmt'))) return false;
-  if(q.bt === '276' || q.bt === '222') return false;   // master bath sink bowl question removed; molding moved into Trim Package (owner, 2026-12-03)
+  if(['276', '316', '356', '382', '222'].includes(q.bt)) return false;   // sink bowl question removed from every bath; molding moved into Trim Package (owner, 2026-12-03)
   // composite decking is only asked for a deck: a patio-only home doesn't see it
   if(q.bt === '608' && !q.c.some((c, i)=>(L.answers[q.id + '#' + i] || {}).qty)){ const pick = bt=>{ const p = ALL_QS.find(x=>x.bt === bt); return p ? p.c.filter((c, i)=>(L.answers[p.id + '#' + i] || {}).qty).map(c=>c.t).join(' ') : ''; }, got = pick('600') + ' ' + pick('640'); if(/patio/i.test(got) && !/deck/i.test(got)) return false; }
   if(q.after && !q.after.some(id=>{ const p = qById(id); return p && (mmPorch(p, L) || p.c.some((c, i)=>(L.answers[id + '#' + i] || {}).qty && (!q.afterRe || q.afterRe.test(c.t)))); })) return false;
@@ -1901,12 +1902,14 @@ async function syncTick(){
   if(sync.id !== sid) sync = { id:sid, rev: REMOTE[sid] ? REMOTE[sid].rev : 0, last: REMOTE[sid] ? clone(REMOTE[sid].sheet) : null, busy:false, nav:'', state:'connecting', fails:0 };
   const L = leads.find(l=>l.id === sid), sent = L ? clone(L) : null;
   let body;
-  const navNow = !PRESENT && L && !['vendors','codes'].includes(tab) ? JSON.stringify({ tab, roomId: navRoom() }) : '';
+  /* BOTH WAYS (owner, 2026-12-03): the customer's screen also sends where it is, once it has followed the office at least once (sync.nav),
+     and the office follows it — whoever moves last, both screens show that question. */
+  const navNow = L && !['vendors','codes'].includes(tab) && (!PRESENT || sync.nav) ? JSON.stringify({ tab, roomId: navRoom() }) : '';
   if(!PRESENT && L && !sync.last){
     // a new sheet: this device's copy is the first one
     body = { action:'patch', id:sid, full:clone(sent), ans:sent.answers, del:[], top:diffSheet(null, sent).top, nav:navNow ? JSON.parse(navNow) : null };
   } else if(L && sync.last){
-    const d = diffSheet(sync.last, L), navChanged = navNow && navNow !== sync.nav && sid === cur;
+    const d = diffSheet(sync.last, L), navChanged = navNow && navNow !== sync.nav && (sid === cur || !!PRESENT);
     body = d.any || navChanged ? { action:'patch', id:sid, ans:d.ans, del:d.del, top:d.top, ...(navChanged ? { nav:JSON.parse(navNow) } : {}) } : { action:'get', id:sid, since:sync.rev };
   } else body = { action:'get', id:sid, since:0 };
   if(!cur && flushId && body.action === 'get'){ flushId = ''; return; }   // nothing left to send on the sheet just left
@@ -1924,7 +1927,7 @@ async function syncTick(){
       sync.state = 'live';
       if(navNow && body.nav) sync.nav = navNow;
       if(data.sheet){ if(forId === (PRESENT || cur)) takeRemote(data.sheet, sent, body); else { const i = leads.findIndex(l=>l.id === forId); if(i >= 0) leads[i] = norm(clone(data.sheet)); sync.last = clone(data.sheet); } sync.rev = data.rev; }
-      if(PRESENT && data.nav){
+      if(data.nav && !body.nav && (PRESENT || (forId === cur && !['vendors','codes'].includes(tab)))){
         const nv = JSON.stringify(data.nav);
         if(nv !== sync.nav){ sync.nav = nv; if(data.nav.tab !== tab || data.nav.roomId !== navRoom()){ tab = data.nav.tab || tab; setNavRoom(data.nav.roomId); render(); window.scrollTo(0, 0); } }
       }
