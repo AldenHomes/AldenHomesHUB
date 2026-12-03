@@ -947,7 +947,7 @@ function patioChoices(bt, list){
   if(bt === '160') return list.map(c=>{ const t = String(c.t).replace(/^16 x 8 door\s*(w\/)?\s*/i, ''); return { ...c, t: t.charAt(0).toUpperCase() + t.slice(1) }; });
   /* BASEMENT DEFAULT (owner, 2026-11-23): every home style can take a no-charge basement. Added at the END so the style prices keep their
      indexes (sheets use them); choicesOf always shows it beside the home's own priced basement. */
-  if(bt === '126') return [...list, { t:'Default basement (no charge)', p:0, unit:'' }];
+  if(bt === '126') return [...list, { t:'Default basement - Superior Walls (no charge)', p:0, unit:'' }];
   /* COUNTERTOPS (owner, 2026-11-11): "an option for upgrade from granite to quartz" — a flat price set in Home styles → Every price /
      Other option prices (k 'counter-quartz'; $2,575 on the server). Added at the END so the allowances keep their indexes (sheets use them).
      TYPED PRICE (owner, 2026-11-16: "for this one they need to type in a price"): no longer a set price — `typed:true` makes isAllow treat
