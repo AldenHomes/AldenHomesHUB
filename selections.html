@@ -784,6 +784,7 @@ const MIRROR_IMG = [[/^std\. mirror:?$/i, '', '', 'Standard mirror'], [/rectangl
 const TILE_BT = ['273', '313', '353', '379', '277', '317', '357', '383', '156', '152', '256', '300', '340', '258'];
 const CHOICE_IMG = { '273':TOILET_IMG, '313':TOILET_IMG, '353':TOILET_IMG, '379':TOILET_IMG, '156':[[/^laundry tub$/i, 'laundry-tub-2', 'Mustee 18W Utilatub laundry tub with Moen 74998 Chateau faucet (chrome)'],
     [/^rough in for laundry tub$/i, '', 'Water and drain lines only, ready for a tub later', 'Plumbing rough-in only', 'Pipes only'], [/^move the laundry tub/i, '', 'Put it in the laundry room instead of the garage', 'Move it to the laundry room', 'Laundry room']], '518':[[/^wood pantry shelves/i, 'pantry-wood'], [/appliance shelf/i, 'pantry-wire-wood-appliance']],
+  '218':[[/^traditional trim$/i, 'trim-traditional'], [/^beaded trim$/i, 'trim-beaded'], [/^square trim$/i, 'trim-square']],
   '277':MIRROR_IMG, '317':MIRROR_IMG, '357':MIRROR_IMG, '383':MIRROR_IMG,
   '256':SHOWER_IMG, '300':SHOWER_IMG, '340':SHOWER_IMG,
   '258':[[/chrome tub filler/i, 'tub-pulse-pt1003-ch', 'Pulse PT-1003 freestanding tub + 3021-FSTF-CH tub filler (chrome)'], [/matte black tub filler/i, 'tub-pulse-pt1003-mb', 'Pulse PT-1003 freestanding tub + 3021-FSTF-MB tub filler (matte black)'],
@@ -2406,7 +2407,7 @@ function leadsScreen(){
    A wrong picture is worse than none, so a rule only covers what the photo truly shows (no oak photo on maple stairs). A question becomes photo
    tiles only when it's pick-one and every choice has a plain picture; anything with a count, sq ft or typed amount stays a row with a larger photo. */
 const NR_PICS = [
-  ['126', /./, 'basement-unfinished'], ['128', /./, 'basement-unfinished'], ['134', /egress/i, 'basement-egress'], ['136', /./, 'basement-finished'],
+  ['126', /./, 'basement-superior'], ['128', /./, 'basement-superior'], ['134', /egress/i, 'basement-egress'], ['136', /./, 'basement-finished'],
   ['138', /rough|RI with pit/i, 'basement-roughin'], ['138', /^finish/i, 'basement-bath'], ['140', /pump/i, 'sump-pump'],
   ['bstairs', /open|railing/i, 'stairs-open'], ['bstairs', /closed/i, 'stairs-closed'],
   ['153', /./, 'car-charger'], ['154', /3rd car/i, 'garage-3car'], ['170', /stone/i, 'stone-closeup'], ['170', /wood/i, 'metal-woodgrain'], ['156', /rough/i, 'laundry-roughin'], ['gdglass', /double pane/i, 'garage-double-pane'], ['175', /hose/i, 'hose-bib'],
