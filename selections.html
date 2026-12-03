@@ -1457,6 +1457,12 @@ function buildCatalog(cat){
     sec.qs.splice(at + 1, 0, { id, bt:'', num:parent[0].num, t: title + (rid ? ' - ' + sec.name : ''), cc, line:'', room:sec, opt:1, type:'bt', v1:0, one:true, photo:!afterRe, after:parent.map(q=>q.id), ...(afterRe ? { afterRe } : {}), c:make() }); });
   // STAIRS (owner, 2026-11-11): every stairs line can take several choices, each with a + / − quantity (e.g. two sets of stairs)
   { const sec = SECTIONS.find(r=>r.id === 'stairs'); if(sec) sec.qs.forEach(q=>{ if(q.bt === '728') return; q.one = false; q.multi = true; }); }
+  /* BASEMENT STAIRS (owner, 2026-12-03): a copy of BT 720 "Stair" right under it, default "Unfinished basement stairs" (no charge) instead of
+     carpet, the same wood choices at the same prices. Number 146 puts it inside the basement feature, so it's only asked with a basement. */
+  { const sec = SECTIONS.find(r=>r.id === 'stairs'), at = sec ? sec.qs.findIndex(q=>q.bt === '720') : -1;
+    if(at >= 0){ const q = sec.qs[at];
+      sec.qs.splice(at + 1, 0, { ...q, id:'bsmt720', num:146, t:'Basement Stairs', bsmtStair:true,
+        c:q.c.map(c=>c.t === 'Standard carpet stairs' ? { ...c, t:'Unfinished basement stairs', p:0 } : { ...c }) }); } }
   // foundation wall height is one choice: 8' standard, or 9' or 10'
   { const q = SECTIONS.flatMap(r=>r.qs).find(q=>q.bt === '128'); if(q) q.one = true; }
   SECTIONS.flatMap(r=>r.qs).filter(q=>q.bt === '126').forEach(q=>{ q.one = true; }); // the priced basement or the no-charge one, never both
@@ -1539,6 +1545,7 @@ const stdOf = (q, L)=>mmPorch(q, L) ? { label:'L10 composite front porch', idx: 
   : q.one && /toilet/i.test(q.t) ? { label:'Standard toilet', idx: q.c.findIndex(c=>c.t === 'Standard toilet') }
   : q.one && /^shower faucet/i.test(q.t) ? { label:'Standard shower faucet', idx: q.c.findIndex(c=>c.t === 'Standard shower faucet') }
   : ['277', '317', '357', '383'].includes(q.bt) ? { label:'Standard mirror', idx: q.c.findIndex(c=>/^std. mirror/i.test(c.t)) }
+  : q.bsmtStair ? { label:'Unfinished basement stairs', idx: q.c.findIndex(c=>c.t === 'Unfinished basement stairs') }
   : q.bt === '720' ? { label:'Standard carpet stairs', idx: q.c.findIndex(c=>c.t === 'Standard carpet stairs') }
   : q.bt === '518' ? { label:'4 wire shelves', keep:true }
   : q.bt === '226' ? { label:'Std. superslide wire shelving throughout', idx:0, keep:true, order:true }
