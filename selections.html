@@ -1233,7 +1233,7 @@ function garageStage(q, L, lock){
   if(q.id === 'gdcolor'){ const none = pickedIdx(q, L) < 0, chip = (c, i)=>`<button type="button" class="ds-chip ${(L.answers[q.id + '#' + i] || {}).qty || (none && c.t === GD_STD_COLOR) ? 'on' : ''}" data-bt-tog="${esc(q.id + '#' + i)}" ${lock ? 'disabled' : ''}><span style="background:${c.hex}"></span><b>${esc(c.t)}</b>${c.wood ? `<small>${view === 'customer' ? 'upgrade' : optPrice(c.k) == null ? 'price to come' : '+ ' + money2(optPrice(c.k))}</small>` : ''}</button>`;
     const sh = (c, i)=>!c.hide || (L.answers[q.id + '#' + i] || {}).qty, grp = f=>q.c.map((c, i)=>sh(c, i) && f(c) ? chip(c, i) : '').join('');
     return `<div class="ds"><div class="ds-sw">${grp(c=>!c.wood && !/RA 360/.test(c.t))}</div>
-    <div class="q-sub" style="margin-top:10px"><b>Wood look</b> · costs more</div><div class="ds-sw">${grp(c=>c.wood)}</div>
+    <div class="q-sub" style="margin-top:10px"><b>Wood look</b> · ${custView() ? 'costs more' : (optPrice('gd-woodgrain') != null ? '+ ' + money(optPrice('gd-woodgrain')) + ' (all other colors no charge)' : 'price to come')}</div><div class="ds-sw">${grp(c=>c.wood)}</div>
     <div class="q-sub" style="margin-top:10px"><b>RA 360 aluminum door only</b></div><div class="ds-sw">${grp(c=>!c.wood && /RA 360/.test(c.t))}</div>
     <div class="q-sub">Haas's standard colors, the wood-look colors (extra charge), then the RA 360 aluminum door's wood grains and anodized finishes (RA 360 only). Colors on screen are close, not exact — check Haas's color chips. The garage door picture above updates with the color.</div></div>`; }
   const sh = gdShown(L); if(!sh) return '';
