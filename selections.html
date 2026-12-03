@@ -1697,7 +1697,7 @@ function lines(L){
         else if(c || so.idx === undefined) out.push({ key:q.id + '#' + (c ? so.idx : 'std'), q, where:'', label:so.orderLabel || (c ? (c.show || c.t) + (c.spec ? ' — ' + c.spec : '') : so.label), price:0, cost:0, std:true, count:1 });
       }
       if(planOk(q, L) && perPlan(q, L) && !pickedOn(q, L)) out.push({ key:'plan:' + q.id, q, where:'', label:planLabel(q, L), price:0, cost:0, std:true, count:1 });
-      if(isGdStdQ(q) && gdStdOf(q, L)) out.push({ key:'gdstd:' + q.id, q, where:'', label:'Standard ' + gdStdOf(q, L) + ' garage door', price:0, cost:0, std:false, typed:true });
+      if(isGdStdQ(q) && gdStdOf(q, L)) out.push({ key:'gdstd:' + q.id, q, where:'', title:'Garage Door Size', label:'Standard ' + gdStdOf(q, L), price:0, cost:0, std:false });   // its own row, not an 'Upgrade…' note (owner, 2026-12-03)
       if(q.want && (L.answers['want:' + q.id] || {}).label && !q.c.some((c, i)=>(L.answers[q.id + '#' + i] || {}).qty))
         out.push({ key:'want:' + q.id, q, where:'', label:'Wanted — style still to pick', price:0, cost:0, std:false, typed:true });
       const qn = L.answers[qNoteKey(q)];   // the question's own note, after its picks
@@ -2487,7 +2487,7 @@ function nrSide(L, k){
     return `<aside class="nr-side"><div class="nr-sh"><b>Your choices</b></div><div class="nr-lines">${group(row) || '<p class="muted" style="padding:8px 6px;font-size:14px">Your choices will show here.</p>'}</div></aside>`;
   }
   const row = (l, c)=>{ const r = l ? l.q.room.id : c.room, q = l ? l.q.id : c.q || '', warn = l ? l.tbd : c.pending, price = l ? (l.tbd ? 'price to come' : l.price ? (l.price < 0 ? '− ' + money(-l.price) : '+ ' + money(l.price)) : '$0') : c.pending ? 'needs a price' : c.price < 0 ? '− ' + money(-c.price) : '+ ' + money(c.price);
-    return `<button type="button" class="nr-ln ${warn ? 'warn' : ''}" data-nr-jump="${esc(r)}|${esc(q)}"><span>${esc(l ? l.label : c.desc)}<small>${esc(l ? qTitle(l.q) : 'Custom item')}</small></span><em>${esc(price)}</em></button>`; };
+    return `<button type="button" class="nr-ln ${warn ? 'warn' : ''}" data-nr-jump="${esc(r)}|${esc(q)}"><span>${esc(l ? l.label : c.desc)}<small>${esc(l ? l.title || qTitle(l.q) : 'Custom item')}</small></span><em>${esc(price)}</em></button>`; };
   const ck = nrChecks(L, k), lock = locked(L), done = !!L.quoteOk;
   const items = [...ck.must, ...ck.soft], shown = items.slice(0, 4);
   const issue = (x, i)=>`<button type="button" class="nr-iss ${i < ck.must.length ? 'must' : ''}" data-nr-jump="${esc(x.room)}|${esc(x.q)}">${esc(x.t)}</button>`;
@@ -2838,7 +2838,7 @@ function quoteDoc(L, forCustomer, opts){
     r.qs.forEach(q=>{ if(!asked(q, L)) return; const got = mine.filter(l=>l.q.id === q.id);
       if(got.length) got.forEach(l=>rows.push(l.typed
         ? `<tr>${ph ? '<td class="dph"></td>' : ''}<td colspan="${staff ? 5 : 2}" class="dn">${/_n$/.test(l.q.id) || l.q.id === 'misc' ? 'Note: ' : esc(l.q.t) + ': '}${esc(l.label)}</td></tr>`
-        : `<tr>${phCell(l)}<td>${office && l.q.bt ? `<span class="mono" style="font-size:12px">${esc(l.q.bt)}</span> ` : ''}${esc(selDoc ? qTitle(l.q) : l.q.t)}${l.where ? ' · ' + esc(l.where) : ''}</td><td>${esc(office || l.q.id === 'fdcolor' || (l.q.c || []).some(c=>c.txt) ? l.label : noPart(l.label))}</td><td class="num">${l.tbd ? '<em>price to come</em>' : l.price ? plus(l.price) : 'no charge'}</td>${staff ? `<td class="num st">${l.cost ? money(l.cost) : ''}</td><td class="num st">${l.price ? money(l.price - l.cost) : ''}</td>` : ''}</tr>`));
+        : `<tr>${phCell(l)}<td>${office && l.q.bt ? `<span class="mono" style="font-size:12px">${esc(l.q.bt)}</span> ` : ''}${esc(l.title || (selDoc ? qTitle(l.q) : l.q.t))}${l.where ? ' · ' + esc(l.where) : ''}</td><td>${esc(office || l.q.id === 'fdcolor' || (l.q.c || []).some(c=>c.txt) ? l.label : noPart(l.label))}</td><td class="num">${l.tbd ? '<em>price to come</em>' : l.price ? plus(l.price) : 'no charge'}</td>${staff ? `<td class="num st">${l.cost ? money(l.cost) : ''}</td><td class="num st">${l.price ? money(l.price - l.cost) : ''}</td>` : ''}</tr>`));
       else if(docAll && q.v1) rows.push(stdRow(q));
     });
     mine.filter(l=>l.typed && !r.qs.includes(l.q)).forEach(l=>rows.push(`<tr>${ph ? '<td class="dph"></td>' : ''}<td colspan="2" class="dn">Note: ${esc(l.label)}</td></tr>`));
