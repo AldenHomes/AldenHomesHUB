@@ -432,7 +432,11 @@
     #quoteDoc table.withph td:nth-child(3){grid-column:2;grid-row:2}
     #quoteDoc table.withph td.num{grid-column:3}
     #quoteDoc table.withph td[colspan]{grid-column:2 / -1;grid-row:1 / span 2}
+    #quoteDoc table.drafter td.dlink{grid-column:2;grid-row:3}
   }
+  /* For the drafter: the maker's link, with the address printed under it for paper */
+  .doc table.drafter td:nth-child(2){width:28%} .doc table.drafter td.dlink{width:32%;font-size:13px}
+  .doc table.drafter .dsw{display:block;width:84px;height:84px;border-radius:6px;border:1px solid #ece9df;print-color-adjust:exact;-webkit-print-color-adjust:exact} .doc table.drafter td.dlink a{color:var(--navy);font-weight:600} .doc table.drafter td.dlink small{display:block;color:#7a7a7a;font-size:10.5px;word-break:break-all;margin-top:2px}
   .doc .dstd{color:var(--ink-soft)}
   .doc-total{margin-top:24px;border-top:3px solid var(--navy);padding-top:12px;break-inside:avoid}
   .doc-total div{display:flex;justify-content:space-between;gap:12px;padding:3px 6px}
@@ -2116,7 +2120,7 @@ function render(){
   const L = lead();
   // the page's title is the PDF's name when the sheet is saved from the browser or an iPad's Share menu (owner, 2026-12-02)
   if(!window.PAGE_TITLE0) window.PAGE_TITLE0 = document.title;
-  document.title = L && (tab === 'quote' || tab === 'summary') ? docFileNow(L) : window.PAGE_TITLE0;
+  document.title = L && (tab === 'quote' || tab === 'summary' || tab === 'drafter') ? docFileNow(L) : window.PAGE_TITLE0;
   if(PRESENT && !L){
     $('totalbar').style.display = 'none';
     $('root').innerHTML = sync.state === 'missing' || sync.state === 'closed'
@@ -2526,11 +2530,11 @@ function nrHome(L){
     ${card(1, 'Pricing', pSub, lock || ok, `<button type="button" class="btn primary" data-nr-enter="v1">${lock || ok ? 'Open again' : n('v1') ? 'Keep going' : 'Start'} &rarr;</button>${ok || lock || (n('v1') && !custView()) ? '<button type="button" class="btn" data-tab="quote">See the pricing sheet</button>' : ''}`, open && !ok && !lock)}
     ${card(2, 'Selections', sSub, lock, open ? `<button type="button" class="btn primary" data-nr-enter="full">${lock ? 'Open again' : n('full') ? 'Keep going' : 'Start'} &rarr;</button>${n('full') || lock ? '<button type="button" class="btn" data-tab="summary">See the selection sheet</button>' : ''}` : '<button type="button" class="btn" disabled>Finish Pricing first</button>')}
     ${card(3, 'Sign', lock ? 'Signed ' + nice(L.signedOn) : canSign ? 'Ready when they are' : 'Opens once the sheet is confirmed', lock, canSign ? `<button type="button" class="btn ${lock ? '' : 'good'}" data-tab="sign">${lock ? 'Signed copy' : 'Review and sign'}</button>` : '<button type="button" class="btn" disabled>Not ready yet</button>')}
-    </div>${view === 'staff' ? `<div class="nr-tools"><span>Office:</span><button type="button" class="btn sm" data-add-home="${L.id}">+ Price another home</button><button type="button" class="btn sm" data-tab="quote">Pricing sheet</button><button type="button" class="btn sm" data-tab="summary">Selection sheet</button><button type="button" class="btn sm" data-tab="vendors">For vendors</button><button type="button" class="btn sm" data-tab="codes">By cost code</button></div>` : ''}</div>`;
+    </div>${view === 'staff' ? `<div class="nr-tools"><span>Office:</span><button type="button" class="btn sm" data-add-home="${L.id}">+ Price another home</button><button type="button" class="btn sm" data-tab="quote">Pricing sheet</button><button type="button" class="btn sm" data-tab="summary">Selection sheet</button><button type="button" class="btn sm" data-tab="vendors">For vendors</button><button type="button" class="btn sm" data-tab="drafter">For the drafter</button><button type="button" class="btn sm" data-tab="codes">By cost code</button></div>` : ''}</div>`;
 }
 function nrDoc(L){
-  const body = tab === 'quote' ? quoteTab(L) : tab === 'summary' ? summary(L) : tab === 'sign' ? sign(L) : tab === 'vendors' ? vendors(L) : codes(L);
-  const title = { quote:'Pricing sheet', summary:'Selection sheet', sign:locked(L) ? 'Signed copy' : 'Sign', vendors:'For vendors', codes:'By cost code' }[tab] || '';
+  const body = tab === 'quote' ? quoteTab(L) : tab === 'summary' ? summary(L) : tab === 'sign' ? sign(L) : tab === 'vendors' ? vendors(L) : tab === 'drafter' ? drafter(L) : codes(L);
+  const title = { quote:'Pricing sheet', summary:'Selection sheet', sign:locked(L) ? 'Signed copy' : 'Sign', vendors:'For vendors', drafter:'For the drafter', codes:'By cost code' }[tab] || '';
   return (PRESENT ? '' : nrHead(L, title, '<button type="button" class="btn sm" data-tab="home">&larr; Back to this home</button>')) + body;
 }
 function leadScreen(L){
@@ -2551,7 +2555,7 @@ function leadScreenOld(L){
   const tabs = [['v1','Pricing'],['quote','Pricing sheet'],['full','Selections'],['summary','Selection sheet'],['sign', locked(L) ? 'Signed copy' : 'Sign']]
     .map(([id, label])=>`<button type="button" class="tab ${tab===id?'on':''}" data-tab="${id}">${label}${id==='full' && left && !locked(L) ? `<span class="n">${left} to choose</span>` : ''}${id==='quote' && waiting(L).length ? `<span class="n">${waiting(L).length} to price</span>` : ''}</button>`).join('')
     + (staff ? [['vendors','For vendors'],['codes','By cost code']].map(([id,label])=>`<button type="button" class="tab staff ${tab===id?'on':''}" data-tab="${id}">${label}</button>`).join('') : '');
-  const body = tab === 'home' ? nrHome(L) : tab === 'v1' ? sheetView(L, 'v1') : tab === 'full' ? sheetView(L, 'full') : tab === 'quote' ? quoteTab(L) : tab === 'summary' ? summary(L) : tab === 'sign' ? sign(L) : tab === 'vendors' ? vendors(L) : codes(L);
+  const body = tab === 'home' ? nrHome(L) : tab === 'v1' ? sheetView(L, 'v1') : tab === 'full' ? sheetView(L, 'full') : tab === 'quote' ? quoteTab(L) : tab === 'summary' ? summary(L) : tab === 'sign' ? sign(L) : tab === 'vendors' ? vendors(L) : tab === 'drafter' ? drafter(L) : codes(L);
   return `
     <div style="margin-top:18px;display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap">
       <div style="flex:1 1 320px">${PRESENT ? '<div class="eyebrow">Your selections</div>' : '<a href="#" id="backLeads" class="muted noprint" style="font-size:13px;text-decoration:none">&larr; All leads</a>'}
@@ -2912,9 +2916,9 @@ function quoteTab(L){
 /* PDF names (owner, 2026-11-23): "Robert Pitrovich - Avonlea - Pricing Sheet.pdf". The browser's Print → Save as PDF uses the same name. */
 const docFileBase = (L, kind, extra)=>[L.name, L.model, kind, extra].filter(Boolean).join(' - ').replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim();
 const docFileName = (L, kind, extra)=>docFileBase(L, kind, extra) + '.pdf';
-const docFileNow = L=>{ const v = viewVer >= 0 && (L.versions || [])[viewVer]; return tab === 'summary' ? docFileBase(L, 'Selection Sheet' + (sumPhotos ? ' with photos' : '')) : docFileBase(L, 'Pricing Sheet', v ? v.at.slice(0, 10) : ''); };
+const docFileNow = L=>{ const v = viewVer >= 0 && (L.versions || [])[viewVer]; return tab === 'drafter' ? docFileBase(L, 'Drafter Colors') : tab === 'summary' ? docFileBase(L, 'Selection Sheet' + (sumPhotos ? ' with photos' : '')) : docFileBase(L, 'Pricing Sheet', v ? v.at.slice(0, 10) : ''); };
 let titleBeforePrint = '';
-window.addEventListener('beforeprint', ()=>{ const L = lead(); if(!L) return; titleBeforePrint = document.title; document.title = QUOTE ? docFileName(L, 'Pricing Sheet').slice(0, -4) : tab === 'summary' ? docFileNow(L) : docFileBase(L, 'Pricing Sheet'); });
+window.addEventListener('beforeprint', ()=>{ const L = lead(); if(!L) return; titleBeforePrint = document.title; document.title = QUOTE ? docFileName(L, 'Pricing Sheet').slice(0, -4) : tab === 'summary' || tab === 'drafter' ? docFileNow(L) : docFileBase(L, 'Pricing Sheet'); });
 window.addEventListener('afterprint', ()=>{ if(titleBeforePrint){ document.title = titleBeforePrint; titleBeforePrint = ''; } });
 async function docPdf(btn, name){
   btn.disabled = true; const was = btn.textContent; btn.textContent = 'Making the PDF…';
@@ -3097,6 +3101,73 @@ function sign(L){
     </div>`;
 }
 
+/* FOR THE DRAFTER (owner, 2026-12-03: "a button to export pdf for drafter that would give all selection choices that have colors assigned and
+   links to that color on the vendor's side so the drafter can match them on his rendering"): Office → "For the drafter" (tab 'drafter').
+   Outside first, then inside: every colour / finish question that is asked, with the pick (or its default, or "not chosen yet"), the
+   picture and a link to the maker's page. Benjamin Moore codes (typed or the front door colour) link straight to that colour. No prices.
+   Download PDF keeps the links clickable (html2pdf adds them); the link is also printed as text for paper. */
+const DRAFT_PARTS = [
+  ['Outside', ['b171','b173','b174','vesta','shakes','caststone','roof','standseam','fascia','soffit','spouting','b700','b701','b231','fdstyle','fdglass','fdcolor','b236','b232','b152','gdstyle','gdcolor','b160m','ttcolor','b610','railstyle','b616']],
+  ['Inside', ['b218','b220','wcasing','b200','idstyle','b212','dhstyle','dhfin','b780','b562','b728','b724','b790','b500','fin_kit','fin_mbath','fin_bath2','fin_bath3','fin_powder','tubclr_mbath','tubclr_bath2','tubclr_bath3']]];
+const BM_CODE = /\b(?:HC|OC|AF|CSP|CC|CW|AC|2\d{3})-?\d{1,3}\b/i;
+function drafterLink(q, l){
+  const t = (l && l.label) || '', id = q.id;
+  const bm = t.match(BM_CODE);
+  if(bm && (id === 'fdcolor' || /benjamin|bm\b|paint|color|stain|trim/i.test(t + ' ' + q.t))){ const code = bm[0].toUpperCase().replace(/^([A-Z]+)(\d)/, '$1-$2');
+    return ['Benjamin Moore ' + code, 'https://www.benjaminmoore.com/en-us/paint-colors/color/' + code.toLowerCase()]; }
+  if(id === 'b171') return /exterior portfolio/i.test(t) ? ['Exterior Portfolio Market Square colors', 'https://www.westlakeroyalbuildingproducts.com/siding-and-accessories/exterior-portfolio/market-square-siding']
+    : /certainteed/i.test(t) ? ['CertainTeed siding', 'https://www.certainteed.com/products/siding-trim'] : null;
+  if(id === 'b174') return /exterior portfolio/i.test(t) ? ['Exterior Portfolio Board & Batten colors', 'https://www.westlakeroyalbuildingproducts.com/siding-and-accessories/exterior-portfolio/board-batten-siding']
+    : /certainteed/i.test(t) ? ['CertainTeed Board & Batten colors', 'https://www.certainteed.com/products/siding-products/board-batten'] : null;
+  if(id === 'b173') return /dryvit/i.test(t) ? ['Dryvit color chart', 'https://www.dryvit.com/finishes-and-colors/colors'] : null;
+  if(id === 'vesta') return ['Quality Edge Vesta plank colors', 'https://qualityedge.com/products/steel-siding/vesta-plank/'];
+  if(id === 'shakes') return ['Exterior Portfolio shake & shingle colors', 'https://www.westlakeroyalbuildingproducts.com/siding-and-accessories/portsmouth/siding'];
+  if(id === 'caststone') return ['Cultured Stone Cast-Fit colors', 'https://www.westlakeroyalbuildingproducts.com/stone/cultured-stone/cast-fit'];
+  if(id === 'roof') return ['GAF Timberline HDZ colors', 'https://www.gaf.com/en-us/roofing-materials/residential-roofing-materials/shingles/timberline-hdz'];
+  if(id === 'standseam') return ['McElroy Metal residential colors', 'https://www.mcelroymetal.com/markets/residential/colors'];
+  if(id === 'fascia' || id === 'soffit' || id === 'spouting') return ['Ply Gem Mastic', 'https://www.plygem.com/mastic/'];
+  if(id === 'fdstyle'){ const m = t.match(/\bS\d{1,5}[LR]?\b/); return ['Therma-Tru door', m && !/^S8?1[LR]?$/.test(m[0]) ? 'https://www.thermatru.com/explore-products/door-style/' + m[0] : 'https://www.thermatru.com/']; }
+  if(id === 'b152') return ['Therma-Tru door', 'https://www.thermatru.com/'];
+  if(/^gd/.test(id) || id === 'b160m') return /ra 360/i.test(t) ? ['Haas RA 360', 'https://www.haasdoor.com/residential/360/index.html'] : /selectview/i.test(t) ? ['Haas SelectView', 'https://www.haasdoor.com/residential/selectview-residential']
+    : ['Haas 600 series (colors)', 'https://www.haasdoor.com/residential/600/index.html'];
+  if(id === 'ttcolor') return ['TimberTech colors', 'https://www.timbertech.com/'];
+  if(id === 'dhstyle' || id === 'dhfin'){ const s = qById('dhstyle'), acc = /accent/i.test(t) || (s && L_DRAFT && pickedIdx(s, L_DRAFT) >= 0 && /accent/i.test(s.c[pickedIdx(s, L_DRAFT)].t));
+    return acc ? ['Schlage Accent lever', 'https://www.schlage.com/en/home/products/F10ACCFFF.html'] : ['Schlage Latitude lever', 'https://www.schlage.com/en/home/products/F10LATFFF.html']; }
+  if(/^fin_/.test(id)) return ['Moen finishes', 'https://www.moen.com/'];
+  return null;
+}
+let L_DRAFT = null;
+function drafter(L){
+  L_DRAFT = L;
+  const ls = lines(L), dname = (DEVS.find(d=>d.code === L.dev) || {}).name || '';
+  const short = u=>u.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
+  const row = (q, l, what, cls)=>{ const lk = /dnone/.test(cls || '') ? null : drafterLink(q, l), pic = l ? linePhoto(l, L) : '', ch = l && /#\d+$/.test(l.key || '') ? (q.c || [])[Number(l.key.split('#')[1])] : null;
+    return `<tr class="${cls || ''}"><td class="dph">${pic ? `<img src="${esc(pic)}" alt="">` : ch && ch.hex ? `<i class="dsw" style="background:${esc(ch.hex)}"></i>` : ''}</td><td>${esc(l && l.title || q.t)}${l && l.where ? ' · ' + esc(l.where) : ''}</td><td><strong>${esc(what)}</strong></td>
+      <td class="dlink">${lk ? `<a href="${esc(lk[1])}" target="_blank" rel="noopener">${esc(lk[0])}</a><small>${esc(short(lk[1]))}</small>` : ''}</td></tr>`; };
+  const parts = DRAFT_PARTS.map(([name, ids])=>{
+    const rows = [];
+    ids.forEach(id=>{ const q = qById(id); if(!q || !asked(q, L)) return;
+      const got = ls.filter(l=>l.q.id === id);
+      if(got.length) got.forEach(l=>{ if(!/^none$|^garage painted/i.test(l.label)) rows.push(row(q, l, l.label)); });
+      else { const so = stdOf(q, L); if(so && so.label && !/^none$/i.test(so.label)) rows.push(row(q, { key: so.idx >= 0 ? q.id + '#' + so.idx : '', q, label:so.label }, so.label + ' (standard)', 'dstd'));
+        else if(q.v1 === 0 && !(so && /^none$/i.test(so.label))) rows.push(row(q, null, 'Not chosen yet', 'dstd dnone')); }
+    });
+    return rows.length ? `<h3><b>${name}</b><span></span></h3><table class="withph drafter"><tbody>${rows.join('')}</tbody></table>` : '';
+  }).join('');
+  return `<div class="docbar noprint"><div class="grow"></div><button type="button" class="btn" id="docPrint">Print</button><button type="button" class="btn" id="docPdf">Download PDF</button></div>
+    <div class="docwrap"><div class="doc" id="quoteDoc">
+    <div class="doc-head"><img src="icons/logo.png" alt="Alden Homes"><div><h1>Colors for the Drafter</h1><div class="sub">${L.signedOn ? 'Signed ' + esc(nice(L.signedOn)) : 'Selections in progress'} · ${esc(nice(iso(new Date())))}</div></div></div>
+    <div class="doc-facts">
+      <div><span>Home of</span><b>${esc([L.name, L.name2].filter(Boolean).join(' & '))}</b></div>
+      <div style="grid-column:span 2"><span>Address</span><b>${esc(L.address || 'To be decided')}</b></div>
+      <div><span>Community</span><b>${esc(dname || 'To be decided')}</b></div>
+      <div><span>Lot</span><b>${esc(L.lot ? '#' + L.lot : 'To be decided')}</b></div>
+      <div><span>Home style</span><b>${esc(L.model || '')}</b></div>
+    </div>
+    ${parts || '<p class="muted" style="margin-top:20px">No colors have been chosen yet.</p>'}
+    <div class="doc-fine">Every color and finish picked for this home, with a link to the maker's page for matching it in the rendering. Lines marked (standard) were left at the home's standard. Colors on screen and in print can differ slightly from the real product.</div>
+  </div></div>`;
+}
 function vendors(L){
   const by = {};
   lines(L).forEach(l=>{ const v = l.q.vendor || ((CODE_NAMES[l.q.cc] || 'Other') + ' (trade)'); (by[v] = by[v] || []).push(l); });
