@@ -965,7 +965,8 @@ function patioChoices(bt, list){
      has the sump included in the base price. Added at the END so the BT choices keep their indexes. */
   // zero entry (owner, 2026-12-02): zero entry is now its own Yes / No questions (ZERO_ENTRY); BT 164 keeps only the deadbolt
   if(bt === '164') return list.filter(c=>!/zero entry/i.test(c.t));
-  if(bt === '140') return [...list, { t:'In-ground basement (sump included in base price)', p:0, unit:'' }];
+  // sump credit (owner, 2026-12-03): the in-ground basement choice is a credit, price on the server (OPT_PRICES 'sump-inground', -500)
+  if(bt === '140') return [...list, { t:'Credit: standard sump for in-ground basement', k:'sump-inground', p:null, unit:'' }];
   if(bt === '600') return [{ t:'Patio', p:rawPrice('602', /patio/i), unit:'sq ft' }, { t:'Deck', p:rawPrice('602', /deck/i), unit:'sq ft' }];
   if(bt === '640') return list.flatMap(c=>/add covered/i.test(c.t) ? [{ ...c, t:'Covered patio (10x14)', unit:'' }, { ...c, t:'Covered deck (10x14)', unit:'' }] : [c]);
   if(bt === '642') return list.map(c=>({ ...c, t: /patio/i.test(c.t) ? 'Additional sq ft - covered patio' : /deck/i.test(c.t) ? 'Additional sq ft - covered deck' : c.t, unit:'sq ft' }));
@@ -2288,6 +2289,7 @@ function bathCard(){
     <div class="eyebrow" style="margin-top:16px">Kitchen (price per finish, from the kitchen faucet sheet)</div>
     ${KITCHEN.flatMap(x=>x.items.flatMap(([m, d, fins])=>fins.split(',').map(fk=>row('kf-' + m.toLowerCase() + '-' + fk, x.name + ' · ' + d + ' · ' + FIN_LABEL[fk], /^AC-|ACR/.test(m) ? 'Kitchen' : 'Moen ' + m)))).join('')}
     ${row('ff-less-sf', 'Smaller first floor, credit per sq ft', 'A credit: type it as a minus number')}
+    ${row('sump-inground', 'Sump: credit for an in-ground basement', 'A credit: type it as a minus number')}
 </div>${floorCard()}`;
 }
 function ceilCard(){
