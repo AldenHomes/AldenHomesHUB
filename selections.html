@@ -99,6 +99,11 @@
   .lead-fam .lead .who strong{font-size:15px}
   .lead-link{background:none;border:0;padding:0;margin-top:5px;color:var(--navy);font:inherit;font-size:13px;font-weight:700;cursor:pointer;text-decoration:underline}
   .lead .amt{font-family:inherit;font-variant-numeric:tabular-nums;font-weight:700;color:var(--navy);min-width:110px;text-align:right}
+  /* the status, amount and buttons sit in fixed columns so every row lines up (owner, 2026-12-03) */
+  .lead .lead-st{flex:0 0 250px;min-width:0}
+  .lead .lead-btns{flex:0 0 112px;display:flex;flex-direction:column;gap:6px}
+  .lead .lead-btns .btn{width:100%;white-space:nowrap}
+  @media (max-width:700px){ .lead .lead-st{flex:1 1 200px} }
 
   /* tabs */
   .tabs{display:flex;gap:4px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-top:16px;border-bottom:2px solid var(--line)}
@@ -2339,9 +2344,9 @@ function leadsScreen(){
         ${homeNo ? '' : `<div class="muted" style="font-size:12.5px;margin-top:2px">${contactLine(L)}</div>`}
         ${(f=>f ? `<div style="margin-top:6px"><span class="chip ${f.cls}">${esc(f.when)}</span>${f.what ? ` <span class="muted" style="font-size:13px">${esc(f.what)}</span>` : ''}</div>` : '')(followInfo(L))}
         ${noteList(L).length ? `<div class="muted" style="font-size:13px;margin-top:5px;font-style:italic">Last note, ${esc(ago(noteList(L).slice().sort((a,b)=>b.at.localeCompare(a.at))[0].at))}: ${esc(noteList(L).slice().sort((a,b)=>b.at.localeCompare(a.at))[0].text.slice(0, 110))}</div>` : ''}</div>
-      <div>${stageChip(L)}${L.houseId && JOBS[L.houseId] && jobMissing(JOBS[L.houseId]).length ? ` <span class="chip soon">home details to fill in</span>` : ''}${waiting(L).length ? ` <span class="chip soon">${waiting(L).length} to price</span>` : ''}<div class="muted" style="font-size:12.5px;margin-top:4px">Last in ${esc(ago(L.updated))}${drift(L).some(d=>d.diff) ? ' · <span style="color:#8a5d14">prices have changed</span>' : ''}</div></div>
+      <div class="lead-st">${stageChip(L)}${L.houseId && JOBS[L.houseId] && jobMissing(JOBS[L.houseId]).length ? ` <span class="chip soon">home details to fill in</span>` : ''}${waiting(L).length ? ` <span class="chip soon">${waiting(L).length} to price</span>` : ''}<div class="muted" style="font-size:12.5px;margin-top:4px">Last in ${esc(ago(L.updated))}${drift(L).some(d=>d.diff) ? ' · <span style="color:#8a5d14">prices have changed</span>' : ''}</div></div>
       <div class="amt">${money(total(L))}<div class="muted" style="font-size:11.5px;font-family:inherit;font-weight:400">${L.stage === 'signed' ? 'contract' : 'so far'}</div></div>
-      <div style="display:flex;flex-direction:column;gap:6px">${L.quoteOk ? `<button type="button" class="btn sm primary" data-open-quote="${L.id}" style="white-space:nowrap">Pricing sheet</button>` : ''}<button type="button" class="btn sm" data-open="${L.id}">Open</button></div>
+      <div class="lead-btns">${L.quoteOk ? `<button type="button" class="btn sm primary" data-open-quote="${L.id}" style="white-space:nowrap">Pricing sheet</button>` : ''}<button type="button" class="btn sm" data-open="${L.id}">Open</button></div>
       ${homeNo ? '' : `<div style="flex-basis:100%;margin-top:-8px"><button type="button" class="lead-link" data-add-home="${L.id}">+ Price another home</button></div>`}
     </div>`;
   const sorted = priced.slice().sort((a,b)=>dueRank(a) - dueRank(b) || (b.updated || '').localeCompare(a.updated || ''));
