@@ -1451,6 +1451,14 @@ function buildCatalog(cat){
       [['fascia', 'Fascia Color', 'fascia'], ['soffit', 'Soffit Color (V-groove)', 'V-groove soffit'], ['spouting', 'Spouting Color', 'spouting']].forEach(([id, t, what], i)=>
         ext.qs.splice(at + 4 + i, 0, { id, bt:'', num:174, t, cc:(ext.qs[Math.max(0, at - 1)] || {}).cc, line:'', room:ext, opt:1, type:'bt', v1:0, one:true, photo:true,
           c:['White', 'Black'].map(n=>({ t:'Ply Gem Mastic - ' + n, p:0, unit:'', brand:'Ply Gem Mastic', note:what, img:'selection-photos/trim/' + id + '-' + n.toLowerCase() + '.jpg' })) })); } }
+  /* STANDING SEAM (owner, 2026-12-03: "after roof and shingles we need a standing seam question… photos from mcelroy metal, default to none"):
+     right after Roof Shingles; "None" preset (vesta:true → stdOf). McElroy Metal's 21 residential colours; pictures = their own "Seeing is
+     Believing" house photo with the roof in each colour (their roof cut-outs laid over their base house photo, scratchpad mcelroy/comp.ps1),
+     1000px → selection-photos/standing-seam/mcelroy-<slug>.jpg. $0 until priced in Every price. */
+  { const ext = SECTIONS.find(r=>r.qs.some(q=>q.id === 'roof')), at = ext ? ext.qs.findIndex(q=>q.id === 'roof') + 1 : 0;
+    if(ext) ext.qs.splice(at, 0, { id:'standseam', bt:'', num:174, t:'Standing Seam Metal Roof', cc:ext.qs[at - 1].cc, line:'', room:ext, opt:1, type:'bt', v1:0, one:true, photo:true, vesta:true,
+      c:[{ t:'None', p:0, unit:'', noimg:'No standing seam metal roof' }, ...['Ash Gray', 'Bone White', 'Brandywine', 'Brite Red', 'Charcoal', 'Colonial Red', 'Copper Penny', 'Dark Bronze', 'Evergreen', 'Hartford Green', 'Mansard Brown', 'Matte Black',
+        'Medium Bronze', 'Patina Green', 'Patrician Bronze', 'Regal Blue', 'Regal White', 'Roman Blue', 'Sandstone', 'Slate Gray', 'Surrey Beige'].map(n=>({ t:'McElroy Metal standing seam - ' + n, p:0, unit:'', brand:'McElroy Metal standing seam', note:'metal roof color', img:'selection-photos/standing-seam/mcelroy-' + slugOf(n) + '.jpg' }))] }); }
   FOLLOW_UPS.forEach(([id, after, rid, title, cc, make, afterRe])=>{
     const parent = SECTIONS.flatMap(r=>r.qs).filter(q=>after.includes(q.bt) && (!rid || q.room.id === rid)); if(!parent.length) return;
     const sec = parent[0].room, at = sec.qs.lastIndexOf(parent[parent.length - 1]);
