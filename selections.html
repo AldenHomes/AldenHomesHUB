@@ -776,7 +776,7 @@ const SHOWER_IMG = [[/^standard shower$/i, 'shower-aker-s60', 'Aker S-60 · one-
   [/^aker to-3660 tub with fiberglass/i, 'tub-aker-to3660-fgwalls', 'Aker TO-3660 AFR alcove tub 141353-000-002-501, 60" x 36" · fiberglass walls · 6 week lead time', 'Tub with fiberglass walls'],
   [/^aker to-3660 tub with tile walls/i, 'tub-aker-to3660', 'Aker TO-3660 AFR alcove tub 141353-000-002-501, 60" x 36" · tile walls 3x5 to 7 ft', 'Tub with tile walls'],
   [/^aker to-3660 tub with 18/i, 'tub-aker-to3660-tile18', 'Aker TO-3660 AFR alcove tub 141353-000-002-501, 60" x 36" · 18" tile surround', 'Tub with 18" tile surround']];
-const MIRROR_IMG = [[/^std\. mirror:?$/i, '', '', 'Standard mirror'], [/rectangle mirror - black/i, 'mirror-black-rectangle'], [/rectangle mirror - gold/i, 'mirror-gold-rectangle'], [/rectangle mirror - silver/i, 'mirror-silver-rectangle'],
+const MIRROR_IMG = [[/^std\. mirror:?$/i, 'mirror-plate-one', 'Frameless plate mirror held with clips', 'Standard mirror'], [/rectangle mirror - black/i, 'mirror-black-rectangle'], [/rectangle mirror - gold/i, 'mirror-gold-rectangle'], [/rectangle mirror - silver/i, 'mirror-silver-rectangle'],
   [/round mirror - gold/i, 'mirror-gold-round'], [/round mirror - silver/i, 'mirror-silver-round'], [/round mirror - black/i, 'mirror-black-round']];
 /* SAME LOOK AS THE FAUCETS (owner, 2026-10-29: "make the toilets present like the faucets… the questions to all have the same feel"): these
    lines are drawn as photo tiles (q.photo) instead of rows — tap a tile to choose, the product in small type under the name, the standard
@@ -1472,8 +1472,8 @@ function buildCatalog(cat){
     r.qs.splice(at + 1, 0, { id:'wcasing', bt:'', num:218, t:'Window Casing', cc:r.qs[at].cc, line:'', room:r, opt:1, type:'bt', v1:0, one:true,
       c:[{ t:'Yes, window casing', p:0, unit:'' }, { t:'No window casing', p:0, unit:'' }] }); });
   { const mb = SECTIONS.find(r=>r.id === 'mbath'), at = mb ? mb.qs.findIndex(q=>q.bt === '277') : -1;
-    if(at >= 0) mb.qs.splice(at + 1, 0, { id:'mmirror', bt:'', num:277, t:'Master Bath Mirror Size', cc:mb.qs[at].cc, line:'', room:mb, opt:1, type:'bt', v1:0, one:true,
-      c:[{ t:'One large mirror', p:0, unit:'' }, { t:'Two smaller mirrors', p:0, unit:'' }] }); }
+    if(at >= 0) mb.qs.splice(at + 1, 0, { id:'mmirror', bt:'', num:277, t:'Master Bath Mirror Size', cc:mb.qs[at].cc, line:'', room:mb, opt:1, type:'bt', v1:0, one:true, photo:true,
+      c:[{ t:'One large mirror', p:0, unit:'', img:MISC + 'mirror-plate-one.jpg' }, { t:'Two smaller mirrors', p:0, unit:'', img:MISC + 'mirror-plate-two.jpg' }] }); }
   SECTIONS = SECTIONS.filter(r=>r.qs.length);
   ROOMS = SECTIONS;
   PRICING = SECTIONS.map(r=>({ id:r.id, name:r.name, qs:r.qs.filter(q=>q.v1) })).filter(r=>r.qs.length);
