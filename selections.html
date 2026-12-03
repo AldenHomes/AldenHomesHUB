@@ -1045,6 +1045,7 @@ function patioChoices(bt, list){
   if(bt === '724') return [{ t:'Standard traditional railing', p:0, unit:'' }, { t:'Square baluster railing', p:0, unit:'' }];
   if(bt === '726') return list.map(c=>({ ...c, t:String(c.t).replace(/\s*l\.?f\.?$/i, '').trim() + ' (per linear ft)', unit:'ft' }));
   if(bt === '610') return [{ t:'Railing (per linear ft)', k:'rail-lf', p:null, unit:'ft' }, ...list];
+  if(bt === '228') return list.map(c=>({ ...c, t:String(c.t).trim() + ' (per sq ft)', unit:'sq ft' }));   // Add't Insulation typed in sq ft (owner, 2026-12-03)
   if(bt === '186') return [...list, { t:'Curved walkway', p:0, unit:'' }];   // Custom - Exterior (owner, 2026-12-03): a no-charge curved walkway; appended so Misc. keeps its index
   if(bt === '608') return list.map(c=>/composite/i.test(c.t) ? { ...c, t:'Composite deck flooring', unit:'sq ft' } : c);
   return null;
