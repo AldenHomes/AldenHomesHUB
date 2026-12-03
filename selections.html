@@ -1563,7 +1563,7 @@ const money2 = n=>Number.isInteger(n) ? money(n) : (n < 0 ? '-$' : '$') + Math.a
    is; it isn't stored as an answer (it adds nothing). idx = its place in q.c when it is one of the choices (the toilet). */
 /* MOUNTAIN MEADOWS PORCH (owner, 2026-11-23): at MM, L10 composite on the front porch (BT 182) is the no-charge default, so it prints on the
    sheet / vendor list, the lower composite and the L10 upgrade aren't offered, and the TimberTech colour is always asked. */
-const mmPorch = (q, L)=>q.bt === '182' && !!L && L.dev === 'MM';
+const mmPorch = (q, L)=>q.bt === '182' && !!L && L.dev === 'MM' && (!q.line || q.line === L.line);
 /* FRONT PORCH (owner, 2026-12-03): Modern Cottage Collection (MCC line) and Forge homes come with a COMPOSITE front porch (default, printed);
    the only choice there is a typed credit for a plain concrete porch (MCC also keeps BT's L10 upgrade). Every other home: default "Standard
    concrete porch" (printed) with the upgrade-to-composite choices. Mountain Meadows (mmPorch) keeps its own L10 rule first. */
@@ -1664,7 +1664,7 @@ const asked = (q, L)=>{
   if(['276', '316', '356', '382', '222'].includes(q.bt)) return false;   // sink bowl question removed from every bath; molding moved into Trim Package (owner, 2026-12-03)
   // composite decking is only asked for a deck: a patio-only home doesn't see it
   if(q.bt === '608' && !q.c.some((c, i)=>(L.answers[q.id + '#' + i] || {}).qty)){ const pick = bt=>{ const p = ALL_QS.find(x=>x.bt === bt); return p ? p.c.filter((c, i)=>(L.answers[p.id + '#' + i] || {}).qty).map(c=>c.t).join(' ') : ''; }, got = pick('600') + ' ' + pick('640'); if(/patio/i.test(got) && !/deck/i.test(got)) return false; }
-  if(q.after && !q.after.some(id=>{ const p = qById(id); return p && (mmPorch(p, L) || (compPorch(p, L) && !p.c.some((c, i)=>c.credit && (L.answers[id + '#' + i] || {}).qty)) || p.c.some((c, i)=>!c.credit && (L.answers[id + '#' + i] || {}).qty && (!q.afterRe || q.afterRe.test(c.t)))); })) return false;
+  if(q.after && !q.after.some(id=>{ const p = qById(id); return p && (((mmPorch(p, L) || compPorch(p, L)) && !p.c.some((c, i)=>c.credit && (L.answers[id + '#' + i] || {}).qty)) || p.c.some((c, i)=>!c.credit && (L.answers[id + '#' + i] || {}).qty && (!q.afterRe || q.afterRe.test(c.t)))); })) return false;
   const f = featOf(q);
   return !f || hasFeat(L, f);
 };
@@ -1680,7 +1680,7 @@ const choicesOf = (q, L)=>{ if(q.id === 'dhfin' && L){ const st = hwStyleOf(L), 
     return q.mix && mixOpen[q.id] ? mine.concat(all.filter(c=>!mine.includes(c))) : mine; }
   if(q.ceil) return q.c.map((c, i)=>({ ...c, i, t: c.ceilAdd ? 'Add a foot of ceiling height' : c.h + "' ceilings (standard height)", p: c.ceilAdd ? ceilFt() : 0 }));
   const all = q.c.map((c, i)=>({ ...c, i, ...(c.k ? { p: q.bt === '790' ? floorPrice(c, L) : optPrice(c.k) } : {}), ...(c.kf && L ? { p:optPrice(headPriceKey(c, L, q)) } : {}) }));
-  if(mmPorch(q, L)) return all.filter(c=>(L.answers[q.id + '#' + c.i] || {}).qty);
+  if(mmPorch(q, L)) return all.filter(c=>c.credit || (L.answers[q.id + '#' + c.i] || {}).qty);   // MM: the L10 default + the typed credit (owner, 2026-12-03)
   if(q.bt === '182') return all.filter(c=>(L.answers[q.id + '#' + c.i] || {}).qty || (compPorch(q, L) ? c.credit || (L.line === 'MCC' && /l10/i.test(c.t)) : !c.credit));
   if(q.bt === '642'){ const cov = ALL_QS.find(x=>x.bt === '640'); const got = cov ? cov.c.map((c, i)=>(L.answers[cov.id + '#' + i] || {}).qty ? c.t : '').filter(Boolean).join(' ') : '';
     if(/patio/i.test(got) || /deck/i.test(got)) return all.filter(c=>/patio/i.test(got) ? /patio/i.test(c.t) : /deck/i.test(c.t)); } if(q.bt !== '126' || !L.model) return all; const mine = all.filter(c=>c.t.toLowerCase().replace(/ basement$/, '') === L.model.toLowerCase()); return mine.length ? [...mine, ...all.filter(c=>/^default basement/i.test(c.t))] : all; };
