@@ -1009,7 +1009,8 @@ function patioChoices(bt, list){
   // fireplaces (owner, 2026-10-21): the 50" linear electric fireplace is a count, not feet ("linear" in its name read as per foot)
   if(bt === '550') return list.map(c=>({ ...c, unit:'' }));
   // front porch composite (owner, 2026-10-21): BuilderTrend's upgrade prices are per sq ft — typed in sq ft, one or the other
-  if(bt === '182') return list.map(c=>({ ...c, t:String(c.t).replace(/^Upg(rade)?\.? to /i, 'Upgrade to ') + ' (per sq ft)', unit:'sq ft' }));
+  if(bt === '182') return [...list.map(c=>({ ...c, t:String(c.t).replace(/^Upg(rade)?\.? to /i, 'Upgrade to ') + ' (per sq ft)', unit:'sq ft' })),
+    { t:'Credit: no composite (standard concrete porch)', typed:true, credit:true, p:0, unit:'' }];   // composite-standard homes only (compPorch, owner 2026-12-03)
   // walkway (owner, 2026-10-21): additional walkway by the sq ft, priced in the back end (OPT_PRICES 'walk-sf'); stamped / colored stay
   // EXTERIOR MATERIALS (owner, 2026-10-27): on the pricing sheet under Exterior — standard as per plan (preset, stdOf), or add stone /
   // add wood as typed allowances (defaults in Home styles → Allowance amounts). BuilderTrend's swap choices (Flexlite / stone ilo …) dropped.
@@ -1375,7 +1376,7 @@ function buildCatalog(cat){
     const std = STD_FIRST[s.bt] || [];
     sec.qs.push({ id, bt:s.bt, num, t:({ '764':'Finish Attic Room', '768':'Enlarge Attic Room', '790':'Flooring' })[s.bt] || s.t, cc:s.cc, line, room:sec, opt:1, type:'bt', tw, one: std.length > 0 || !!PHOTO_SETS[s.bt] || FAUCET_ONE.includes(FAUCET_KIND[s.bt]) || !!KITCHEN_KIND[s.bt] || s.bt === '522' || TILE_BT.includes(s.bt) || ['218', '460', '538', '545', '728', '140', '152', '526', '600', '640', '608', '701', '740', '764', '766', '768', '182', '248', '724'].includes(s.bt), photo: !!PHOTO_SETS[s.bt] || !!FAUCET_KIND[s.bt] || !!KITCHEN_KIND[s.bt] || s.bt === '522' || TILE_BT.includes(s.bt), want: !!WANT_FIRST[s.bt], vesta: !!(PHOTO_SETS[s.bt] || {}).none, fauc: !!FAUCET_KIND[s.bt] || !!KITCHEN_KIND[s.bt], mix: ['hwset', 'hwset-m', 'hwadd', 'hook'].includes(FAUCET_KIND[s.bt]), v1: PRICING_BT.has(num) || /lot premium/i.test(s.t) ? 1 : 0,
       // shower options: BuilderTrend's "Custom Shower" is left off (owner: a custom item covers it)
-      c:splitChoices(s.bt, [...std.map(t=>({ t, p:0, unit:'' })), ...s.c.filter(c=>!(/^Shower Options/i.test(s.t) && /^custom shower$/i.test(String(c.t).trim())))]).map(c=>({ t:c.t, p:c.p, p0:c.p, grp:c.grp, k:c.k, typed:c.typed, side:c.side, rate:c.rate, ft:c.ft, lv:c.lv, mv:c.mv, img:c.img, brand:c.brand, note:c.note, model:c.model, fins:c.fins, disp:c.disp, sub:c.sub, kf:c.kf, up:c.up, kitm:c.kitm, kit:c.kit, gb:c.gb, show:c.show, noimg:c.noimg, txt:c.txt, ph:c.ph,
+      c:splitChoices(s.bt, [...std.map(t=>({ t, p:0, unit:'' })), ...s.c.filter(c=>!(/^Shower Options/i.test(s.t) && /^custom shower$/i.test(String(c.t).trim())))]).map(c=>({ t:c.t, p:c.p, p0:c.p, grp:c.grp, k:c.k, typed:c.typed, credit:c.credit, side:c.side, rate:c.rate, ft:c.ft, lv:c.lv, mv:c.mv, img:c.img, brand:c.brand, note:c.note, model:c.model, fins:c.fins, disp:c.disp, sub:c.sub, kf:c.kf, up:c.up, kitm:c.kitm, kit:c.kit, gb:c.gb, show:c.show, noimg:c.noimg, txt:c.txt, ph:c.ph,
         ...(!c.img && CHOICE_IMG[s.bt] ? (m=>m ? { ...(m[1] ? { img:MISC + m[1] + '.jpg' } : {}), ...(m[2] ? { spec:m[2] } : {}), ...(m[3] ? { show:m[3] } : {}), ...(m[4] ? { noimg:m[4] } : {}) } : {})(CHOICE_IMG[s.bt].find(([re])=>re.test(String(c.t).trim()))) : {}), unit: c.unit === 'ft' || c.unit === 'sq ft' ? c.unit : c.unit === '' ? '' : /sq\.? ?ft|\/ ?sf\b|per sf/i.test(c.t) ? 'sq ft' : /\blf\b|linear|per ft|\/ ?ft\b/i.test(c.t) ? 'ft' : '' })) });
   });
   /* Basement stairs (owner, 2026-10-19): closed stairs are standard; open stairs cost extra and a basement railing has a preset
@@ -1552,7 +1553,11 @@ const money2 = n=>Number.isInteger(n) ? money(n) : (n < 0 ? '-$' : '$') + Math.a
 /* MOUNTAIN MEADOWS PORCH (owner, 2026-11-23): at MM, L10 composite on the front porch (BT 182) is the no-charge default, so it prints on the
    sheet / vendor list, the lower composite and the L10 upgrade aren't offered, and the TimberTech colour is always asked. */
 const mmPorch = (q, L)=>q.bt === '182' && !!L && L.dev === 'MM';
-const stdOf = (q, L)=>mmPorch(q, L) ? { label:'L10 composite front porch', idx: q.c.findIndex(c=>/l10/i.test(c.t)), order:true, orderLabel:'L10 composite front porch (Mountain Meadows standard)' } : q.bt === '160' ? { label:'No glass' } /* owner, 2026-12-02 */ : q.bt === '134' ? { label:'None' } /* owner, 2026-12-02: default None, not 'As per plan' */ : q.bt === '152' ? { label:'Therma-Tru S6021 man door', idx:0, order:true }
+/* FRONT PORCH (owner, 2026-12-03): Modern Cottage Collection (MCC line) and Forge homes come with a COMPOSITE front porch (default, printed);
+   the only choice there is a typed credit for a plain concrete porch (MCC also keeps BT's L10 upgrade). Every other home: default "Standard
+   concrete porch" (printed) with the upgrade-to-composite choices. Mountain Meadows (mmPorch) keeps its own L10 rule first. */
+const compPorch = (q, L)=>q.bt === '182' && !!L && !mmPorch(q, L) && (!q.line || q.line === L.line) && (L.line === 'MCC' || /^forge/i.test(L.model || ''));
+const stdOf = (q, L)=>mmPorch(q, L) ? { label:'L10 composite front porch', idx: q.c.findIndex(c=>/l10/i.test(c.t)), order:true, orderLabel:'L10 composite front porch (Mountain Meadows standard)' } : compPorch(q, L) ? { label:'Composite front porch', order:true } : q.bt === '182' ? { label:'Standard concrete porch', order:true } : q.bt === '160' ? { label:'No glass' } /* owner, 2026-12-02 */ : q.bt === '134' ? { label:'None' } /* owner, 2026-12-02: default None, not 'As per plan' */ : q.bt === '152' ? { label:'Therma-Tru S6021 man door', idx:0, order:true }
   : q.bt === '256' ? { label:'Standard shower', idx: q.c.findIndex(c=>c.t === 'Standard shower'), order:true }
   : ['300', '340'].includes(q.bt) ? { label:'Standard tub/shower', idx: q.c.findIndex(c=>c.t === 'Standard tub/shower'), order:true } : q.id === 'gdstyle' ? { label:q.c[0].t, idx:0, order:true } : q.id === 'gdcolor' ? { label:GD_STD_COLOR, idx:q.c.findIndex(c=>c.t === GD_STD_COLOR), order:true } : q.ceil ? { label: ceilStd(L) + "' ceilings (standard height)", idx: q.c.findIndex(c=>c.h === ceilStd(L)) } : q.fin ? { label:'Chrome' }
   : q.one && /toilet/i.test(q.t) ? { label:'Standard toilet', idx: q.c.findIndex(c=>c.t === 'Standard toilet') }
@@ -1648,7 +1653,7 @@ const asked = (q, L)=>{
   if(['276', '316', '356', '382', '222'].includes(q.bt)) return false;   // sink bowl question removed from every bath; molding moved into Trim Package (owner, 2026-12-03)
   // composite decking is only asked for a deck: a patio-only home doesn't see it
   if(q.bt === '608' && !q.c.some((c, i)=>(L.answers[q.id + '#' + i] || {}).qty)){ const pick = bt=>{ const p = ALL_QS.find(x=>x.bt === bt); return p ? p.c.filter((c, i)=>(L.answers[p.id + '#' + i] || {}).qty).map(c=>c.t).join(' ') : ''; }, got = pick('600') + ' ' + pick('640'); if(/patio/i.test(got) && !/deck/i.test(got)) return false; }
-  if(q.after && !q.after.some(id=>{ const p = qById(id); return p && (mmPorch(p, L) || p.c.some((c, i)=>(L.answers[id + '#' + i] || {}).qty && (!q.afterRe || q.afterRe.test(c.t)))); })) return false;
+  if(q.after && !q.after.some(id=>{ const p = qById(id); return p && (mmPorch(p, L) || (compPorch(p, L) && !p.c.some((c, i)=>c.credit && (L.answers[id + '#' + i] || {}).qty)) || p.c.some((c, i)=>!c.credit && (L.answers[id + '#' + i] || {}).qty && (!q.afterRe || q.afterRe.test(c.t)))); })) return false;
   const f = featOf(q);
   return !f || hasFeat(L, f);
 };
@@ -1665,6 +1670,7 @@ const choicesOf = (q, L)=>{ if(q.id === 'dhfin' && L){ const st = hwStyleOf(L), 
   if(q.ceil) return q.c.map((c, i)=>({ ...c, i, t: c.ceilAdd ? 'Add a foot of ceiling height' : c.h + "' ceilings (standard height)", p: c.ceilAdd ? ceilFt() : 0 }));
   const all = q.c.map((c, i)=>({ ...c, i, ...(c.k ? { p: q.bt === '790' ? floorPrice(c, L) : optPrice(c.k) } : {}), ...(c.kf && L ? { p:optPrice(headPriceKey(c, L, q)) } : {}) }));
   if(mmPorch(q, L)) return all.filter(c=>(L.answers[q.id + '#' + c.i] || {}).qty);
+  if(q.bt === '182') return all.filter(c=>(L.answers[q.id + '#' + c.i] || {}).qty || (compPorch(q, L) ? c.credit || (L.line === 'MCC' && /l10/i.test(c.t)) : !c.credit));
   if(q.bt === '642'){ const cov = ALL_QS.find(x=>x.bt === '640'); const got = cov ? cov.c.map((c, i)=>(L.answers[cov.id + '#' + i] || {}).qty ? c.t : '').filter(Boolean).join(' ') : '';
     if(/patio/i.test(got) || /deck/i.test(got)) return all.filter(c=>/patio/i.test(got) ? /patio/i.test(c.t) : /deck/i.test(c.t)); } if(q.bt !== '126' || !L.model) return all; const mine = all.filter(c=>c.t.toLowerCase().replace(/ basement$/, '') === L.model.toLowerCase()); return mine.length ? [...mine, ...all.filter(c=>/^default basement/i.test(c.t))] : all; };
 const missing = ()=>[];                       // nothing on either sheet has to be answered: untouched = standard
@@ -1793,10 +1799,10 @@ function prow(q, L, force){
     const price = view === 'customer' ? '' : c.p == null && !a ? '<span class="cp tbd">price to come</span>' : `<span class="cp">${p ? (p < 0 ? '− ' + money2(-p) + ' credit' : '+ ' + money2(p)) : 'no charge'}${c.unit ? ' / ' + c.unit : ''}</span>`;
     if(c.txt) return txtRow(q, c, L, lock);
     if(isAllow(q, c)){
-      const amt = n ? p : allowDefault(q, c.i);
+      const amt = n ? Math.abs(p) : allowDefault(q, c.i);
       if(custView()) return `<div class="cho ${n ? 'on' : ''}">${c.img ? `<button type="button" class="cho-img" data-photo-view="${esc(k)}" title="See it bigger"><img src="${esc(c.img)}" alt="${esc(pn(c.t))}" loading="lazy"></button>` : ''}<span class="ct">${esc(pn(c.t).replace(/\s*allowance\s*$/i, ''))}</span><span class="muted" style="font-size:13px">${n ? '&#10003; Added' : 'Ask your Alden Homes rep'}</span></div>`;   // the buyer never sees an amount (owner, 2026-11-23)
       return `<div class="cho ${n ? 'on' : ''} ${flashKey === k ? 'flash' : ''}">${c.img ? `<button type="button" class="cho-img" data-photo-view="${esc(k)}" title="See it bigger"><img src="${esc(c.img)}" alt="${esc(pn(c.t))}" loading="lazy"></button>` : ''}<span class="ct">${esc(pn(c.t))}${/allowance/i.test(c.t) || c.typed ? '' : ' — allowance'}</span>
-        <span class="muted">$</span><input type="number" min="0" step="1" data-allow="${esc(k)}" value="${amt}" style="width:110px" aria-label="${c.typed ? 'Price' : 'Allowance amount'}" ${lock ? 'disabled' : ''}><span class="muted" style="font-size:13px">${c.typed ? 'price' : 'allowance'}</span>
+        <span class="muted">$</span><input type="number" min="0" step="1" data-allow="${esc(k)}" value="${amt}" style="width:110px" aria-label="${c.credit ? 'Credit amount' : c.typed ? 'Price' : 'Allowance amount'}" ${lock ? 'disabled' : ''}><span class="muted" style="font-size:13px">${c.credit ? 'credit' : c.typed ? 'price' : 'allowance'}</span>
         <button type="button" class="tog" data-bt-tog="${esc(k)}" ${lock ? 'disabled' : ''}>${n ? '&#10003; Added' : 'Add'}</button></div>`;
     }
     if(c.rate){
@@ -3504,7 +3510,7 @@ document.addEventListener('click', async e=>{
     const k = tg ? tg.dataset.btTog : stp.dataset.btStep, q = qOfKey(k), c = q && q.c[Number(k.split('#')[1])];
     if(!c) return;
     const box = isAllow(q, c) ? document.querySelector('[data-allow="' + k + '"]') : null;
-    const a = L.answers[k] || { qty:0, price: box ? Math.max(0, Math.round(Number(box.value) || 0)) : choicePrice(q, Number(k.split('#')[1]), L) };     // the price is fixed the moment it's first picked
+    const a = L.answers[k] || { qty:0, price: box ? Math.max(0, Math.round(Number(box.value) || 0)) * (c.credit ? -1 : 1) : choicePrice(q, Number(k.split('#')[1]), L) };     // the price is fixed the moment it's first picked
     markOwn(L, q); delete a.auto;
     if((q.ceil || q.opts || q.one) && tg && !a.qty && !c.side) q.c.forEach((x, j)=>{ if(q.id + '#' + j !== k && !x.side) delete L.answers[q.id + '#' + j]; });
     if(c.grp && tg && !a.qty) q.c.forEach((x, j)=>{ if(x.grp === c.grp && q.id + '#' + j !== k) delete L.answers[q.id + '#' + j]; });
@@ -3606,7 +3612,7 @@ document.addEventListener('change', e=>{
     const k = e.target.dataset.allow, v = Math.max(0, Math.round(Number(e.target.value) || 0)); markOwn(L3, qOfKey(k));
     const q3 = qOfKey(k), c3 = q3 && q3.c[Number(k.split('#')[1])];
     if(c3 && c3.grp && e.target.value !== '') q3.c.forEach((x, j)=>{ if(x.grp === c3.grp && q3.id + '#' + j !== k) delete L3.answers[q3.id + '#' + j]; });
-    if(e.target.value === '') delete L3.answers[k]; else L3.answers[k] = { ...(L3.answers[k] || {}), qty:1, price:v };
+    if(e.target.value === '') delete L3.answers[k]; else L3.answers[k] = { ...(L3.answers[k] || {}), qty:1, price: c3 && c3.credit ? -v : v };
     touch(L3); const y = window.scrollY; render(); window.scrollTo(0, y); return;
   }
   if(e.target.matches && e.target.matches('[data-floor-std]')){
