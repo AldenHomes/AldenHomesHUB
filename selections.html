@@ -1558,6 +1558,7 @@ const stdOf = (q, L)=>mmPorch(q, L) ? { label:'L10 composite front porch', idx: 
   : q.id === 'bstairs' ? { label:'Closed stairs to basement' }
   : q.ze ? { label:'No', idx:1, order:true }
   : q.vesta ? { label:'None', idx:0 }
+  : q.bt === '150' ? { label:'Painted garage', order:true }   // garage paint (owner, 2026-12-03): painted is the default; prints in the Paint section (lines())
   : q.bt === '140' ? { label:'Sump pit', order:true }   // sump (owner, 2026-12-02): pit preset, pump or in-ground basement replace it
   : q.bt === '128' ? { label:"8' basement walls (standard height)" }   // foundation walls (owner, 2026-11-11): 8' preset, 9' / 10' are upgrades
   : q.bt === '780' ? { label:'Interior paint - flat ceiling/flat walls' }
@@ -1691,7 +1692,9 @@ function lines(L){
       const so = stdOf(q, L);
       if(so && so.order && !q.c.some((c, i)=>(L.answers[q.id + '#' + i] || {}).qty)){
         const c = so.idx >= 0 ? q.c[so.idx] : null;   // a default that isn't one of the choices (sump pit) prints its own label
-        if(c || so.idx === undefined) out.push({ key:q.id + '#' + (c ? so.idx : 'std'), q, where:'', label:so.orderLabel || (c ? (c.show || c.t) + (c.spec ? ' — ' + c.spec : '') : so.label), price:0, cost:0, std:true, count:1 });
+        if(q.bt === '150'){ const pq = ALL_QS.find(x=>x.bt === '780') || q;   // the painted garage prints under Interior Paint (owner, 2026-12-03)
+          out.push({ key:q.id + '#std', q:pq, where:'', label:'Garage painted — same color as the house interior', price:0, cost:0, std:true, count:1 }); }
+        else if(c || so.idx === undefined) out.push({ key:q.id + '#' + (c ? so.idx : 'std'), q, where:'', label:so.orderLabel || (c ? (c.show || c.t) + (c.spec ? ' — ' + c.spec : '') : so.label), price:0, cost:0, std:true, count:1 });
       }
       if(planOk(q, L) && perPlan(q, L) && !pickedOn(q, L)) out.push({ key:'plan:' + q.id, q, where:'', label:planLabel(q, L), price:0, cost:0, std:true, count:1 });
       if(isGdStdQ(q) && gdStdOf(q, L)) out.push({ key:'gdstd:' + q.id, q, where:'', label:'Standard ' + gdStdOf(q, L) + ' garage door', price:0, cost:0, std:false, typed:true });
