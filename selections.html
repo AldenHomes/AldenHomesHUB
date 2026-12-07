@@ -305,6 +305,9 @@
   .doc-facts div span{display:block;font-size:10.5px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:var(--ink-soft)}
   .doc-facts div b{font-size:15.5px;color:var(--navy)}
   /* section heading + its total: light gray band so it stands out (owner, 2026-10-27); prints too */
+  .co-policy{margin-top:16px;padding:14px 18px;border:1px solid var(--line, #d9d6cc);border-radius:var(--radius, 3px);background:#faf9f5;font-size:14px;line-height:1.5}
+  .co-policy h3{margin:0 0 8px;font-size:16px;color:var(--navy)}
+  .co-policy p{margin:0 0 8px}
   .doc h3{font-family:Georgia,serif;font-size:17px;color:var(--navy);margin:22px 0 4px;display:flex;justify-content:space-between;align-items:baseline;gap:12px;border-bottom:1px solid #d9d6cc;padding:7px 10px 6px;background:#eeede8;border-radius:4px 4px 0 0;break-after:avoid;-webkit-print-color-adjust:exact;print-color-adjust:exact}
   /* photo picks */
   .ph-product .ph-pick img{object-fit:contain; aspect-ratio:1/1; background:#fff; padding:6px; box-sizing:border-box;}
@@ -619,6 +622,13 @@ let LOTS = [];   // from Available Lots (loadLots)
 // (a home's base price is typed on the lead: BuilderTrend's "Contract Price" line has no figure in it)
 const CODE_NAMES = {2:'Site Improvements',16:'Concrete',36:'Roofing',40:'Siding',55:'Energy Star',57:'Specialty Stairs',59:'Shelves / Mirrors',60:'Painting',14:'Footer / Foundation',32:'Doors / Windows',34:'Framing',41:'Railing',50:'Plumbing',54:'Electrical',56:'Drywall',58:'Trim',70:'Kitchens / Vanities',71:'Fireplace',72:'Floor Covering',90:'Misc.'};
 const CO_FEE = 100;
+// the office's Change Order Policy page (last page of their paper selection sheet, owner 2026-12-07) — shown and agreed to at signing
+const coPolicy = ()=>`<div class="co-policy"><h3>Change order policy</h3>
+  <p>When the design customizing of your home is complete and plans are signed, the building process of your home has officially begun.</p>
+  <p>The timeliness and efficiency of the building process is greatly affected with any changes. If requested changes are feasible, they will be at significantly higher cost than if they were selected at this time.</p>
+  <p>Change inquiries can be submitted to Chase Martin.</p>
+  <p>A feasibility and cost assessment fee of ${money(CO_FEE)} will be applied to the total of your home, if requesting an in-depth cost analysis.</p>
+  <p><strong>Please be aware that changes may affect your schedule and ultimately may also affect your proposed completion date.</strong></p></div>`;
 
 /* ---------- the item list ----------
    The REAL list: BuilderTrend's master selections template (268 selections, 583 choices, customer prices), read 2026-10-12.
@@ -3095,6 +3105,7 @@ function sign(L){
       <p class="lede">Signed by ${esc([L.name, L.name2].filter(Boolean).join(' and '))} on ${esc(nice(L.signedOn))}. Total at signing ${money(base(L) + upgrades(L))}.</p>
       ${PRESENT ? '' : L.houseId ? `<div class="noprint" style="margin-top:10px"><a class="btn sm primary" style="text-decoration:none" href="house.html?id=${encodeURIComponent(L.houseId)}">Open the home in the hub</a></div>`
         : '<div class="banner amber noprint" style="margin-top:10px"><p>This sheet isn\'t tied to a home yet.</p><button type="button" class="btn sm" id="makeHome">Add the home and its sale price</button></div>'}
+      ${coPolicy()}<p class="muted" style="font-size:13px;margin-top:8px">Acknowledged by ${esc([L.name, L.name2].filter(Boolean).join(' and '))} when signing on ${esc(nice(L.signedOn))}.</p>
       <div class="noprint" style="margin-top:12px"><button type="button" class="btn" id="printBtn">Print or save a copy</button></div></div>
     ${homeDetails(L)}
     ${shareSheetCard(L)}
@@ -3123,9 +3134,10 @@ function sign(L){
         <div><label class="f">Phone</label><input type="tel" id="sgPhone" value="${esc(L.phone || '')}"></div>
         <div><label class="f">Email</label><input type="email" id="sgEmail" value="${esc(L.email || '')}"></div>`}
       </div>
-      <p class="muted" style="font-size:13.5px;margin-top:10px">Signing puts this home in Active Homes (or finds it there by development and lot) with this sheet's total as its sale price.</p>
+      ${coPolicy()}
+      <p class="muted" style="font-size:13.5px;margin-top:10px">Signing puts this home in Active Homes, the Production Schedule and Material Orders (or finds it there by development and lot) with this sheet's total as its sale price.</p>
       <label style="display:flex;gap:10px;align-items:flex-start;margin-top:14px;cursor:pointer"><input type="checkbox" id="sgAgree" style="width:20px;height:20px;margin-top:2px;flex:none">
-        <span>We approve these selections as final for ${esc(homeLabel(L))} at ${money(total(L))}, and understand that later changes are change orders.</span></label>
+        <span>We approve these selections as final for ${esc(homeLabel(L))} at ${money(total(L))}, and have read the change order policy above: later changes are change orders.</span></label>
       <div style="margin-top:14px"><button type="button" class="btn good" id="signBtn">Sign &amp; lock</button></div>`}
     </div>`;
 }
@@ -3866,6 +3878,16 @@ function start(){
   render();
 }
 /* Signed: the home is made (or found by development + lot) in Active Homes, and its sale price set from this sheet. */
+// signed → a Material Orders row for the home (owner, 2026-12-07), unless that development + lot already has one
+async function addOrderRow(L){
+  try{
+    const dev = String(L.dev || '').toUpperCase(), lk = l=>String(l == null ? '' : l).toLowerCase().replace(/lot|#|\s/g, '').replace(/^0+(?=\d)/, '');
+    if(!dev || !L.lot) return;
+    const col = firebase.firestore().collection('orders'), have = await col.where('community', '==', dev).get();
+    if(have.docs.some(d=>lk(d.data().lot) === lk(L.lot))) return;
+    await col.add({ community: dev, lot: String(L.lot), name: [L.name, L.name2].filter(Boolean).join(' & '), address: L.address || '', walkthru: '', items: {}, completed: false, source: 'selections' });
+  } catch(err){ console.error('Could not add the Material Orders row', err); }
+}
 async function makeHome(L){
   if(!(await flush())){ toast('Still saving. Try "Add the home" again in a moment.'); render(); return; }
   const saleLines = [...(Number(L.lotPrice) ? [{ bt:'', title:'House price', choice:L.model || '', price:houseOf(L) }, { bt:'', title:'Lot price', choice:L.lot ? 'Lot ' + L.lot : '', price:Number(L.lotPrice) }]
@@ -3878,6 +3900,7 @@ async function makeHome(L){
     const r = await selApi({ action:'sign', id:L.id, basement: !!hasFeat(L, FEATURES.find(f=>f.id === 'bsmt')), size: z.total ? { sqft: z.total, added: z.added, other: z.other, len: z.len, wid: z.wid, hgt: z.hgt } : null, sale:{ price: base(L) + upgrades(L), lines: saleLines } });
     L.houseId = r.houseId; if(REMOTE[L.id]) REMOTE[L.id].sheet.houseId = r.houseId; if(sync.last) sync.last.houseId = r.houseId;
     toast(r.created ? 'The home is in Active Homes now, with its sale price' : 'The sale price is on the home in Active Homes');
+    await addOrderRow(L);
   } catch(err){ console.error(err); toast('The sheet is signed, but the home couldn\'t be added yet. Press "Add the home" to try again.'); }
   render();
 }
