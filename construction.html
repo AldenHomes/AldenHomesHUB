@@ -253,6 +253,12 @@
   .check-label{display:inline-flex; align-items:center; gap:7px; margin:0; font-size:13px; font-weight:600; text-transform:none; letter-spacing:0; color:var(--ink-soft); cursor:pointer; white-space:nowrap;}
   .pill{display:inline-block; padding:3px 10px; border-radius:20px; font-size:11.5px; font-weight:700; white-space:nowrap;}
   .pill.todo{background:#fbeee0; color:var(--amber);}
+  .pill.signed{background:#e3efe6; color:#3f7a4e;}
+  .sel-wait{border:1px solid #cfe0d3; background:#f3f8f4; border-radius:var(--radius); padding:12px 14px; margin-bottom:14px;}
+  .sel-wait h3{margin:0 0 6px; font-size:15px; color:#3f7a4e;}
+  .sel-wait .row{display:flex; gap:10px; align-items:center; justify-content:space-between; padding:6px 0; border-top:1px solid #e1ece4; font-size:14px;}
+  .picks-bar{display:flex; gap:12px; align-items:center; justify-content:space-between; flex-wrap:wrap; border:1px solid var(--steel-line); border-radius:var(--radius); padding:10px 14px; margin:10px 0 0; font-size:14px; background:#fff;}
+  .picks-bar.stale{border-color:#e3c48f; background:#fdf6ea;}
   .pill.going{background:#eaf1ec; color:var(--good);}
   .dev-row{display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin:-4px 0 16px; font-size:13px; color:var(--ink-soft);}
   .dev-btn{
@@ -364,6 +370,7 @@ html, body{max-width:100%; overflow-x:clip;}
     <!-- ===================== HOUSES ===================== -->
     <div class="panel active" id="panel-houses">
       <div id="housesList">
+        <div id="signedWaiting"></div>
         <div class="toolbar">
           <div class="search">
             <input type="text" id="houseSearch" placeholder="Search name, lot, address, model…" autofocus>
@@ -412,6 +419,7 @@ html, body{max-width:100%; overflow-x:clip;}
           </div>
           <button class="btn btn-primary" id="sendSubsBtn">Send to subs</button>
         </div>
+        <div id="picksBar"></div>
         <div class="toolbar" style="margin-bottom:12px;">
           <div class="view-toggle" id="viewToggle">
             <button type="button" data-view="calendar">Calendar</button>
@@ -1307,6 +1315,67 @@ function houseInfo(sched){
 function isActiveJob(j){ return !j.settle || j.settle >= todayIso(); }
 
 // The front door of this page: every active home, whether or not its schedule has been started.
+/* ---- selections → each job's notes (owner, 2026-12-07) ----
+   Signing a selection sheet stores jobs/{id}.selPicks = { sheetId, at, picks:[{ s section, q question, bt, cc cost code, t title, c choice }] }
+   (no prices). Each job here gets the picks its trade needs, in a block in its notes; task notes reach the vendor's link when the schedule is
+   sent. Which picks go to which job: SEL_FOR_TASK by the Tasks-tab id ('cc:50' cost code, 'q:790' question, 'sec:win' section). */
+const SEL_FOR_TASK = {
+  'plumbing-ri': ['cc:50', 'q:b256', 'q:b300', 'q:b340', 'q:b258'], 'plumbing-finish-out': ['cc:50'], 'beams-and-plumbing-ri': ['cc:50'],
+  'hvac-ri': ['cc:52'], 'hvac-finish-out': ['cc:52'],
+  'electrical-ri': ['cc:54'], 'electrical-finish-out': ['cc:54'], 'electrical-plans': ['cc:54'], 'light-delivery': ['cc:54'], 'electric-slab-rough-in': ['cc:54'],
+  'energy-star': ['cc:55', 'cc:38'], 'energy-star-inspection': ['cc:55', 'cc:38'], 'wall-insulation': ['cc:38'], 'ceiling-insulation': ['cc:38'],
+  'measure-kitchen': ['cc:70'], 'kitchen-delivery': ['cc:70'], 'kitchen-install': ['cc:70'],
+  'countertop-template': ['q:b500', 'q:b193'], 'counter-tops-installed': ['q:b500', 'q:b193'],
+  'backsplash': ['q:b523', 'q:b524'],
+  'hard-floors': ['q:b790'], 'carpet': ['q:b790', 'q:b720', 'q:bsmt720'],
+  'appliances': ['cc:74'],
+  'siding-install': ['cc:40', 'cc:42', 'cc:78'], 'exterior-masonry': ['q:b170', 'q:caststone', 'q:b173'],
+  'shingle-delivery': ['q:roof', 'q:standseam', 'cc:36'],
+  'window-and-door-delivery': ['sec:win', 'q:fdstyle', 'q:fdglass', 'q:b231', 'q:b232', 'q:b234', 'q:b236', 'q:b238', 'q:b616', 'q:b152', 'q:b164', 'q:b134'],
+  'garage-door-install': ['q:gdstyle', 'q:gdcolor', 'q:gdglass', 'q:b160', 'q:b161'],
+  'trim-delivery': ['cc:58', 'cc:57'], 'trim-install': ['cc:58', 'cc:57'], 'trim-and-railing-finish-out': ['cc:58', 'cc:57', 'cc:41'],
+  'closet-shelves': ['cc:59'], 'painting': ['cc:60'], 'drywall': ['q:b221'],
+  'fireplace-install': ['cc:71'], 'fireplace-mantle-and-surround-install': ['cc:71', 'q:b552', 'q:b560', 'q:b562'],
+  'frame': ['cc:34', 'q:b760', 'q:b740', 'q:b768'], 'sub-floor-framing': ['cc:34'], 'trusses': ['cc:34'], 'lumber-delivery': ['cc:34'], 'deck-lumber-delivery': ['cc:30', 'cc:41'],
+  'basement-excavation': ['cc:14'], 'set-walls': ['cc:14'], 'pour-basement-floor': ['cc:14', 'cc:16'], 'pour-garage-slab': ['cc:16', 'q:ze_house', 'q:ze_door', 'q:ze_walk', 'q:ze_deck'],
+  'garage-and-porch-block': ['q:ze_house', 'q:ze_door', 'q:ze_walk', 'q:ze_deck'],
+};
+const PICKS_START = '— Selections from the signed sheet —', PICKS_END = '— end of selections —';
+function picksForTask(t, job){
+  const keys = SEL_FOR_TASK[t.taskId] || [];
+  const all = (job && job.selPicks && job.selPicks.picks) || [];
+  // a question id like b500 also matches its collection copies (b500a / b500m)
+  const hit = p=>keys.some(k=>{ const [kind, v] = k.split(':'); return kind === 'cc' ? Number(v) === p.cc : kind === 'sec' ? p.s === v : (p.q === v || (p.q.startsWith(v) && /^[a-z]$/.test(p.q.slice(v.length)))); });
+  return all.filter(hit);
+}
+function notesWithPicks(notes, picks){
+  const esc2 = x=>x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  let base = String(notes || '').replace(new RegExp('\\n*' + esc2(PICKS_START) + '[\\s\\S]*?' + esc2(PICKS_END) + '\\n*', 'g'), '\n').trim();
+  if(!picks.length) return base;
+  const block = [PICKS_START, ...picks.map(p=>'• ' + (p.sn ? p.sn + ' — ' : '') + p.t + ': ' + p.c), PICKS_END].join('\n');
+  return base ? base + '\n\n' + block : block;
+}
+function applyPicks(tasks, job){
+  let n = 0;
+  tasks.forEach(t=>{ const picks = picksForTask(t, job), next = notesWithPicks(t.notes, picks); if(picks.length) n++; t.notes = next; });
+  return n;
+}
+async function applyPicksToOpen(){
+  const sched = openSchedule(), job = sched && jobs.find(j=>j.id === sched.id);
+  if(!sched || !job || !job.selPicks) return;
+  const tasks = (sched.tasks || []).map(t=>({ ...t }));
+  const n = applyPicks(tasks, job);
+  sched.picksAt = job.selPicks.at;
+  if(await saveSchedule(sched, tasks, sched.startDate)){ renderAll(); alert('The selections are in the notes of ' + n + ' job' + (n === 1 ? '' : 's') + '.'); }
+}
+function renderPicksBar(sched){
+  const job = jobs.find(j=>j.id === sched.id), el = $('picksBar');
+  if(!job || !job.selPicks){ el.innerHTML = ''; return; }
+  const n = (sched.tasks || []).filter(t=>picksForTask(t, job).length).length, stale = !sched.picksAt || sched.picksAt < job.selPicks.at;
+  el.innerHTML = `<div class="picks-bar${stale ? ' stale' : ''}"><div><strong>${stale ? (sched.picksAt ? 'The selection sheet changed since the jobs were filled in' : 'Selections from the signed sheet aren\'t in the jobs yet') : 'Each vendor\'s selections are in their job\'s notes'}</strong>
+    <div class="muted small">${n} job${n === 1 ? '' : 's'} get selections (no prices). Vendors see them on their link once the schedule is sent. <a href="selections.html?open=${encodeURIComponent(job.selPicks.sheetId)}">Open the selection sheet</a></div></div>
+    <button type="button" class="btn ${stale ? 'btn-primary' : 'btn-ghost'}" id="picksApply">${stale ? 'Put the selections into the jobs' : 'Put them in again'}</button></div>`;
+}
 function renderHouses(){
   const showAll = $('showFinished').checked;
   const q = $('houseSearch').value.trim().toLowerCase();
@@ -1332,13 +1401,22 @@ function renderHouses(){
       <td class="mono">${esc(h.lot)}</td>
       <td><strong>${esc(h.client||'—')}</strong><div class="muted small">${esc(h.address)}</div></td>
       <td>${esc(h.model)}</td>
-      <td>${s ? `<span class="pill going">Scheduled</span>` : `<span class="pill todo">Start schedule</span>`}</td>
+      <td>${s ? `<span class="pill going">Scheduled</span>` : r.job && r.job.selectionSheet ? `<span class="pill signed">Signed · start schedule</span>` : `<span class="pill todo">Start schedule</span>`}</td>
       <td class="mono">${s ? fmtDate(s.startDate) : '<span class="muted">—</span>'}</td>
       <td class="mono ${late?'late':''}">${s ? fmtDate(s.projectedEnd) : '<span class="muted">—</span>'}</td>
       <td class="mono muted">${fmtDate(h.move) || '—'}</td>
     </tr>`;
   }).join('');
+  // homes signed in Selections that don't have a schedule yet (owner, 2026-12-07: Chase sets the dates and sends it out)
+  const waiting = jobs.filter(j=>j.selectionSheet && isActiveJob(j) && !schedules.some(s=>s.id === j.id));
+  $('signedWaiting').innerHTML = waiting.length ? `<div class="sel-wait"><h3>${waiting.length} signed home${waiting.length === 1 ? ' is' : 's are'} waiting for a schedule</h3>
+    <div class="muted small" style="margin-bottom:4px">Signed in Selections. Starting the schedule puts each vendor's selections into their job's notes, so they see them once you send it.</div>
+    ${waiting.map(j=>`<div class="row"><span><strong>${esc([j.community, j.lot ? 'Lot ' + j.lot : '', j.client].filter(Boolean).join(' · '))}</strong> <span class="muted">${esc(j.model || '')}</span></span><button type="button" class="btn btn-primary" data-start-signed="${esc(j.id)}">Start schedule</button></div>`).join('')}</div>` : '';
 }
+document.addEventListener('click', e=>{
+  const b = e.target.closest('[data-start-signed]'); if(b) openStartModal(b.dataset.startSigned);
+  if(e.target.closest('#picksApply')) applyPicksToOpen();
+});
 
 function subOptions(excludeIds){
   return subs.filter(s=>!excludeIds.includes(s.id)).map(s=>`<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('');
@@ -1442,6 +1520,7 @@ function renderHouseDetail(){
   $('hdDays').textContent = laid.span || '—';
 
   renderSendBar(sched);
+  renderPicksBar(sched);
 
   document.querySelectorAll('#viewToggle button').forEach(b=>b.classList.toggle('active', b.dataset.view===houseView));
   const isCal = houseView === 'calendar';
@@ -2249,6 +2328,7 @@ $('startSaveBtn').addEventListener('click', async ()=>{
     const link = rows[i].link;
     t.link = link && houseIdFor[link.to] && houseIdFor[link.to] !== t.id ? { to: houseIdFor[link.to], type: link.type, lag: link.lag } : null;
   });
+  if(job.selPicks){ applyPicks(tasks, job); sched.picksAt = job.selPicks.at; }
   closeOverlay('startOverlay');
   if(await saveSchedule(sched, tasks, snapToWorkday(start))){
     openScheduleId = job.id;

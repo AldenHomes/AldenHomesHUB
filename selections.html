@@ -3945,6 +3945,19 @@ function start(){
   render();
 }
 /* Signed: the home is made (or found by development + lot) in Active Homes, and its sale price set from this sheet. */
+// signed → what each vendor needs, onto the home (owner, 2026-12-07: "the vendor data from the selection sheet should get loaded into the job
+// schedule for Chase to set dates… then send out"). No prices. construction.html puts each job's share into that job's notes, which the vendor
+// sees on their link once the schedule is sent. Part numbers stay (vendors order from them).
+async function savePicks(L){
+  if(!L.houseId) return;
+  try{
+    const secOf = {}; SECTIONS.forEach(r=>r.qs.forEach(q=>{ secOf[q.id] = r.id; }));
+    const picks = lines(L).filter(l=>l.q && secOf[l.q.id] !== 'lot').map(l=>({ s: secOf[l.q.id] || '', sn: (SECTIONS.find(r=>r.id === secOf[l.q.id]) || {}).name || '', q: l.q.id, bt: String(l.q.bt || ''), cc: Number(l.q.cc) || 0,
+      t: l.title || qTitle(l.q), c: String(l.label || '').slice(0, 300) }))
+      .concat(L.custom.filter(c=>!c.pending).map(c=>({ s: c.room || '', sn: '', q: c.q || '', bt: '', cc: Number(c.cc) || 0, t: 'Custom item', c: String(c.desc || '').slice(0, 300) })));
+    await firebase.firestore().collection('jobs').doc(L.houseId).set({ selPicks: { sheetId: L.id, at: new Date().toISOString(), picks: picks.slice(0, 900) } }, { merge: true });
+  } catch(err){ console.error('Could not put the selections on the home', err); }
+}
 // signed → a Material Orders row for the home (owner, 2026-12-07), unless that development + lot already has one
 async function addOrderRow(L){
   try{
@@ -3968,6 +3981,7 @@ async function makeHome(L){
     L.houseId = r.houseId; if(REMOTE[L.id]) REMOTE[L.id].sheet.houseId = r.houseId; if(sync.last) sync.last.houseId = r.houseId;
     toast(r.created ? 'The home is in Active Homes now, with its sale price' : 'The sale price is on the home in Active Homes');
     await addOrderRow(L);
+    await savePicks(L);
     await fileSignedCopy(L);
   } catch(err){ console.error(err); toast('The sheet is signed, but the home couldn\'t be added yet. Press "Add the home" to try again.'); }
   render();
