@@ -305,6 +305,11 @@
   .doc-facts div span{display:block;font-size:10.5px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:var(--ink-soft)}
   .doc-facts div b{font-size:15.5px;color:var(--navy)}
   /* section heading + its total: light gray band so it stands out (owner, 2026-10-27); prints too */
+  .paper-box{margin-top:18px;padding:14px 16px;border:1px dashed #c9c5b8;border-radius:var(--radius, 3px)}
+  .paper-box h3{margin:0 0 4px;font-size:15px;color:var(--navy)}
+  .paper-sign{break-before:page;page-break-before:always;margin-top:24px}
+  .sig-row{display:grid;grid-template-columns:2fr 1fr;gap:40px;margin-top:38px;font-style:italic;font-size:14px}
+  .sig-line{border-bottom:1px solid #333;height:28px;margin-bottom:4px}
   .co-policy{margin-top:16px;padding:14px 18px;border:1px solid var(--line, #d9d6cc);border-radius:var(--radius, 3px);background:#faf9f5;font-size:14px;line-height:1.5}
   .co-policy h3{margin:0 0 8px;font-size:16px;color:var(--navy)}
   .co-policy p{margin:0 0 8px}
@@ -1913,7 +1918,7 @@ const homeLabel = L=>[L.model, L.dev ? (DEVS.find(d=>d.code===L.dev)||{}).name :
    Every second the open sheet either sends what changed or asks whether anything is new (another office device, or the
    customer's screen). Only the changes travel, so two people tapping at once don't undo each other. */
 const SEL_URL = 'https://us-central1-alden-homes-hub.cloudfunctions.net/selectionsApi';
-const SYNC_FIELDS = ['linePhotos','name','name2','phone','email','dev','lot','model','stage','created','v1Date','updated','pricedOn','v1Snap','custom','favs','cos','signedOn','quoteOk','line','basePrice','notes','follow','address','versions','housePrice','lotPrice'];
+const SYNC_FIELDS = ['linePhotos','name','name2','phone','email','dev','lot','model','stage','created','v1Date','updated','pricedOn','v1Snap','custom','favs','cos','signedOn','quoteOk','line','basePrice','notes','follow','address','versions','housePrice','lotPrice','signedScan','signedPaper'];
 /* Earlier versions of the pricing sheet (owner, 2026-10-21: buyers come back to bring the price down or up, and the office wants the
    old version and the new one on record). A copy is kept each time pricing is confirmed, and whenever someone presses "Keep a copy of
    this version". L.versions = [{ at, why, by, total, sheet:{ answers, custom, basePrice, model, line, dev, lot, name, name2, pricedOn } }],
@@ -2148,7 +2153,7 @@ function shareSheetCard(L){
 /* ---------- screens ---------- */
 function render(){
   if(QUOTE){ document.body.classList.add('quote'); cur = QUOTE; view = 'customer'; $('totalbar').style.display = 'none'; $('root').innerHTML = quoteScreen(); return; }
-  document.body.classList.toggle('printdoc', tab === 'quote' || tab === 'summary');
+  document.body.classList.toggle('printdoc', tab === 'quote' || tab === 'summary' || tab === 'paper');
   document.body.classList.toggle('custview', view === 'customer');
   if(SHOW){ document.body.classList.add('show'); cur = SHOW; $('totalbar').style.display = 'none'; $('root').innerHTML = showScreen(); return; }
   document.querySelectorAll('#viewSw button').forEach(b=>b.classList.toggle('on', b.dataset.view === view));
@@ -2157,7 +2162,7 @@ function render(){
   const L = lead();
   // the page's title is the PDF's name when the sheet is saved from the browser or an iPad's Share menu (owner, 2026-12-02)
   if(!window.PAGE_TITLE0) window.PAGE_TITLE0 = document.title;
-  document.title = L && (tab === 'quote' || tab === 'summary' || tab === 'drafter') ? docFileNow(L) : window.PAGE_TITLE0;
+  document.title = L && (tab === 'quote' || tab === 'summary' || tab === 'drafter' || tab === 'paper') ? docFileNow(L) : window.PAGE_TITLE0;
   if(PRESENT && !L){
     $('totalbar').style.display = 'none';
     $('root').innerHTML = sync.state === 'missing' || sync.state === 'closed'
@@ -2572,8 +2577,8 @@ function nrHome(L){
     </div>${view === 'staff' ? `<div class="nr-tools"><span>Office:</span><button type="button" class="btn sm" data-add-home="${L.id}">+ Price another home</button><button type="button" class="btn sm" data-tab="quote">Pricing sheet</button><button type="button" class="btn sm" data-tab="summary">Selection sheet</button><button type="button" class="btn sm" data-tab="vendors">For vendors</button><button type="button" class="btn sm" data-tab="drafter">For the drafter</button><button type="button" class="btn sm" data-tab="codes">By cost code</button></div>` : ''}</div>`;
 }
 function nrDoc(L){
-  const body = tab === 'quote' ? quoteTab(L) : tab === 'summary' ? summary(L) : tab === 'sign' ? sign(L) : tab === 'vendors' ? vendors(L) : tab === 'drafter' ? drafter(L) : codes(L);
-  const title = { quote:'Pricing sheet', summary:'Selection sheet', sign:locked(L) ? 'Signed copy' : 'Sign', vendors:'For vendors', drafter:'For the drafter', codes:'By cost code' }[tab] || '';
+  const body = tab === 'quote' ? quoteTab(L) : tab === 'summary' ? summary(L) : tab === 'sign' ? sign(L) : tab === 'paper' ? paperForm(L) : tab === 'vendors' ? vendors(L) : tab === 'drafter' ? drafter(L) : codes(L);
+  const title = { paper:'Signing form', quote:'Pricing sheet', summary:'Selection sheet', sign:locked(L) ? 'Signed copy' : 'Sign', vendors:'For vendors', drafter:'For the drafter', codes:'By cost code' }[tab] || '';
   return (PRESENT ? '' : nrHead(L, title, '<button type="button" class="btn sm" data-tab="home">&larr; Back to this home</button>')) + body;
 }
 function leadScreen(L){
@@ -2594,7 +2599,7 @@ function leadScreenOld(L){
   const tabs = [['v1','Pricing'],['quote','Pricing sheet'],['full','Selections'],['summary','Selection sheet'],['sign', locked(L) ? 'Signed copy' : 'Sign']]
     .map(([id, label])=>`<button type="button" class="tab ${tab===id?'on':''}" data-tab="${id}">${label}${id==='full' && left && !locked(L) ? `<span class="n">${left} to choose</span>` : ''}${id==='quote' && waiting(L).length ? `<span class="n">${waiting(L).length} to price</span>` : ''}</button>`).join('')
     + (staff ? [['vendors','For vendors'],['codes','By cost code']].map(([id,label])=>`<button type="button" class="tab staff ${tab===id?'on':''}" data-tab="${id}">${label}</button>`).join('') : '');
-  const body = tab === 'home' ? nrHome(L) : tab === 'v1' ? sheetView(L, 'v1') : tab === 'full' ? sheetView(L, 'full') : tab === 'quote' ? quoteTab(L) : tab === 'summary' ? summary(L) : tab === 'sign' ? sign(L) : tab === 'vendors' ? vendors(L) : tab === 'drafter' ? drafter(L) : codes(L);
+  const body = tab === 'home' ? nrHome(L) : tab === 'v1' ? sheetView(L, 'v1') : tab === 'full' ? sheetView(L, 'full') : tab === 'quote' ? quoteTab(L) : tab === 'summary' ? summary(L) : tab === 'sign' ? sign(L) : tab === 'paper' ? paperForm(L) : tab === 'vendors' ? vendors(L) : tab === 'drafter' ? drafter(L) : codes(L);
   return `
     <div style="margin-top:18px;display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap">
       <div style="flex:1 1 320px">${PRESENT ? '<div class="eyebrow">Your selections</div>' : '<a href="#" id="backLeads" class="muted noprint" style="font-size:13px;text-decoration:none">&larr; All leads</a>'}
@@ -2955,9 +2960,9 @@ function quoteTab(L){
 /* PDF names (owner, 2026-11-23): "Robert Pitrovich - Avonlea - Pricing Sheet.pdf". The browser's Print → Save as PDF uses the same name. */
 const docFileBase = (L, kind, extra)=>[L.name, L.model, kind, extra].filter(Boolean).join(' - ').replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim();
 const docFileName = (L, kind, extra)=>docFileBase(L, kind, extra) + '.pdf';
-const docFileNow = L=>{ const v = viewVer >= 0 && (L.versions || [])[viewVer]; return tab === 'drafter' ? docFileBase(L, 'Drafter Colors') : tab === 'summary' ? docFileBase(L, 'Selection Sheet' + (sumPhotos ? ' with photos' : '')) : docFileBase(L, 'Pricing Sheet', v ? v.at.slice(0, 10) : ''); };
+const docFileNow = L=>{ const v = viewVer >= 0 && (L.versions || [])[viewVer]; return tab === 'paper' ? docFileBase(L, 'Signing Form') : tab === 'drafter' ? docFileBase(L, 'Drafter Colors') : tab === 'summary' ? docFileBase(L, 'Selection Sheet' + (sumPhotos ? ' with photos' : '')) : docFileBase(L, 'Pricing Sheet', v ? v.at.slice(0, 10) : ''); };
 let titleBeforePrint = '';
-window.addEventListener('beforeprint', ()=>{ const L = lead(); if(!L) return; titleBeforePrint = document.title; document.title = QUOTE ? docFileName(L, 'Pricing Sheet').slice(0, -4) : tab === 'summary' || tab === 'drafter' ? docFileNow(L) : docFileBase(L, 'Pricing Sheet'); });
+window.addEventListener('beforeprint', ()=>{ const L = lead(); if(!L) return; titleBeforePrint = document.title; document.title = QUOTE ? docFileName(L, 'Pricing Sheet').slice(0, -4) : tab === 'summary' || tab === 'drafter' || tab === 'paper' ? docFileNow(L) : docFileBase(L, 'Pricing Sheet'); });
 window.addEventListener('afterprint', ()=>{ if(titleBeforePrint){ document.title = titleBeforePrint; titleBeforePrint = ''; } });
 async function docPdf(btn, name){
   btn.disabled = true; const was = btn.textContent; btn.textContent = 'Making the PDF…';
@@ -3098,6 +3103,47 @@ async function saveHomeDetails(L){
   try{ await firebase.firestore().collection('jobs').doc(L.houseId).update(up); toast('Saved on the home'); }
   catch(err){ console.error(err); toast('Couldn\'t save. Check the connection and try again.'); }
 }
+// PAPER SIGNING (owner, 2026-12-07: "some customers might want to sign on paper… print the form then scan and reupload it")
+function paperForm(L){
+  const who = [L.name, L.name2].filter(Boolean);
+  const line = n=>`<div class="sig-row"><div><div class="sig-line"></div>Customer signature${n ? ' (' + esc(n) + ')' : ''}</div><div><div class="sig-line"></div>Date</div></div>`;
+  return `<div class="card noprint"><p class="lede">Print this, have the buyers sign the last page, then scan it (or take a photo) and upload it on the Sign step.</p>
+      <div style="display:flex;gap:8px;margin-top:10px"><button type="button" class="btn primary" id="printBtn">Print the signing form</button><button type="button" class="btn" data-tab="sign">Back to Sign</button></div></div>
+    <div class="docwrap">${quoteDoc(L, true, { title:'Selection Sheet' })}
+      <div class="doc paper-sign"><div class="doc-head"><img src="icons/logo.png" alt="Alden Homes"><div><h1>Approval of selections</h1><div class="sub">${esc(homeLabel(L))}${L.address ? ' · ' + esc(L.address) : ''}</div></div></div>
+        <p style="margin:18px 0 0">We approve these selections as final for ${esc(homeLabel(L))} at <strong>${money(total(L))}</strong>, and have read the change order policy below: later changes are change orders.</p>
+        ${coPolicy()}
+        <p style="margin:18px 0 6px;font-style:italic">Acknowledgement:</p>
+        ${line(who[0])}${line(who[1])}</div></div>`;
+}
+async function uploadSignedCopy(L, file){
+  if(!file) return;
+  if(file.size > 25 * 1024 * 1024){ toast('That file is over 25 MB. Scan it at a lower quality and try again.'); return; }
+  toast('Uploading the signed copy…');
+  try{
+    const ext = (file.name.match(/\.[a-z0-9]+$/i) || [file.type === 'application/pdf' ? '.pdf' : '.jpg'])[0].toLowerCase();
+    const path = `houses/${L.houseId || 'selections'}/plans/signed-selections-${L.id}-${Date.now()}${ext}`;
+    const ref = firebase.storage().ref().child(path);
+    await ref.put(file, { contentType: file.type || 'application/octet-stream' });
+    const url = await ref.getDownloadURL(), u = firebase.auth().currentUser;
+    L.signedScan = { url, path, name: file.name, at: new Date().toISOString(), by: u ? (u.displayName || (u.email || '').split('@')[0]) : '' };
+    L.updated = new Date().toISOString(); render();
+    if(L.houseId) await fileSignedCopy(L);
+    toast('Signed copy saved');
+  } catch(err){ console.error(err); toast('The signed copy didn\'t upload. Check the connection and try again.'); }
+}
+// the scan also goes into the home's Plans & files, so it's on the home page
+async function fileSignedCopy(L){
+  const sc = L.signedScan; if(!sc || !L.houseId || sc.filed) return;
+  sc.filed = true;   // set first, so makeHome and the upload never both add it
+  try{
+    const u = firebase.auth().currentUser;
+    await firebase.firestore().collection('house-files').add({ houseId: L.houseId, kind:'plan', name: 'Signed selection sheet - ' + (sc.name || 'scan'), path: sc.path, url: sc.url,
+      contentType: '', size: 0, caption: '', taskId: '', taskTitle: '', phase: '', folder: '', selectionSheet: L.id,
+      by: { type:'staff', id: u ? u.uid : '', name: sc.by || '' }, uploadedAt: sc.at });
+    L.updated = new Date().toISOString();
+  } catch(err){ sc.filed = false; console.error('Could not add the signed copy to the home', err); }
+}
 function sign(L){
   const left = todo(L);
   if(locked(L)) return `
@@ -3105,7 +3151,9 @@ function sign(L){
       <p class="lede">Signed by ${esc([L.name, L.name2].filter(Boolean).join(' and '))} on ${esc(nice(L.signedOn))}. Total at signing ${money(base(L) + upgrades(L))}.</p>
       ${PRESENT ? '' : L.houseId ? `<div class="noprint" style="margin-top:10px"><a class="btn sm primary" style="text-decoration:none" href="house.html?id=${encodeURIComponent(L.houseId)}">Open the home in the hub</a></div>`
         : '<div class="banner amber noprint" style="margin-top:10px"><p>This sheet isn\'t tied to a home yet.</p><button type="button" class="btn sm" id="makeHome">Add the home and its sale price</button></div>'}
-      ${coPolicy()}<p class="muted" style="font-size:13px;margin-top:8px">Acknowledged by ${esc([L.name, L.name2].filter(Boolean).join(' and '))} when signing on ${esc(nice(L.signedOn))}.</p>
+      ${coPolicy()}<p class="muted" style="font-size:13px;margin-top:8px">Acknowledged by ${esc([L.name, L.name2].filter(Boolean).join(' and '))} when signing${L.signedPaper ? ' on paper' : ''} on ${esc(nice(L.signedOn))}.</p>
+      ${L.signedScan && L.signedScan.url ? `<div class="banner good noprint" style="margin-top:10px"><p><strong>Signed on paper.</strong> The scanned copy is kept with the sheet${L.houseId ? ' and in the home\'s Plans &amp; files' : ''}.</p><a class="btn sm" style="text-decoration:none" target="_blank" rel="noopener" href="${esc(L.signedScan.url)}">Open the signed copy</a></div>`
+        : L.signedPaper ? `<div class="banner amber noprint" style="margin-top:10px"><p><strong>Signed on paper, but the scan didn't upload.</strong></p><label class="btn sm">Upload the signed copy<input type="file" id="paperFile" accept="application/pdf,image/*" hidden></label></div>` : ''}
       <div class="noprint" style="margin-top:12px"><button type="button" class="btn" id="printBtn">Print or save a copy</button></div></div>
     ${homeDetails(L)}
     ${shareSheetCard(L)}
@@ -3138,7 +3186,11 @@ function sign(L){
       <p class="muted" style="font-size:13.5px;margin-top:10px">Signing puts this home in Active Homes, the Production Schedule and Material Orders (or finds it there by development and lot) with this sheet's total as its sale price.</p>
       <label style="display:flex;gap:10px;align-items:flex-start;margin-top:14px;cursor:pointer"><input type="checkbox" id="sgAgree" style="width:20px;height:20px;margin-top:2px;flex:none">
         <span>We approve these selections as final for ${esc(homeLabel(L))} at ${money(total(L))}, and have read the change order policy above: later changes are change orders.</span></label>
-      <div style="margin-top:14px"><button type="button" class="btn good" id="signBtn">Sign &amp; lock</button></div>`}
+      <div style="margin-top:14px"><button type="button" class="btn good" id="signBtn">Sign &amp; lock</button></div>
+      ${PRESENT || view !== 'staff' ? '' : `<div class="paper-box"><h3>Signing on paper instead?</h3>
+        <p class="muted">1. Print the signing form (the selection sheet, the change order policy and signature lines). 2. Have them sign it. 3. Scan it or take a photo and upload it here. Uploading signs and locks the sheet, just like the button above (fill in the boxes above first).</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button type="button" class="btn sm" data-tab="paper">Print the signing form</button>
+        <label class="btn sm primary">Upload the signed copy<input type="file" id="paperFile" accept="application/pdf,image/*" hidden></label></div></div>`}`}
     </div>`;
 }
 
@@ -3604,21 +3656,36 @@ document.addEventListener('click', async e=>{
     touch(L); render(); toast('Price set'); return;
   }
   const dc = t.closest('[data-delcustom]'); if(dc){ L.custom.splice(Number(dc.dataset.delcustom), 1); touch(L); render(); return; }
-  if(t.closest('#signBtn')){
-    if(!$('sg1').value.trim()){ toast('Add the buyer\'s name'); return; }
+  if(t.closest('#signBtn')) signNow(L, false);
+});
+function signNow(L, paper){
+  {
+    if(!$('sg1').value.trim()){ toast('Add the buyer\'s name'); return false; }
     if($('sgDev')){ L.dev = $('sgDev').value; L.lot = $('sgLot').value.trim(); }
-    if(!L.dev || !L.lot){ toast('Pick the development and type the lot first'); return; }
+    if(!L.dev || !L.lot){ toast('Pick the development and type the lot first'); return false; }
     if($('sgAddr')){
       const v = { model:$('sgModel').value.trim(), address:$('sgAddr').value.trim(), phone:$('sgPhone').value.trim(), email:$('sgEmail').value.trim() };
       const miss = [['model','home style'],['address','street address'],['phone','phone'],['email','email']].filter(([k])=>!v[k]).map(([, n])=>n);
-      if(miss.length){ toast('Fill in the ' + miss.join(', ') + ' first'); return; }
+      if(miss.length){ toast('Fill in the ' + miss.join(', ') + ' first'); return false; }
       Object.assign(L, v);
     }
-    if(!$('sgAgree').checked){ toast('Tick the box to approve first'); return; }
+    if(!paper && !$('sgAgree').checked){ toast('Tick the box to approve first'); return false; }
     L.name = $('sg1').value.trim(); L.name2 = $('sg2').value.trim();
+    if(paper) L.signedPaper = true;
     L.stage = 'signed'; L.signedOn = iso(new Date()); L.pricedOn = L.signedOn; touch(L); tab = 'sign'; render(); window.scrollTo(0, 0); toast('Signed and locked');
     if(!PRESENT) makeHome(L);
+    return true;
   }
+}
+// "Upload the signed copy": before signing it signs (same checks as Sign & lock, no tick box — the paper is the approval); after, it just stores the scan
+document.addEventListener('change', async e=>{
+  if(e.target.id !== 'paperFile') return;
+  const L = lead(), f = e.target.files && e.target.files[0]; if(!L || !f) return;
+  if(!locked(L)){
+    if(!confirm('Upload this signed copy and sign & lock the sheet for ' + [L.name, L.name2].filter(Boolean).join(' and ') + '?')){ e.target.value = ''; return; }
+    if(!signNow(L, true)) return;
+  }
+  await uploadSignedCopy(L, f); render();
 });
 document.addEventListener('keydown', e=>{ if(e.key === 'Enter' && (e.target.id === 'baseIn' || e.target.id === 'lotIn')) $('baseSave').click(); if(e.key === 'Escape' && (e.target.id === 'baseIn' || e.target.id === 'lotIn')) $('baseCancel').click();
   if(e.key === 'Enter' && e.target.id === 'joinCode') $('joinBtn').click(); if(e.key === 'Enter' && (e.target.id === 'loginPass' || e.target.id === 'loginEmail')) doLogin(); });
@@ -3901,6 +3968,7 @@ async function makeHome(L){
     L.houseId = r.houseId; if(REMOTE[L.id]) REMOTE[L.id].sheet.houseId = r.houseId; if(sync.last) sync.last.houseId = r.houseId;
     toast(r.created ? 'The home is in Active Homes now, with its sale price' : 'The sale price is on the home in Active Homes');
     await addOrderRow(L);
+    await fileSignedCopy(L);
   } catch(err){ console.error(err); toast('The sheet is signed, but the home couldn\'t be added yet. Press "Add the home" to try again.'); }
   render();
 }
