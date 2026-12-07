@@ -726,7 +726,7 @@ const overKey = (q, c)=>q.id + '|' + c.t;
 const overOn = c=>!c.k && !c.rate && !c.h && !c.ceilAdd;              // choices priced elsewhere: back-end option prices, typed tile, ceiling moves
 const OPT_BASE = {};                                    // no prices in this file: they come from the server
 // the regular (not touchless) Sleek, Arbor and Align kitchen faucets are no charge in every finish (owner, 2026-11-23)
-const optPrice = k=>/^kf-(5925|7594|7565|acr-4200)(-|$)/.test(k) ? 0 : OPT_PRICES[k] != null ? OPT_PRICES[k] : OPT_BASE[k] != null ? OPT_BASE[k]
+const optPrice = k=>k === 'porch-credit-sf' && OPT_PRICES[k] != null ? -Math.abs(OPT_PRICES[k]) : /^kf-(5925|7594|7565|acr-4200)(-|$)/.test(k) ? 0 : OPT_PRICES[k] != null ? OPT_PRICES[k] : OPT_BASE[k] != null ? OPT_BASE[k]
   : /^fin-.*-[mp]$/.test(k) ? optPrice(k.slice(0, -2)) : null;   // a master bath / powder room finish price not set yet = the main bath's price
 const DOOR_CHOICES = [{ t:'Framed shower door', k:'door-framed' }, { t:'Frameless shower door', k:'door-frameless' }, { t:'Semi-frameless shower door', k:'door-semi' }];
 const FIN_CHOICES = [{ t:'Brushed nickel', k:'fin-bn' }, { t:'Brushed brass', k:'fin-brass' }, { t:'Black', k:'fin-black' }, { t:'Oil rubbed bronze', k:'fin-orb', baths:true }];
@@ -1009,8 +1009,10 @@ function patioChoices(bt, list){
   // fireplaces (owner, 2026-10-21): the 50" linear electric fireplace is a count, not feet ("linear" in its name read as per foot)
   if(bt === '550') return list.map(c=>({ ...c, unit:'' }));
   // front porch composite (owner, 2026-10-21): BuilderTrend's upgrade prices are per sq ft — typed in sq ft, one or the other
-  if(bt === '182') return [...list.map(c=>({ ...c, t:String(c.t).replace(/^Upg(rade)?\.? to /i, 'Upgrade to ') + ' (per sq ft)', unit:'sq ft' })),
-    { t:'Credit: no composite (standard concrete porch)', typed:true, credit:true, p:0, unit:'' }];   // composite-standard homes only (compPorch, owner 2026-12-03)
+  // per sq ft prices on the server (owner, 2026-12-07): adding composite where it isn't standard = 'porch-comp-sf' ($19.50),
+  // taking it off a composite-standard home = 'porch-credit-sf' ($15 credit; optPrice always makes it a minus). L10 stays BT's price.
+  if(bt === '182') return [...list.map(c=>({ ...c, t:String(c.t).replace(/^Upg(rade)?\.? to /i, 'Upgrade to ') + ' (per sq ft)', unit:'sq ft', ...(/l10/i.test(c.t) ? {} : { k:'porch-comp-sf', p:null }) })),
+    { t:'Credit: no composite (standard concrete porch) (per sq ft)', k:'porch-credit-sf', credit:true, p:null, unit:'sq ft' }];   // composite-standard homes only (compPorch, owner 2026-12-03)
   // walkway (owner, 2026-10-21): additional walkway by the sq ft, priced in the back end (OPT_PRICES 'walk-sf'); stamped / colored stay
   // EXTERIOR MATERIALS (owner, 2026-10-27): on the pricing sheet under Exterior — standard as per plan (preset, stdOf), or add stone /
   // add wood as typed allowances (defaults in Home styles → Allowance amounts). BuilderTrend's swap choices (Flexlite / stone ilo …) dropped.
@@ -2337,6 +2339,8 @@ function bathCard(){
     ${KITCHEN.flatMap(x=>x.items.flatMap(([m, d, fins])=>fins.split(',').map(fk=>row('kf-' + m.toLowerCase() + '-' + fk, x.name + ' · ' + d + ' · ' + FIN_LABEL[fk], /^AC-|ACR/.test(m) ? 'Kitchen' : 'Moen ' + m)))).join('')}
     ${row('ff-less-sf', 'Smaller first floor, credit per sq ft', 'A credit: type it as a minus number')}
     ${row('bsmt-carpet', 'Basement stairs: carpet', 'Stairs section, Basement Stairs question')}
+    ${row('porch-comp-sf', 'Front porch: add composite, per sq ft', 'Homes where a concrete porch is standard')}
+    ${row('porch-credit-sf', 'Front porch: credit for no composite, per sq ft', 'Homes where composite is standard; always taken off as a credit')}
     ${row('sump-inground', 'Sump: credit for an in-ground basement', 'A credit: type it as a minus number')}
 </div>${floorCard()}`;
 }
