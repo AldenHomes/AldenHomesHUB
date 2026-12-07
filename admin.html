@@ -414,6 +414,7 @@ const NOTICES = [
   { group: 'For you', key: 'reminder', hub: 'always', name: 'A reminder I set comes due', what: 'The bell icon on a note: you picked a day to be reminded.' },
   { group: 'For you', key: 'chat', hub: 'always', name: 'A chat message for me', what: 'A new message in one of your chats. (Chats are never emailed.)' },
   { group: 'For you', key: 'selPrice', hub: 'always', name: 'Someone needs a price from me', what: 'A custom item on a selection sheet is waiting for you to price it.' },
+  { group: 'For you', key: 'buyerSeen', hub: 'default', name: 'A buyer opens what I sent them', what: 'The first time a buyer opens a change order you sent, or the pricing sheet you last worked on. Bell and phone only, no email. On unless you switch it off.' },
   { group: 'For you', key: 'invoices', hub: 'always', name: 'Invoices for me', what: 'Invoices to review, or ready to enter in QuickBooks — if you\'re picked for that in the Invoices app.' },
   { group: 'Things to watch — off unless you switch them on', key: 'subDeclined', name: 'A sub declines a job', what: 'Includes their reason if they gave one. Opens the job so you can choose another vendor.' },
   { group: 'Things to watch — off unless you switch them on', key: 'subNote', name: 'A sub sends a note', what: 'A question, or asking to move the dates, sent from their link.' },
@@ -424,7 +425,7 @@ const NOTICES = [
 ];
 const noticeRef = db.collection('settings').doc('staff-notify');
 let myNotices = null;   // null until loaded
-const hubOn = n=>n.hub === 'always' || myNotices[n.key] === true;
+const hubOn = n=>n.hub === 'always' || (n.hub === 'default' ? myNotices[n.key] !== false : myNotices[n.key] === true);
 const phoneOn = n=>hubOn(n) && ((myNotices.push || {})[n.key] !== false);
 function renderNotices(){
   if(!myNotices) return;
@@ -457,7 +458,7 @@ async function saveNotice(patch){
 $('myNotices').addEventListener('click', e=>{
   if(!myNotices) return;
   const hb = e.target.closest('button[data-notice]');
-  if(hb && !hb.disabled){ saveNotice({ [hb.dataset.notice]: myNotices[hb.dataset.notice] !== true }); return; }
+  if(hb && !hb.disabled){ const n = NOTICES.find(x=>x.key === hb.dataset.notice); saveNotice({ [hb.dataset.notice]: !hubOn(n) }); return; }
   const pb = e.target.closest('button[data-push]');
   if(pb && !pb.disabled){ const k = pb.dataset.push; saveNotice({ push: { [k]: (myNotices.push || {})[k] === false } }); }
 });

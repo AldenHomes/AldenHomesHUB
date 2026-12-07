@@ -149,6 +149,14 @@ function whenText(t){
 function cleanText(s, max){
   return typeof s === 'string' ? s.replace(/\r/g, '').replace(/\n{3,}/g, '\n\n').trim().slice(0, max) : '';
 }
+async function notifyBuyerSeen(uid, text, link, houseLabel){
+  if(!uid) return;
+  const prefs = await db.collection('settings').doc('staff-notify').get();
+  const mine = prefs.exists ? (prefs.data()[uid] || {}) : {};
+  if(mine.buyerSeen === false) return;
+  await db.collection('notes').add({ houseId: '', houseLabel: houseLabel || '', text, link, kind: 'buyerSeen', mentions: [uid],
+    by: { uid: '', name: 'The buyer' }, at: new Date().toISOString(), readBy: {} });
+}
 async function staffWanting(kind){
   const [list, prefsDoc] = await Promise.all([
     admin.auth().listUsers(1000),
@@ -447,12 +455,38 @@ exports.homePortal = onRequest({ cors: ALLOWED_ORIGINS, maxInstances: 10 }, asyn
     }
 
     const today = todayIso();
-    const [schedDoc, filesSnap, coSnap, notesSnap] = await Promise.all([
+    const [schedDoc, filesSnap, coSnap, notesSnap, saleDoc] = await Promise.all([
       db.collection('build-schedules').doc(job.id).get(),
       db.collection('house-files').where('houseId', '==', job.id).get(),
       db.collection('change-orders').where('houseId', '==', job.id).get(),
       db.collection('notes').where('houseId', '==', job.id).get(),
+      db.collection('job-sales').doc(job.id).get(),
     ]);
+    // The buyer opened their page (owner, 2026-12-07): the person who sent a change order hears the first time the buyer sees it.
+    // The office's own "Preview" sends preview:true and isn't counted.
+    if(body.preview !== true){
+      const nowIso = new Date().toISOString(), label = [job.community, job.lot ? 'Lot ' + job.lot : '', job.client].filter(Boolean).join(' · ');
+      const seen = job.buyerSeen || {};
+      await db.collection('jobs').doc(job.id).set({ buyerSeen: { first: seen.first || nowIso, last: nowIso, n: (Number(seen.n) || 0) + 1 } }, { merge: true }).catch(()=>{});
+      for(const d of coSnap.docs){
+        const c = d.data();
+        if(c.status !== 'sent' || c.buyerSeenAt) continue;
+        await d.ref.update({ buyerSeenAt: nowIso }).catch(()=>{});
+        await notifyBuyerSeen(c.createdBy && c.createdBy.uid, `The buyer opened change order #${c.number || ''}${c.title ? ' — ' + c.title : ''} on their page.`,
+          `house.html?id=${encodeURIComponent(job.id)}#changeorders`, label).catch(err=>logger.error('buyerSeen notice failed', err));
+      }
+    }
+    // What the home costs now and why it changed (owner, 2026-12-07): the price agreed at signing, then each approved change order with
+    // its date. Change orders approved before the price was recorded are already inside it (homes brought over from BuilderTrend).
+    let price = null;
+    const sale = saleDoc.exists ? saleDoc.data() : null;
+    if(sale && sale.price > 0){
+      const since = sale.setAt || '';
+      const changes = coSnap.docs.map(d=>d.data()).filter(c=>c.status === 'approved' && c.decision && c.decision.at && c.decision.at > since)
+        .map(c=>({ number: c.number || 0, title: c.title || '', amount: Number(c.decision.totalAgreed != null ? c.decision.totalAgreed : c.total) || 0, at: c.decision.at }))
+        .sort((a, b)=>a.at.localeCompare(b.at));
+      price = { contract: sale.price, at: since, changes, now: Math.round((sale.price + changes.reduce((t, c)=>t + c.amount, 0)) * 100) / 100 };
+    }
     // Updates the office chose to post for the buyer ("Show this on the homeowner's page" on a note).
     // Only those — never the team's other notes — and without saying which staff member wrote it.
     const updates = [];
@@ -529,7 +563,7 @@ exports.homePortal = onRequest({ cors: ALLOWED_ORIGINS, maxInstances: 10 }, asyn
       today,
       home: { name: job.client || '', community: job.community || '', address: job.address || '', model: job.model || '' },
       dates: { walk: job.walk || '', move: job.move || '', settle: job.settle || '' },
-      progress, photos, plans, folders, changeOrders, updates: updates.slice(0, 40), schedule,
+      progress, photos, plans, folders, changeOrders, updates: updates.slice(0, 40), schedule, price,
     });
   } catch(err){
     logger.error('homePortal failed', err);
@@ -1925,6 +1959,18 @@ exports.selectionsApi = onRequest({ cors: ALLOWED_ORIGINS, maxInstances: 10 }, a
         return;
       }
       if(b.action === 'get'){
+        // the buyer opened the pricing sheet link (?quote=): tell whoever last worked on the sheet, once per confirmed version
+        if(b.seen === 'quote'){
+          try{
+            const sh = JSON.parse(d.sheet), ok = sh.quoteOk || '';
+            if(ok && (!d.quoteSeen || d.quoteSeen.ok !== ok)){
+              await selRef(id).update({ quoteSeen: { at: now.toISOString(), ok } });
+              let uid = '';
+              if(d.by){ try{ uid = (/@/.test(d.by) ? await admin.auth().getUserByEmail(d.by) : await admin.auth().getUser(d.by)).uid; }catch(_){ } }
+              await notifyBuyerSeen(uid, `${sh.name || 'The buyer'} opened their pricing sheet.`, `selections.html?open=${encodeURIComponent(id)}`, String(sh.name || ''));
+            }
+          } catch(err){ logger.error('quote seen failed', err); }
+        }
         res.json(d.rev > (Number(b.since) || 0) ? { rev: d.rev, sheet: selPublic(JSON.parse(d.sheet)), nav: d.nav || null, presenting: d.presentUntil > now.toISOString() }
           : { rev: d.rev, nav: d.nav || null, presenting: d.presentUntil > now.toISOString() });
         return;
@@ -1964,7 +2010,7 @@ exports.selectionsApi = onRequest({ cors: ALLOWED_ORIGINS, maxInstances: 10 }, a
       if(!DEMO_CATALOG){ res.status(503).json({ error: 'not-set-up' }); return; }
       const [setup, snap, users] = await Promise.all([selSetup(), db.collection('selection-sheets').get(), admin.auth().listUsers(1000)]);
       const team = users.users.filter(u=>u.email && !u.disabled).map(u=>({ uid: u.uid, name: staffName(u) })).sort((x, y)=>x.name.localeCompare(y.name));
-      const sheets = snap.docs.map(d=>({ id: d.id, key: d.data().key, rev: d.data().rev || 0, houseId: d.data().houseId || '', sheet: JSON.parse(d.data().sheet) }));
+      const sheets = snap.docs.map(d=>({ id: d.id, key: d.data().key, rev: d.data().rev || 0, houseId: d.data().houseId || '', quoteSeen: d.data().quoteSeen || null, sheet: JSON.parse(d.data().sheet) }));
       res.json({ catalog: DEMO_CATALOG, styles: setup.styles || {}, allow: setup.allow || {}, ceil: setup.ceil || {}, prices: setup.prices || {}, over: setup.over || {}, bases: setup.bases || {}, sizes: setup.sizes || {}, doors: setup.doors || [], changed: setup.changed || {}, sheets, team });
       return;
     }
@@ -2039,7 +2085,7 @@ exports.selectionsApi = onRequest({ cors: ALLOWED_ORIGINS, maxInstances: 10 }, a
       const doc = await selRef(id).get();
       if(!doc.exists){ res.json({ missing: true }); return; }
       const d = doc.data();
-      res.json(d.rev > (Number(b.since) || 0) ? { rev: d.rev, sheet: JSON.parse(d.sheet), nav: d.nav || null, key: d.key, houseId: d.houseId || '' } : { rev: d.rev, nav: d.nav || null });
+      res.json(d.rev > (Number(b.since) || 0) ? { rev: d.rev, sheet: JSON.parse(d.sheet), nav: d.nav || null, key: d.key, houseId: d.houseId || '', quoteSeen: d.quoteSeen || null } : { rev: d.rev, nav: d.nav || null, quoteSeen: d.quoteSeen || null });
       return;
     }
     if(b.action === 'patch'){
@@ -2659,7 +2705,7 @@ if(EMAIL_ON) exports.onNoteCreated = onDocumentCreated({ document: 'notes/{noteI
   const author = (note.by && note.by.uid) || '';
   const uids = [...new Set(Array.isArray(note.mentions) ? note.mentions : [])].filter(uid=>uid && uid !== author);
   if(!uids.length) return;
-  if(note.kind === 'costOver') return;   // cost-code notices are bell only (owner's choice)
+  if(note.kind === 'costOver' || note.kind === 'buyerSeen') return;   // cost-code and "the buyer opened it" notices are bell only (owner's choice)
 
   const nodemailer = require('nodemailer');
   const transport = nodemailer.createTransport({ service: 'gmail', auth: { user: MAIL_USER.value(), pass: GMAIL_APP_PASSWORD.value().replace(/\s+/g, '') } });
@@ -3202,7 +3248,8 @@ function notePush(note){
   const kind = noteKindOf(note), who = (note.by && note.by.name) || 'Someone', house = note.houseLabel || '';
   const at = house ? ' · ' + house : '', text = String(note.text || '').replace(/\s+/g, ' ').trim();
   const fromSub = ['subDeclined', 'subNote', 'subWaiting'].includes(kind);
-  const url = kind === 'invReview' ? 'invoices.html' + (note.invoiceId ? '?open=' + encodeURIComponent(note.invoiceId) : '')
+  const url = kind === 'buyerSeen' ? (note.link || 'index.html')
+    : kind === 'invReview' ? 'invoices.html' + (note.invoiceId ? '?open=' + encodeURIComponent(note.invoiceId) : '')
     : kind === 'invReady' ? 'invoices.html?tab=ready'
     : kind === 'selPrice' ? 'selections.html?open=' + encodeURIComponent(note.sheetId || '')
     : kind === 'permitsNeeded' ? 'house.html?id=' + encodeURIComponent(note.houseId || '') + '#permitsCard'
@@ -3219,6 +3266,7 @@ function notePush(note){
     permitsNeeded: 'Permits needed' + at,
     serviceNew: 'New service request' + at,
     costOver: 'Cost code over the last build' + at,
+    buyerSeen: 'The buyer opened it' + at,
     selPrice: 'A price is needed' + at,
     invReview: 'Invoices to review',
     invReady: 'Invoices ready for QuickBooks',

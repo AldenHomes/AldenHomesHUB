@@ -58,6 +58,11 @@
   .bar div{height:100%; background:var(--good); border-radius:6px;}
   /* change orders */
   h2 .count{background:var(--amber); color:#fff; border-radius:20px; padding:1px 8px; font-size:12px; margin-left:4px; letter-spacing:0;}
+  .pr-row{display:flex; justify-content:space-between; gap:12px; padding:10px 0; border-top:1px solid var(--steel-line); font-size:15px;}
+  .pr-row:first-child{border-top:0; padding-top:0;}
+  .pr-row .pr-when{display:block; font-size:12.5px; color:var(--ink-soft); margin-top:2px;}
+  .pr-row .pr-amt{flex:none; font-variant-numeric:tabular-nums; font-weight:600; white-space:nowrap;}
+  .pr-row.pr-now{border-top:2px solid var(--navy); font-size:17px; font-weight:700; color:var(--navy);}
   .co{border-left:5px solid var(--steel-line);}
   .co.sent{border-left-color:var(--amber);}
   .co.approved{border-left-color:var(--good);}
@@ -207,6 +212,12 @@
     <div id="coSection" style="display:none;">
       <h2>Change orders <span class="count" id="coWaiting" style="display:none;"></span></h2>
       <div id="coList"></div>
+    </div>
+
+    <!-- What the home costs now, and each change order that changed it (owner, 2026-12-07) -->
+    <div id="priceSection" style="display:none;">
+      <h2>Your home's price</h2>
+      <div class="card" id="priceCard"></div>
     </div>
 
     <h2>Progress</h2>
@@ -364,6 +375,7 @@ function demoData(){
       { id:'c1', number:1, title:'Upgrade to soft-close cabinet hardware', status:'approved', sentAt:iso(-30), note:'',
         items:[ { desc:'Soft-close hinges and drawer slides, whole kitchen', price:640 } ], total:640, decidedBy:'Sample Family', decidedAt:iso(-28) },
     ],
+    price: { contract: 412500, at: iso(-120), changes: [ { number:1, title:'Upgrade to soft-close cabinet hardware', amount:640, at: iso(-28) } ], now: 413140 },
     folders: ['Framing', 'Kitchen'],
     photos: [
       { id:'p1', url:demoPhoto(30,'Trim going in'), folder:'', caption:'', taskId:'t13', at:iso(-1) },
@@ -395,7 +407,7 @@ async function load(){
   if(!token){ show('badLink'); return; }
   show('loading');
   try{
-    const res = await fetch(API, { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify({ token }) });
+    const res = await fetch(API, { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify({ token, ...(params.get('preview') === '1' ? { preview: true } : {}) }) });
     if(res.status === 403){ show('badLink'); return; }
     if(!res.ok) throw new Error('server ' + res.status);
     data = await res.json();
@@ -421,6 +433,7 @@ function render(){
     .map(([l, iso])=>`<div><div class="l">${l}</div><div class="v${iso ? '' : ' none'}">${iso ? esc(shortDate(iso)) : 'to be set'}</div></div>`).join('');
 
   renderChangeOrders();
+  renderPrice();
   renderUpdates();
   renderCalendar();
   renderInstall();
@@ -631,6 +644,16 @@ function coItemsHtml(c){
   return c.items.map(i=>`<div class="co-line"><span>${esc(i.desc)}</span><span class="p">${money(i.price)}</span></div>`).join('')
     + `<div class="co-sum"><span>Total</span><span>${money(c.total)}</span></div>`
     + (c.note ? `<div class="co-note">${esc(c.note)}</div>` : '');
+}
+/* Your home's price: the price agreed when the selections were signed, then each approved change order with its date, then the price now. */
+function renderPrice(){
+  const p = data.price;
+  $('priceSection').style.display = p && p.contract ? 'block' : 'none';
+  if(!p || !p.contract) return;
+  const sign = n=>(n < 0 ? '− ' : '+ ') + money(Math.abs(n));
+  $('priceCard').innerHTML = `<div class="pr-row"><span>Price when you signed${p.at ? `<span class="pr-when">${esc(niceDate(p.at))}</span>` : ''}</span><span class="pr-amt">${money(p.contract)}</span></div>`
+    + (p.changes || []).map(c=>`<div class="pr-row"><span>Change order #${esc(c.number)}${c.title ? ' — ' + esc(c.title) : ''}<span class="pr-when">Approved ${esc(niceDate(c.at))}</span></span><span class="pr-amt">${sign(c.amount)}</span></div>`).join('')
+    + `<div class="pr-row pr-now"><span>${(p.changes || []).length ? 'Your price now' : 'Your price'}</span><span class="pr-amt">${money(p.now)}</span></div>`;
 }
 function renderChangeOrders(){
   const list = data.changeOrders || [];

@@ -1650,7 +1650,8 @@ function fillCoModal(){
       : c.buyerNotice === 'no-email' ? `<strong>Not emailed:</strong> this home has no buyer email. Add one with “Email the link” under Homeowner page, or copy the link and send it yourself.`
       : c.buyerNotice === 'failed' ? `<strong>The email to the buyer didn't go out.</strong> Copy the link under Homeowner page and send it yourself.`
       : 'Emailing the buyer…';
-    bar.innerHTML = `<strong>Waiting on the homeowner.</strong> Sent ${esc(dateTime(c.sentAt))}. ${mailLine} They approve and sign it on their own page. No subcontractor has been told yet.`;
+    const seenLine = c.buyerSeenAt ? ` <strong>Opened by the buyer ${esc(dateTime(c.buyerSeenAt))}.</strong>` : ' Not opened by the buyer yet.';
+    bar.innerHTML = `<strong>Waiting on the homeowner.</strong> Sent ${esc(dateTime(c.sentAt))}. ${mailLine}${seenLine} They approve and sign it on their own page. No subcontractor has been told yet.`;
   }
   if(c && c.status === 'declined') bar.innerHTML = `<strong>Declined</strong> by ${esc(c.decision && c.decision.by || 'the homeowner')} on ${esc(dateTime(c.decision && c.decision.at))}. No subcontractor was told.`;
   if(c && c.status === 'approved'){
@@ -1807,7 +1808,7 @@ function renderOwnerLogin(){
   el.innerHTML = `<strong>Homeowner page:</strong> the buyer opens their own page from a private link — no login.
     <button type="button" class="mini-btn" id="emailOwnerLink">Email the link</button>
     <button type="button" class="mini-btn" id="copyOwnerLink">Copy link to send them</button>
-    <a class="mini-btn" href="${esc(url)}" target="_blank" rel="noopener" style="text-decoration:none;">Preview</a>
+    <a class="mini-btn" href="${esc(url)}&preview=1" target="_blank" rel="noopener" style="text-decoration:none;">Preview</a>
     <button type="button" class="mini-btn" id="newOwnerLink" title="Replaces the link. The old one stops working.">New link</button>
     ${job.homeLinkSent && job.homeLinkSent.at ? `<div class="muted" style="font-size:12px; margin-top:4px;">Emailed to ${esc((job.homeLinkSent.to || []).join(', '))} on ${esc(dateTime(job.homeLinkSent.at))}.</div>` : ''}`;
 }

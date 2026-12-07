@@ -2002,6 +2002,7 @@ async function syncTick(){
   try{
     const data = await selApi(body);
     if(data.key) KEYS[forId] = data.key;
+    if('quoteSeen' in data && !PRESENT && JSON.stringify(data.quoteSeen) !== JSON.stringify(QSEEN[forId] || null)){ QSEEN[forId] = data.quoteSeen; if(tab === 'quote') render(); }
     if(data.sheet) REMOTE[forId] = { rev: data.rev, sheet: clone(data.sheet) };
     if(forId !== (PRESENT || cur || flushId)) return;   // they opened a different sheet meanwhile
     sync.fails = 0;
@@ -2428,7 +2429,7 @@ function leadsScreen(){
         ${noteList(L).length ? `<div class="muted" style="font-size:13px;margin-top:5px;font-style:italic">Last note, ${esc(ago(noteList(L).slice().sort((a,b)=>b.at.localeCompare(a.at))[0].at))}: ${esc(noteList(L).slice().sort((a,b)=>b.at.localeCompare(a.at))[0].text.slice(0, 110))}</div>` : ''}</div>
       <div class="lead-st">${stageChip(L)}${L.houseId && JOBS[L.houseId] && jobMissing(JOBS[L.houseId]).length ? ` <span class="chip soon">home details to fill in</span>` : ''}${waiting(L).length ? ` <span class="chip soon">${waiting(L).length} to price</span>` : ''}<div class="muted" style="font-size:12.5px;margin-top:4px">Last in ${esc(ago(L.updated))}${drift(L).some(d=>d.diff) ? ' · <span style="color:#8a5d14">prices have changed</span>' : ''}</div></div>
       <div class="amt">${money(total(L))}<div class="muted" style="font-size:11.5px;font-family:inherit;font-weight:400">${L.stage === 'signed' ? 'contract' : 'so far'}</div></div>
-      <div class="lead-btns">${L.quoteOk ? `<button type="button" class="btn sm primary" data-open-quote="${L.id}" style="white-space:nowrap">Pricing sheet</button>` : ''}<button type="button" class="btn sm" data-open="${L.id}">Open</button></div>
+      <div class="lead-btns">${L.quoteOk ? `<button type="button" class="btn sm primary" data-open-quote="${L.id}" style="white-space:nowrap">Pricing sheet</button>${quoteSeenOf(L) ? `<span style="display:block;font-size:11.5px;color:#3f7a4e;text-align:center;margin:-2px 0 2px">Buyer opened it</span>` : ''}` : ''}<button type="button" class="btn sm" data-open="${L.id}">Open</button></div>
       ${homeNo ? '' : `<div style="flex-basis:100%;margin-top:-8px"><button type="button" class="lead-link" data-add-home="${L.id}">+ Price another home</button></div>`}
     </div>`;
   const sorted = priced.slice().sort((a,b)=>dueRank(a) - dueRank(b) || (b.updated || '').localeCompare(a.updated || ''));
@@ -2954,7 +2955,9 @@ function quoteTab(L){
       <div class="docwrap">${quoteDoc(verLead(L, v), false)}</div>${versionsCard(L)}`;
   }
   const staff = view === 'staff', wait = waiting(L).length;
-  const status = L.quoteOk ? `<span class="chip signed">Confirmed ${esc(nice(L.quoteOk))}</span>` : '<span class="chip v1">Draft · for review</span>';
+  const seen = quoteSeenOf(L);
+  const status = (L.quoteOk ? `<span class="chip signed">Confirmed ${esc(nice(L.quoteOk))}</span>` : '<span class="chip v1">Draft · for review</span>')
+    + (seen && staff ? ` <span class="chip" style="background:#e3efe6;color:#3f7a4e">Opened by the buyer ${esc(whenAt(seen.at))}</span>` : '');
   const send = L.quoteOk && !PRESENT ? `<div class="sharebox noprint" style="margin-top:12px"><strong>Send it to the customer.</strong> This link opens their copy of the pricing sheet, with prices and no office figures. They can print it or save it as a PDF.
       <div class="sharelink"><input type="text" readonly value="${esc(quoteUrl(L))}" onclick="this.select()"><button type="button" class="btn sm" id="quoteCopy">Copy link</button>${L.email ? `<a class="btn sm" style="text-decoration:none" href="mailto:${esc(L.email)}?subject=${encodeURIComponent('Your Alden Homes pricing sheet')}&body=${encodeURIComponent('Here is your pricing sheet from our meeting:\n\n' + quoteUrl(L) + '\n\nLet us know if you have any questions.\n\nAlden Homes')}">Email it</a>` : ''}<button type="button" class="btn sm" id="quoteOpen">Open their copy</button></div></div>` : '';
   return `<div class="docbar noprint">${status}
@@ -3021,10 +3024,14 @@ function quoteScreen(){
   return `<div class="wrap"><div class="docbar noprint" style="justify-content:flex-end"><button type="button" class="btn" id="docPrint">Print</button><button type="button" class="btn primary" id="docPdf">Download PDF</button></div>
     <div class="docwrap">${quoteDoc(L, true)}</div></div>`;
 }
+/* The buyer opened the pricing sheet link (owner, 2026-12-07): selection-sheets/{id}.quoteSeen = { at, ok } (ok = the confirmed version it
+   was for), set by selectionsApi when ?quote= is opened; only shown while it matches the current confirmation. */
+const QSEEN = {};
+const quoteSeenOf = L=>{ const q = QSEEN[L.id]; return q && L.quoteOk && q.ok === L.quoteOk ? q : null; };
 async function loadShared(id, done){
   cur = id; render();
   try{
-    const data = await selApi({ action:'get', id, since:0 });
+    const data = await selApi({ action:'get', id, since:0, ...(QUOTE === id ? { seen:'quote' } : {}) });
     if(data.sheet){
       norm(data.sheet);
       const i = leads.findIndex(l=>l.id === id); if(i >= 0) leads[i] = data.sheet; else leads.push(data.sheet);
@@ -3909,7 +3916,7 @@ async function bootOffice(){
   catch(err){ console.error(err); $('root').innerHTML = '<div class="card" style="margin-top:60px;text-align:center"><h2>The selections couldn\'t be loaded.</h2><p class="lede" style="margin:8px auto 0">Check the connection and reload the page. If the internet is fine, <a href="fix.html">reset this device</a> and sign in again.</p><p style="margin:12px auto 0;font-size:12px;color:#8a8d91">What the browser said: ' + esc(String((err && (err.message || err.code)) || err)) + '</p></div>'; return; }
   applySetup(data);
   TEAM = data.team || [];
-  (data.sheets || []).forEach(x=>{ KEYS[x.id] = x.key; REMOTE[x.id] = { rev:x.rev, sheet:clone(x.sheet) }; });
+  (data.sheets || []).forEach(x=>{ KEYS[x.id] = x.key; REMOTE[x.id] = { rev:x.rev, sheet:clone(x.sheet) }; QSEEN[x.id] = x.quoteSeen || null; });
   leads = (data.sheets || []).map(x=>norm(clone(x.sheet)));
   // homes + lots are extras: never let a slow answer keep the sheets from showing (Safari on Mac stalled here, 2026-11-02)
   const extras = (async ()=>{
