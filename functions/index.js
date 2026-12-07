@@ -818,6 +818,98 @@ async function useBtGp(){
    It is added to a home's costs wherever costs are compared with the sale price (home card, Job Costing, Cost History gp); the
    cost codes themselves don't include it. */
 const OVERHEAD_DEFAULT = 3200;
+/* ---- The buyer's private link (settings/home-links { jobId: code }) and emails to buyers (owner, 2026-12-07) ---- */
+const HOME_URL = 'https://aldenhomes.github.io/AldenHomesHUB/home.html';
+async function homeLinkFor(jobId){
+  const ref = db.collection('settings').doc('home-links');
+  const doc = await ref.get(), links = doc.exists ? doc.data() : {};
+  if(typeof links[jobId] === 'string' && links[jobId].length >= 20) return `${HOME_URL}?k=${encodeURIComponent(links[jobId])}`;
+  const code = newToken();
+  await ref.set({ [jobId]: code }, { merge: true });
+  return `${HOME_URL}?k=${encodeURIComponent(code)}`;
+}
+// "a@x.com; b@y.com" → valid addresses only (at most 4)
+function emailList(v){
+  return [...new Set(String(v || '').split(/[;,\s]+/).map(x=>x.trim().toLowerCase()).filter(x=>/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(x)))].slice(0, 4);
+}
+const MAIL_FONT = 'font-family:Arial,Helvetica,sans-serif;';
+function mailShell(heading, inner){
+  return `<table width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#f5f4ef"><tr><td align="center" style="padding:24px 12px;">
+    <table width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:520px;" bgcolor="#ffffff">
+      <tr><td bgcolor="#4B4F54" style="padding:20px 24px;${MAIL_FONT}font-size:20px;font-weight:bold;color:#ffffff;">Alden Homes<br><span style="font-size:13px;font-weight:normal;color:#d9dccb;">${esc(heading)}</span></td></tr>
+      ${inner}
+    </table></td></tr></table>`;
+}
+function mailButton(href, text){
+  return `<tr><td style="padding:16px 24px 0;"><table width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td align="center" bgcolor="#3f7a4e" style="padding:16px 12px;${MAIL_FONT}font-size:17px;font-weight:bold;"><a href="${esc(href)}" style="color:#ffffff;text-decoration:none;">${esc(text)} &rarr;</a></td></tr></table></td></tr>
+      <tr><td style="padding:10px 24px 24px;${MAIL_FONT}font-size:12px;line-height:1.5;color:#8a8f94;word-break:break-all;">Button not working? Copy this link: ${esc(href)}</td></tr>`;
+}
+function mailPara(html){ return `<tr><td style="padding:22px 24px 4px;${MAIL_FONT}font-size:15px;line-height:1.5;color:#33363a;">${html}</td></tr>`; }
+function buyerGreeting(job){ const n = String(job.client || '').trim(); return n ? `Hi ${n},` : 'Hello,'; }
+async function mailTransport(){
+  const nodemailer = require('nodemailer');
+  return nodemailer.createTransport({ service: 'gmail', auth: { user: MAIL_USER.value(), pass: GMAIL_APP_PASSWORD.value().replace(/\s+/g, '') } });
+}
+// The welcome email with the buyer's own page (sent after signing, or again from the home's page)
+async function sendHomeLinkEmail(job, to){
+  const link = await homeLinkFor(job.id);
+  const settings = await notifySettings();
+  const transport = await mailTransport();
+  const where = job.address ? ` at ${job.address}` : '';
+  await transport.sendMail({
+    from: `"Alden Homes" <${MAIL_USER.value()}>`, replyTo: settings.replyTo || MAIL_REPLY_TO.value() || undefined, to,
+    subject: 'Your Alden Homes page',
+    text: `${buyerGreeting(job)}\n\nThank you for choosing Alden Homes. Your new home${where} has its own private page. On it you can follow the build, see dates and photos, and review and sign any change orders.\n\nOpen your page: ${link}\n\nKeep this email — the link is just for you, no password needed.\n\nAlden Homes`,
+    html: mailShell('Your home\'s own page', mailPara(`${esc(buyerGreeting(job))}<br><br>Thank you for choosing Alden Homes. Your new home${esc(where)} has its own private page. On it you can follow the build, see dates and photos, and review and sign any change orders.<br><br>Keep this email: the link is just for you, no password needed.`) + mailButton(link, 'Open my home\'s page')),
+  });
+  return link;
+}
+
+/* ---- Cost History row for a closed home (from its imported costs). Used by hubApi historyAdd and, each morning,
+   by historyAuto for homes that settled (owner, 2026-12-07: "when a home is completed that home data should move into historic data") ---- */
+async function historyRowFor(houseId, opts, by){
+  opts = opts || {};
+  const [costDoc, jobDoc, saleDoc] = await Promise.all([db.collection('job-costs').doc(houseId || '-').get(), db.collection('jobs').doc(houseId || '-').get(),
+    db.collection('job-sales').doc(houseId || '-').get()]);
+  if(!houseId || !costDoc.exists || !jobDoc.exists) return null;
+  const c = costDoc.data(), j = jobDoc.data();
+  const num = v=>{ const x = Number(v); return isFinite(x) && x > 0 ? x : null; };
+  const byCode = {};
+  Object.entries(c.byCode || {}).forEach(([code, b])=>{ if(b && b.total) byCode[code] = { name: b.name || '', total: b.total, ...(b.labor ? { labor: b.labor } : {}) }; });
+  const model = String(opts.model || j.model || '').trim().slice(0, 60);
+  const row = { comm: String(j.community || '').toUpperCase(), lot: String(j.lot || ''), model, base: model.replace(/\s*\(.*\)\s*$/, '').trim(),
+    date: /^\d{4}-\d{2}-\d{2}$/.test(opts.date || '') ? opts.date : (j.settle || new Date().toISOString().slice(0, 10)),
+    sqft: num(opts.sqft) || num(j.sqft), gp: null, total: c.total || 0, byCode, source: 'quickbooks', houseId, project: c.project || '',
+    addedAt: new Date().toISOString(), addedBy: by, costsAt: c.importedAt || '' };
+  row.overhead = await getOverhead();
+  if(typeof opts.gp === 'number' && opts.gp > -1 && opts.gp < 1) row.gp = opts.gp;
+  else if(saleDoc.exists && saleDoc.data().price > 0){ row.sale = saleDoc.data().price; row.gp = Math.round((row.sale - (c.lotCost || 0) - row.total - row.overhead) / (row.sale - (c.lotCost || 0)) * 10000) / 10000; }   // the lot comes off the sale before dividing (office's method)
+  if(c.lotCost) row.lotCost = c.lotCost;
+  if(typeof j.basement === 'boolean') row.bsmtSet = j.basement;
+  await db.collection('cost-history').doc('qb-' + houseId).set(row);
+  return row;
+}
+// Homes that settle from this date on are added by themselves; older closed homes are added by hand from Job Costing
+// (the QuickBooks sandbox imports on some older homes aren't real costs).
+const HISTORY_AUTO_FROM = '2026-12-07';
+exports.historyAuto = onSchedule({ schedule: 'every day 06:30', timeZone: TIME_ZONE }, async ()=>{
+  const today = todayIso();
+  const [jobsSnap, costsSnap, histSnap] = await Promise.all([db.collection('jobs').where('settle', '>=', HISTORY_AUTO_FROM).get(), db.collection('job-costs').get(),
+    db.collection('cost-history').get()]);
+  const costs = {}; costsSnap.forEach(d=>{ costs[d.id] = d.data(); });
+  const hist = {}; histSnap.forEach(d=>{ hist[d.id] = d.data(); });
+  let added = 0, refreshed = 0;
+  for(const d of jobsSnap.docs){
+    const j = d.data();
+    if(!j.settle || j.settle >= today || j.historyOff === true || !costs[d.id]) continue;
+    const row = hist['qb-' + d.id];
+    if(!row){ await historyRowFor(d.id, {}, 'auto'); added++; continue; }
+    // costs imported again after it was added (late invoices): bring the row up to date, unless someone added it by hand
+    if(row.addedBy === 'auto' && (costs[d.id].importedAt || '') > (row.costsAt || row.addedAt || '')){ await historyRowFor(d.id, {}, 'auto'); refreshed++; }
+  }
+  logger.info('Cost History from closed homes', { added, refreshed });
+});
+
 async function getOverhead(){
   const d = await db.collection('settings').doc('job-costing').get();
   const v = d.exists ? d.data().overhead : null;
@@ -874,12 +966,28 @@ async function profitTarget(model, preloaded, self){
   return { style, bsmtLabel, n: withGp.length, gp: withGp.length ? Math.round(withGp.reduce((t, b)=>t + b.gp, 0) / withGp.length * 10000) / 10000 : null,
     recentN: recent.length, codes, last: same.length ? { from: label(same[0]), date: String(same[0].date || '').slice(0, 10) } : null };
 }
-exports.hubApi = onRequest({ cors: ALLOWED_ORIGINS, maxInstances: 10 }, async (req, res)=>{
+exports.hubApi = onRequest({ cors: ALLOWED_ORIGINS, maxInstances: 10, ...(EMAIL_ON ? { secrets: [GMAIL_APP_PASSWORD] } : {}) }, async (req, res)=>{
   if(req.method !== 'POST'){ res.status(405).json({ error: 'method' }); return; }
   try{
     const who = await staffFromRequest(req);
     if(!who){ res.status(401).json({ error: 'sign-in' }); return; }
     const body = req.body || {};
+
+    // Email the buyer the link to their own page (after signing, or again from the home's page). The addresses
+    // confirmed in the pop-up become the home's email.
+    if(body.action === 'homeLinkEmail'){
+      const houseId = typeof body.houseId === 'string' ? body.houseId : '';
+      const ref = db.collection('jobs').doc(houseId || '-'), doc = await ref.get();
+      if(!houseId || !doc.exists){ res.status(404).json({ error: 'house' }); return; }
+      const to = emailList(body.emails);
+      if(!to.length){ res.status(400).json({ error: 'email' }); return; }
+      if(!EMAIL_ON){ res.status(503).json({ error: 'email-off' }); return; }
+      await sendHomeLinkEmail({ id: doc.id, ...doc.data() }, to);
+      const sent = { at: new Date().toISOString(), to, by: who.email || who.uid };
+      await ref.set({ email: to.join('; '), homeLinkSent: sent }, { merge: true });
+      res.json({ ok: true, sent });
+      return;
+    }
 
     // Everyone with a hub login, for the @ menu in notes.
     if(body.action === 'staff'){
@@ -994,25 +1102,9 @@ exports.hubApi = onRequest({ cors: ALLOWED_ORIGINS, maxInstances: 10 }, async (r
     if(body.action === 'historyAdd'){
       // a home that's closed: its imported costs become a history row (replacing any earlier row for the same home)
       const houseId = typeof body.houseId === 'string' ? body.houseId : '';
-      const [costDoc, jobDoc, saleDoc] = await Promise.all([db.collection('job-costs').doc(houseId || '-').get(), db.collection('jobs').doc(houseId || '-').get(),
-        db.collection('job-sales').doc(houseId || '-').get()]);
-      if(!houseId || !costDoc.exists || !jobDoc.exists){ res.status(404).json({ error: 'house' }); return; }
-      const c = costDoc.data(), j = jobDoc.data();
-      const num = v=>{ const x = Number(v); return isFinite(x) && x > 0 ? x : null; };
-      const byCode = {};
-      Object.entries(c.byCode || {}).forEach(([code, b])=>{ if(b && b.total) byCode[code] = { name: b.name || '', total: b.total, ...(b.labor ? { labor: b.labor } : {}) }; });
-      const model = String(body.model || j.model || '').trim().slice(0, 60);
-      const row = { comm: String(j.community || '').toUpperCase(), lot: String(j.lot || ''), model, base: model.replace(/\s*\(.*\)\s*$/, '').trim(),
-        date: /^\d{4}-\d{2}-\d{2}$/.test(body.date || '') ? body.date : (j.settle || new Date().toISOString().slice(0, 10)),
-        sqft: num(body.sqft) || num(j.sqft), gp: null, total: c.total || 0, byCode, source: 'quickbooks', houseId, project: c.project || '',
-        addedAt: new Date().toISOString(), addedBy: who.email || who.uid };
-      if(typeof body.gp === 'number' && body.gp > -1 && body.gp < 1) row.gp = body.gp;
-      row.overhead = await getOverhead();
-      if(typeof body.gp === 'number' && body.gp > -1 && body.gp < 1){ /* given */ }
-      else if(saleDoc.exists && saleDoc.data().price > 0){ row.sale = saleDoc.data().price; row.gp = Math.round((row.sale - (c.lotCost || 0) - row.total - row.overhead) / (row.sale - (c.lotCost || 0)) * 10000) / 10000; }   // the lot comes off the sale before dividing (office's method)
-      if(c.lotCost) row.lotCost = c.lotCost;
-      if(typeof j.basement === 'boolean') row.bsmtSet = j.basement;
-      await db.collection('cost-history').doc('qb-' + houseId).set(row);
+      const row = await historyRowFor(houseId, { model: body.model, date: body.date, sqft: body.sqft, gp: body.gp }, who.email || who.uid);
+      if(!row){ res.status(404).json({ error: 'house' }); return; }
+      await db.collection('jobs').doc(houseId).set({ historyOff: admin.firestore.FieldValue.delete() }, { merge: true });
       res.json({ ok: true, id: 'qb-' + houseId });
       return;
     }
@@ -1030,6 +1122,9 @@ exports.hubApi = onRequest({ cors: ALLOWED_ORIGINS, maxInstances: 10 }, async (r
       // only rows added from QuickBooks can be taken out here; the starting history stays put
       if(!/^qb-/.test(id)){ res.status(400).json({ error: 'id' }); return; }
       await db.collection('cost-history').doc(id).delete();
+      // taken out on purpose: don't let the morning job put it back
+      const hid = id.slice(3), jref = db.collection('jobs').doc(hid);
+      if((await jref.get()).exists) await jref.set({ historyOff: true }, { merge: true });
       res.json({ ok: true });
       return;
     }
@@ -2711,6 +2806,28 @@ if(EMAIL_ON) exports.onChangeOrderDecided = onDocumentWritten({ document: 'chang
   const before = event.data.before.exists ? event.data.before.data() : null;
   const after = event.data.after.exists ? event.data.after.data() : null;
   if(!after) return;
+  // Sent to the buyer to sign → email them (owner, 2026-12-07). They sign on their own page.
+  if(after.status === 'sent' && (!before || before.status !== 'sent')){
+    const jobDoc = await db.collection('jobs').doc(after.houseId || '-').get();
+    const job = jobDoc.exists ? { id: jobDoc.id, ...jobDoc.data() } : null;
+    const to = job ? emailList(job.email) : [];
+    if(!to.length){ await event.data.after.ref.update({ buyerNotice: 'no-email' }); return; }
+    try{
+      const link = await homeLinkFor(job.id), settings = await notifySettings(), transport = await mailTransport();
+      const label = `Change order #${after.number || ''}${after.title ? ' — ' + after.title : ''}`;
+      await transport.sendMail({
+        from: `"Alden Homes" <${MAIL_USER.value()}>`, replyTo: settings.replyTo || MAIL_REPLY_TO.value() || undefined, to,
+        subject: `Please review and sign: ${label}`,
+        text: `${buyerGreeting(job)}\n\nA change order for your home is ready for you to review: ${label}.\n\nOpen your home's page to read it and approve and sign it (or decline it): ${link}\n\nAlden Homes`,
+        html: mailShell('A change order to review', mailPara(`${esc(buyerGreeting(job))}<br><br>A change order for your home is ready for you to review: <strong>${esc(label)}</strong>.<br><br>Open your home's page to read it, then approve and sign it, or decline it.`) + mailButton(link, 'Review and sign')),
+      });
+      await event.data.after.ref.update({ buyerNotice: 'sent', buyerEmailedAt: new Date().toISOString(), buyerEmailedTo: to });
+    } catch(err){
+      logger.error('Could not email the buyer a change order', { error: String(err) });
+      await event.data.after.ref.update({ buyerNotice: 'failed' });
+    }
+    return;
+  }
   const justDecided = ['approved', 'declined'].includes(after.status) && (!before || before.status !== after.status);
   const askedToNotify = after.status === 'approved' && !!after.notifyRequestedAt && (!before || before.notifyRequestedAt !== after.notifyRequestedAt);
   if(!justDecided && !askedToNotify) return;
@@ -2783,6 +2900,42 @@ if(EMAIL_ON) exports.onChangeOrderDecided = onDocumentWritten({ document: 'chang
   }
   await event.data.after.ref.update({ subNotifiedAt: new Date().toISOString(), subNotice: 'sent', subsEmailed: emailed, subsSkipped: skipped });
   logger.info('Change order approved; subs notified', { house, emailed: emailed.length, skipped: skipped.length });
+});
+
+/* ============================================================
+   onChangeOrderToSchedule — an approved change order goes into the notes of each vendor's jobs on the home's
+   build schedule (owner, 2026-12-07), so the selections Chase sent them stay up to date. Descriptions only, no prices.
+   Goes into the vendor's jobs that aren't done yet (or their last job if all are done). Runs whether or not emails are on.
+   ============================================================ */
+exports.onChangeOrderToSchedule = onDocumentWritten({ document: 'change-orders/{coId}' }, async event=>{
+  const before = event.data.before.exists ? event.data.before.data() : null;
+  const after = event.data.after.exists ? event.data.after.data() : null;
+  if(!after || after.status !== 'approved' || (before && before.status === 'approved') || after.scheduleNotedAt) return;
+  const bySub = {};
+  (after.items || []).forEach(i=>{ if(i.subId && i.desc) (bySub[i.subId] = bySub[i.subId] || []).push(String(i.desc).slice(0, 300)); });
+  if(!Object.keys(bySub).length) return;
+  const ref = db.collection('build-schedules').doc(after.houseId || '-');
+  const head = `— Change order #${after.number || ''} approved ${niceDate(todayIso())} —`, tail = `— end of change order #${after.number || ''} —`;
+  const noted = await db.runTransaction(async tx=>{
+    const doc = await tx.get(ref);
+    if(!doc.exists) return 0;
+    const tasks = (doc.data().tasks || []).map(t=>({ ...t }));
+    let n = 0;
+    Object.entries(bySub).forEach(([subId, items])=>{
+      const mine = tasks.filter(t=>(t.subIds || []).includes(subId));
+      const open = mine.filter(t=>!t.done);
+      (open.length ? open : mine.slice(-1)).forEach(t=>{
+        if(String(t.notes || '').includes(`Change order #${after.number || ''} approved`)) return;
+        const block = [head, ...items.map(d=>'• ' + d), tail].join('\n');
+        t.notes = t.notes ? t.notes + '\n\n' + block : block;
+        n++;
+      });
+    });
+    if(n) tx.update(ref, { tasks, updatedAt: new Date().toISOString() });
+    return n;
+  });
+  await event.data.after.ref.update({ scheduleNotedAt: new Date().toISOString(), scheduleNoted: noted });
+  logger.info('Change order put on the build schedule', { house: after.houseLabel, jobs: noted });
 });
 
 /* ============================================================

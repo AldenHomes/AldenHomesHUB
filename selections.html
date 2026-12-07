@@ -394,6 +394,15 @@
   .cho.gdstd .tog.on{background:var(--good); border-color:var(--good); color:#fff;}
   .cho.gdstd .tog:not(.on){background:#fff; border-color:var(--line); color:var(--ink);}
   .cho.gdstd .gd-std-btns .tog{flex:1 1 0; min-width:0; white-space:normal;}
+  #linkAsk{position:fixed; inset:0; background:rgba(20,22,24,.55); z-index:530; display:none; align-items:center; justify-content:center; padding:20px;}
+  #linkAsk.show{display:flex;}
+  #linkAsk .la-box{background:var(--paper-2, #fff); border-radius:var(--radius, 3px); box-shadow:0 10px 40px rgba(0,0,0,.3); padding:24px; width:min(480px,94vw);}
+  #linkAsk h3{margin:0 0 8px; font-size:19px; color:var(--navy);}
+  #linkAsk p{margin:0 0 14px; font-size:14px; line-height:1.5; color:var(--ink-soft);}
+  #linkAsk label{display:block; font-size:13px; font-weight:700; margin:10px 0 4px;}
+  #linkAsk input{width:100%; box-sizing:border-box; font:inherit; font-size:16px; padding:9px 10px; border:1px solid var(--line, #d9d6cc); border-radius:var(--radius, 3px);}
+  #linkAsk .la-err{color:var(--danger, #b3452f); font-size:13px; min-height:18px; margin-top:8px;}
+  #linkAsk .la-btns{display:flex; gap:10px; justify-content:flex-end; margin-top:12px;}
   #glassAsk{position:fixed; inset:0; background:rgba(20,22,24,.55); z-index:520; display:none; align-items:center; justify-content:center; padding:20px;}
   #glassAsk.show{display:flex;}
   #glassAsk .ga-box{background:var(--paper-2); border-radius:12px; box-shadow:0 10px 40px rgba(0,0,0,.3); padding:26px 24px 18px; width:min(440px,94vw); text-align:center;}
@@ -3984,8 +3993,45 @@ async function makeHome(L){
     await addOrderRow(L);
     await savePicks(L);
     await fileSignedCopy(L);
+    askHomeLink(L, r.houseId);
   } catch(err){ console.error(err); toast('The sheet is signed, but the home couldn\'t be added yet. Press "Add the home" to try again.'); }
   render();
+}
+/* After signing (owner, 2026-12-07): a pop-up confirms the buyer's email address(es), then the server emails them the link to their own
+   home page (hubApi homeLinkEmail; the confirmed addresses become the home's email, used for change orders too). "Not now" = send it later
+   from the home's page (Homeowner page → Email the link). */
+function askHomeLink(L, houseId){
+  if(!houseId) return;
+  let el = document.getElementById('linkAsk');
+  if(!el){ el = document.createElement('div'); el.id = 'linkAsk'; document.body.appendChild(el); }
+  const mails = String(L.email || '').split(/[;,\s]+/).filter(x=>/@/.test(x));
+  el.innerHTML = `<div class="la-box" role="dialog" aria-modal="true" aria-labelledby="laTitle">
+    <h3 id="laTitle">Send ${esc([L.name, L.name2].filter(Boolean).join(' & ') || 'the buyer')} their home page</h3>
+    <p>Their home has its own private page: build progress, dates, photos, and change orders to sign. Check the email address before it goes out. Change orders will be emailed here too.</p>
+    <label for="laMail1">Email</label><input type="email" id="laMail1" value="${esc(mails[0] || '')}" autocomplete="off">
+    <label for="laMail2">Second email (optional)</label><input type="email" id="laMail2" value="${esc(mails[1] || '')}" autocomplete="off">
+    <div class="la-err" id="laErr"></div>
+    <div class="la-btns"><button type="button" class="btn" id="laLater">Not now</button><button type="button" class="btn primary" id="laSend">Send the link</button></div></div>`;
+  el.classList.add('show');
+  setTimeout(()=>{ const i = document.getElementById('laMail1'); if(i) i.focus(); }, 50);
+  const close = ()=>el.classList.remove('show');
+  document.getElementById('laLater').onclick = ()=>{ close(); toast('You can email it later from the home\'s page (Homeowner page).'); };
+  document.getElementById('laSend').onclick = async ()=>{
+    const list = ['laMail1', 'laMail2'].map(id=>document.getElementById(id).value.trim()).filter(Boolean);
+    const bad = list.find(x=>!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(x));
+    const err = document.getElementById('laErr');
+    if(!list.length){ err.textContent = 'Type the buyer\'s email address.'; return; }
+    if(bad){ err.textContent = '"' + bad + '" doesn\'t look like an email address.'; return; }
+    const btn = document.getElementById('laSend'); btn.disabled = true; btn.textContent = 'Sending…'; err.textContent = '';
+    try{
+      const token = await firebase.auth().currentUser.getIdToken();
+      const res = await fetch('https://us-central1-alden-homes-hub.cloudfunctions.net/hubApi', { method:'POST', headers:{ 'Content-Type':'application/json', 'Authorization':'Bearer ' + token },
+        body: JSON.stringify({ action:'homeLinkEmail', houseId, emails: list.join('; ') }) });
+      if(!res.ok) throw new Error('hubApi ' + res.status);
+      if(list.join('; ') !== String(L.email || '')){ L.email = list.join('; '); L.updated = new Date().toISOString(); }
+      close(); toast('Emailed the home page link to ' + list.join(' and '));
+    } catch(e){ console.error(e); btn.disabled = false; btn.textContent = 'Send the link'; err.textContent = 'It didn\'t send. Try again, or email it later from the home\'s page.'; }
+  };
 }
 const firebaseConfig = {
   apiKey: "AIzaSyDgANXWyuPfVq9OK_v-a-8rGgesCB-wzz4",
