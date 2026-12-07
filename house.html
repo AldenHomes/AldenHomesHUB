@@ -118,6 +118,23 @@
   .jc-key{font-size:11.5px; color:var(--ink-soft); margin-top:8px;}
   .jc-key i{display:inline-block; width:2px; height:10px; background:var(--navy); vertical-align:-1px; margin:0 3px;}
   .jc-key i.avg{width:0; background:none; border-left:2px dotted #b08a2e;}
+  .mb-sec{margin-top:18px; padding-top:14px; border-top:1px solid #f1ede3;}
+  .mb-codes{display:grid; grid-template-columns:minmax(110px, 170px) minmax(0, 1fr) minmax(150px, auto); gap:8px 12px; align-items:center; font-size:13px;}
+  .mb-codes .n.over{color:var(--danger); font-weight:700;}
+  .mb-codes .b{position:relative; height:14px; border-radius:6px; background:#f2efe7;}
+  .mb-codes .b > span{position:absolute; left:0; top:0; bottom:0; border-radius:6px; background:#7d8894;}
+  .mb-codes .b > span.over{background:var(--danger);}
+  .mb-codes .b > i{position:absolute; top:-4px; bottom:-4px; width:2px; background:var(--navy);}
+  .mb-codes .b > i.mb{width:0; background:none; border-left:2px dashed #9aa3ad;}
+  .mb-codes .b > b{position:absolute; top:3px; width:8px; height:8px; margin-left:-4px; border-radius:50%; background:#b08a2e;}
+  .mb-codes .a{font-size:12.5px; white-space:nowrap; text-align:right; font-variant-numeric:tabular-nums;}
+  .mb-codes .a b{font-weight:700;} .mb-codes .a.over b{color:var(--danger);}
+  .mb-codes .a .s{display:block; font-size:10.5px; color:var(--ink-soft);}
+  .mb-key{font-size:11.5px; color:var(--ink-soft); margin-top:10px; display:flex; gap:14px; flex-wrap:wrap; align-items:center;}
+  .mb-key i{display:inline-block; vertical-align:-1px; margin-right:4px;}
+  .mb-src{font-size:12px; color:var(--ink-soft); margin:8px 0 12px;}
+  .mb-r{display:contents;}
+  @media (max-width:700px){ .mb-codes{display:block;} .mb-r{display:grid; grid-template-columns:minmax(0, 1fr) auto; gap:4px 10px; align-items:start; margin-bottom:12px;} .mb-r .bw{grid-column:1 / -1; grid-row:2;} }
   .jc-foot{font-size:11.5px; color:var(--ink-soft); margin-top:14px; padding-top:10px; border-top:1px solid #f1ede3;}
   .sale-form{display:flex; gap:8px; flex-wrap:wrap; margin-top:6px;}
   .sale-form input{flex:1 1 140px; padding:8px 10px; border:1px solid var(--steel-line); border-radius:8px; font-size:15px;}
@@ -1105,10 +1122,76 @@ function renderInvoices(){
 document.getElementById('invCard').addEventListener('click', e=>{ if(e.target.closest('#invToggle')){ invOpen = !invOpen; renderInvoices(); } });
 async function loadCosts(){
   if(costsLoaded) return; costsLoaded = true;
+  db.collection('settings').doc('model-budgets').onSnapshot(d=>{ MBS = d.data() || {}; renderCosts(); }, err=>console.error('model budgets', err));
   loadInvoices();
   try{ costInfo = await costsApi({ action:'costsGet', houseId }); }
   catch(err){ console.error('Could not load job costs', err); $('costsBody').innerHTML = '<span class="muted">Job costs couldn\'t be loaded right now.</span>'; return; }
   renderCosts();
+}
+/* ---- THREE BUCKETS (owner, 2026-12-07): the MODEL BUDGET (Job Costing → Model budgets, by cost code), THIS HOME'S TARGET = that
+   budget + what the buyer picked on the selection sheet + approved change orders, and SPENT = the invoices from QuickBooks.
+   Selections and change orders are customer prices; the office takes a flat percent off (settings/model-budgets.backOut, 25%) to
+   guess what they cost Alden until real item costs exist. A signed home keeps the budget it had when signed (jobs.modelBudget);
+   other homes follow the style's current budget. Overhead and the lot are not in either side. */
+let MBS = null, mbAll = false;
+const CODE_LABEL = { 5:'Engineering', 10:'Permits', 12:'Excavation', 14:'Footers/Found.', 16:'Concrete', 30:'Lumber', 32:'Windows & Doors', 34:'Framing',
+  36:'Shingles', 38:'Insulation', 40:'Siding/Fascia', 41:'Railing', 42:'Brick', 44:'Spouting', 50:'Plumbing', 51:'Sprinklers', 52:'Heating', 54:'Electrical',
+  55:'Energy Star', 56:'Drywall', 57:'Special Stairs', 58:'Trim', 59:'Shelving/Mirrors', 60:'Paint', 70:'Kitchen/Vanities', 71:'Fireplace', 72:'Flooring',
+  74:'Appliances', 76:'Driveway', 78:'Landscape', 80:'Utilities', 90:'Miscellaneous', 91:'Warranty' };   // same list as jobcost.html
+function homeBudget(){
+  if(job && job.modelBudget && job.modelBudget.codes) return { ...job.modelBudget, locked: true };
+  const styles = (MBS && MBS.styles) || {}, model = String((job && job.model) || '').toLowerCase();
+  const st = Object.keys(styles).filter(k=>model && model.startsWith(k.toLowerCase())).sort((a, b)=>b.length - a.length)[0];
+  return st ? { style: st, codes: styles[st].codes || {}, total: styles[st].total || 0, setAt: styles[st].at || '', locked: false } : null;
+}
+function budgetView(c, sale, coTotal, target, built, m){
+  const mb = homeBudget();
+  if(!mb) return null;
+  const keep = 1 - (MBS && MBS.backOut != null ? Number(MBS.backOut) : 25) / 100;
+  // what the buyer picked, by cost code: from the signed sheet; older homes only have the sale lines (one lump, no codes)
+  const sel = {};
+  let selPrice = 0;
+  if(job && job.selCost && job.selCost.byCode){ Object.entries(job.selCost.byCode).forEach(([k, v])=>{ sel[k] = (Number(v) || 0) * keep; selPrice += Number(v) || 0; }); }
+  else if(sale && Array.isArray(sale.lines)){
+    selPrice = sale.lines.filter(l=>!/^(base price|house price|lot price|\*?contract price)$/i.test(String(l.title || '').trim()) && !/lot premium/i.test(l.title || '')).reduce((t, l)=>t + (Number(l.price) || 0), 0);
+    if(selPrice) sel.none = selPrice * keep;
+  }
+  const coCost = coTotal * keep;
+  const spentBy = (c && c.byCode) || {};
+  const codes = new Set([...Object.keys(mb.codes || {}), ...Object.keys(sel).filter(k=>k !== 'none'), ...Object.keys(spentBy).filter(k=>(spentBy[k].total || 0) > 0)]);
+  const name = k=>(spentBy[k] && spentBy[k].name) || (target && target.codes && target.codes[k] && target.codes[k].name) || (typeof CODE_LABEL !== 'undefined' && CODE_LABEL[k]) || 'Code ' + k;
+  const rows = [...codes].map(k=>{
+    const bud = Number((mb.codes || {})[k]) || 0, s = sel[k] || 0, tgt = bud + s, sp = spentBy[k] ? spentBy[k].total || 0 : 0;
+    const last = target && target.codes && target.codes[k] ? target.codes[k].avg || 0 : 0;
+    return { k, name: name(k), bud, sel: s, tgt, sp, last, over: tgt ? sp > tgt && sp - tgt >= 500 : sp >= 500 };
+  });
+  if(sel.none) rows.push({ k: 'none', name: 'Selections (no cost code)', bud: 0, sel: sel.none, tgt: sel.none, sp: 0, last: 0, over: false, extra: true });
+  if(coCost) rows.push({ k: 'co', name: 'Change orders', bud: 0, sel: coCost, tgt: coCost, sp: 0, last: 0, over: false, extra: true });
+  rows.sort((a, b)=>(b.over - a.over) || (a.extra - b.extra) || Math.max(b.tgt, b.sp) - Math.max(a.tgt, a.sp));
+  const budTotal = mb.total || rows.reduce((t, r)=>t + r.bud, 0);
+  const selCost = rows.reduce((t, r)=>t + (r.k === 'co' ? 0 : r.sel), 0);
+  const tgtTotal = budTotal + selCost + coCost;
+  const spent = c ? c.total || 0 : 0;
+  const used = tgtTotal ? spent / tgtTotal : 0;
+  const day = iso=>iso ? new Date(iso).toLocaleDateString(undefined, { month:'short', day:'numeric', year:'numeric' }) : '';
+  const tiles = `<div class="jc-stats">
+    <div class="jc-stat"><div class="l">Model budget · ${esc(mb.style)}</div><div class="v">${m(budTotal)}</div><div class="s">${mb.locked ? 'as it was when signed' + (mb.at ? ' ' + esc(day(mb.at)) : '') : 'current ' + esc(mb.style) + ' budget'}</div></div>
+    <div class="jc-stat"><div class="l">This home's target</div><div class="v">${m(tgtTotal)}</div><div class="s">budget + ${m(selCost)} selections${coCost ? ' + ' + m(coCost) + ' change orders' : ''}</div></div>
+    <div class="jc-stat ${c && spent > tgtTotal ? 'bad' : ''}"><div class="l">Invoices so far</div><div class="v">${c ? m(spent) : '—'}</div><div class="s">${c ? Math.round(used * 100) + '% of the target' + (built != null ? ' · build ' + Math.round(built * 100) + '% done' : '') : 'No invoices imported yet'}</div></div></div>`;
+  const shown = mbAll ? rows : rows.slice(0, 10);
+  const top = Math.max(1, ...shown.map(r=>Math.max(r.tgt, r.sp, r.bud, r.last)));
+  const at = v=>(v / top * 100).toFixed(2) + '%';
+  const bars = `<div class="mb-codes">${shown.map(r=>`<div class="mb-r"><div class="n${r.over ? ' over' : ''}">${esc(r.name)}</div>
+      <div class="bw"><div class="b" title="Spent ${m(r.sp)} · target ${m(r.tgt)}${r.bud ? ' · model budget ' + m(r.bud) : ''}${r.last ? ' · last ' + esc(target.style) + ' built ' + m(r.last) : ''}">
+        <span class="${r.over ? 'over' : ''}" style="width:${at(r.sp)}"></span>${r.bud && r.sel ? `<i class="mb" style="left:${at(r.bud)}"></i>` : ''}${r.tgt ? `<i style="left:${at(r.tgt)}"></i>` : ''}${r.last ? `<b style="left:${at(r.last)}"></b>` : ''}</div></div>
+      <div class="a${r.over ? ' over' : ''}"><b>${r.extra ? '—' : m(r.sp)}</b> / ${m(r.tgt)}<span class="s">${r.extra ? 'estimated cost' : (r.bud ? 'budget ' + m(r.bud) : 'no budget') + (r.sel ? ' + ' + m(r.sel) + ' picks' : '')}</span></div></div>`).join('')}</div>
+    ${rows.length > 10 ? `<div style="margin-top:8px;"><a href="#" data-mball="1" style="font-size:12.5px;">${mbAll ? 'Show fewer' : 'Show all ' + rows.length + ' lines'}</a></div>` : ''}
+    <div class="mb-key"><span><i style="width:14px; height:9px; background:#7d8894; border-radius:2px;"></i>Spent</span><span><i style="width:2px; height:12px; background:var(--navy);"></i>This home's target</span>
+      <span><i style="width:0; height:12px; border-left:2px dashed #9aa3ad;"></i>Model budget (when picks add to it)</span>${target && target.codes ? `<span><i style="width:8px; height:8px; border-radius:50%; background:#b08a2e;"></i>Last ${esc(target.style)} built</span>` : ''}</div>`;
+  const src = `<div class="mb-src">Selections and change orders are counted at ${Math.round(keep * 100)}% of what the buyer pays (the office's ${Math.round((1 - keep) * 100)}% back-out). ${mb.locked
+    ? `This home keeps the ${esc(mb.style)} budget from when it was signed. <a href="#" data-mbsnap="1">Use the latest ${esc(mb.style)} budget</a>`
+    : `Follows the ${esc(mb.style)} budget until the home is signed.`}${job && job.selCost ? '' : (selPrice ? ' Selections come from the sale lines (not split by cost code).' : ' No selections on file for this home.')}</div>`;
+  return { tiles, html: `<div class="mb-sec"><div class="jc-h">Cost against the budget</div>${tiles}${src}${bars}</div>` };
 }
 function renderCosts(){
   const box = $('costsBody');
@@ -1146,6 +1229,7 @@ function renderCosts(){
         <div class="s">of ${m(budget)} · keeps ${(target.gp * 100).toFixed(2)}% like past ${esc(target.style)}s${esc(target.bsmtLabel || '')}</div></div>`
     : `<div class="jc-stat"><div class="l">Left of the sale price</div><div class="v">${m(sold - spent - lot)}</div><div class="s">${(gpNow * 100).toFixed(2)}% gross profit${lot ? ' (sale price less the lot)' : ''} · no past builds of this style to set a budget</div></div>`;
   let html = `<div class="jc-stats">${soldTile}${spentTile}${leftTile}</div>`;
+  const bv = budgetView(c, sale, coTotal, target, built, m);
 
   if(c){
     // 2. left: how much of the budget is used next to how far the build is, and what that means
@@ -1180,15 +1264,30 @@ function renderCosts(){
           <div class="a${over ? ' over' : ''}">${m(x.total)}${over ? ` <span class="plus" style="font-size:11px;">+${m(x.total - u)}</span>` : ''}</div>`; }).join('')}</div>
       ${codes.length > 8 ? `<div style="margin-top:8px;"><a href="#" data-codes="1" style="font-size:12.5px;">${showAllCodes ? 'Show fewer' : 'Show all ' + codes.length + ' cost codes'}</a></div>` : ''}
       ${target && target.codes ? `<div class="jc-key">Bar = spent so far &nbsp;<i></i> = last ${esc(target.style + (target.bsmtLabel || ''))} built (${lastBuilt(target.last)}) &nbsp;<i class="avg"></i> = average of the latest ${target.recentN || 8}</div>` : '<div class="jc-key">No past builds of this home style to compare against yet.</div>'}`;
-    html += `<div class="jc-cols"><div>${left}</div><div>${right}</div></div>`;
+    html += bv ? `<div style="margin-top:16px; max-width:640px;">${left}</div>${bv.html}` : `<div class="jc-cols"><div>${left}</div><div>${right}</div></div>`;
     html += `<div class="jc-foot">${(c.lines || []).length} invoice lines · QuickBooks project ${esc(c.project || '')} · imported ${esc(new Date(c.importedAt).toLocaleDateString())}${sale && !saleEditing ? ` · sale price set by ${esc(sale.setBy || '')}` : ''}</div>`;
   } else {
     html += '<div class="muted" style="margin-top:12px; font-size:13px;">No invoices imported for this home yet. They come in from the QuickBooks report on the Job Costing page.</div>';
+    if(bv) html += bv.html;
   }
+  if(!bv && MBS) html += `<div class="mb-src" style="margin-top:12px;">No model budget for ${esc((job && job.model) || 'this home style')} yet. Set one on <a href="jobcost.html#mbCard">Job Costing → Model budgets</a> to compare this home with it.</div>`;
   box.innerHTML = html;
 }
 $('costsBody').addEventListener('click', async e=>{
   if(e.target.closest('[data-codes]')){ e.preventDefault(); showAllCodes = !showAllCodes; renderCosts(); return; }
+  if(e.target.closest('[data-mball]')){ e.preventDefault(); mbAll = !mbAll; renderCosts(); return; }
+  if(e.target.closest('[data-mbsnap]')){
+    e.preventDefault();
+    const cur = homeBudget(), styles = (MBS && MBS.styles) || {}, b = cur && styles[cur.style];
+    if(!b){ alert('There is no ' + (cur ? cur.style : '') + ' budget to use.'); return; }
+    if(!confirm('Replace this home\'s budget with the latest ' + cur.style + ' budget (' + '$' + Math.round(b.total || 0).toLocaleString('en-US') + ')?')) return;
+    try{
+      await db.collection('jobs').doc(houseId).set({ modelBudget: { style: cur.style, codes: b.codes || {}, total: b.total || 0, setAt: b.at || '', at: new Date().toISOString(), from: 'updated' } }, { merge: true });
+      job.modelBudget = { style: cur.style, codes: b.codes || {}, total: b.total || 0, setAt: b.at || '', at: new Date().toISOString() };
+      renderCosts();
+    } catch(err){ console.error(err); alert('Couldn\'t save. Check your connection and try again.'); }
+    return;
+  }
   const b = e.target.closest('[data-sale]');
   if(!b) return;
   e.preventDefault();

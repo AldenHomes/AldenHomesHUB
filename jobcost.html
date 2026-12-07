@@ -149,6 +149,14 @@ html, body{max-width:100%; overflow-x:clip;}
     .item-tools{gap:6px 14px;}
   }
   /* job costing */
+  .mb-in{padding:7px 9px; border:1px solid var(--steel-line); border-radius:var(--radius); font-size:14px; font-family:inherit; width:120px; text-align:right; font-variant-numeric:tabular-nums;}
+  table.mb{border-collapse:collapse; font-size:14px; margin-top:10px; min-width:min(100%, 560px);}
+  table.mb td, table.mb th{padding:5px 8px; border-bottom:1px solid #eeece5; text-align:left;}
+  table.mb th{font-size:11px; letter-spacing:.5px; text-transform:uppercase; color:var(--ink-soft); border-bottom:2px solid var(--steel-line);}
+  table.mb td.r, table.mb th.r{text-align:right; font-variant-numeric:tabular-nums;}
+  table.mb tr.tot td{font-weight:700; border-top:2px solid var(--steel-line);}
+  .mb-row{display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:12px; font-size:13.5px;}
+  .mb-log{font-size:12.5px; color:var(--ink-soft); margin-top:10px; line-height:1.6;}
   .card2{background:var(--paper-2); box-shadow:var(--shadow); border-radius:var(--radius); padding:18px 20px; margin-top:16px;}
   .card2 h2{font-size:17px; color:var(--navy); margin:0;}
   .lede{color:var(--ink-soft); font-size:14px; line-height:1.5; margin-top:6px;}
@@ -262,6 +270,14 @@ html, body{max-width:100%; overflow-x:clip;}
         <button type="button" class="btn btn-primary" id="impOpen" style="padding:8px 14px; font-size:13.5px;">Import costs</button></div>
       <p class="lede" style="margin-top:4px; font-size:13px;">Gross profit = (sold − lot − costs − overhead) ÷ (sold − lot). Click a home for its cost codes, then a code for its invoices. Click a heading to sort.</p>
       <div id="homesList"><p class="muted" style="margin-top:12px;">Loading…</p></div>
+    </div>
+
+    <div class="card2" id="mbCard">
+      <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;"><h2>Model budgets</h2><div style="flex:1"></div>
+        <label style="font-size:13.5px;">Home style <select id="mbStyle" class="mb-in" style="width:auto;"></select></label>
+        <button type="button" class="btn" id="mbNew" style="border:1px solid var(--steel-line); background:#fff; padding:7px 12px; font-size:13px;">+ Another home style</button></div>
+      <p class="lede" style="margin-top:4px; font-size:13px;">What each home style should cost to build, by cost code (no lot, no overhead). A home's Job Costs card compares its invoices with this budget plus what its buyer picked on the selection sheet. A home keeps the budget it had when it was signed.</p>
+      <div id="mbBody"><p class="muted" style="margin-top:12px;">Loading…</p></div>
     </div>
 
     <footer>Alden Homes internal tools — costs come from QuickBooks and are the same for everyone on the team.</footer>
@@ -655,6 +671,101 @@ firebase.auth().onAuthStateChanged(user=>{
   } else {
     showLoginGate();
   }
+});
+</script>
+<script>
+/* ============================================================
+   MODEL BUDGETS (owner, 2026-12-07: three buckets — the model's budget, the home being built = budget + its selections,
+   and the invoices coming in). settings/model-budgets = { backOut: 25 (percent taken off a selection's price to guess what it
+   costs Alden — the office's rule of thumb), styles: { 'Percy': { codes: { '72': 12000 }, total, at, by, log:[{ at, by, total }] } } }.
+   house.html matches a home's model to the longest style name it starts with (same as Cost History). Selections writes a copy
+   onto the home when it's signed (jobs.modelBudget), so a later change doesn't move homes already being built.
+   ============================================================ */
+let MB = null, mbStyle = '', mbDirty = false;
+function mbStyles(){
+  const have = Object.keys((MB && MB.styles) || {});
+  // style names from the homes: "(B)" and an elevation letter ("Percy A") dropped, one spelling per name (capitalised wins)
+  const seen = {};
+  jobs.forEach(j=>{ const n = String(j.model || '').replace(/\(.*?\)/g, '').replace(/\s+[A-D]$/i, '').trim(); if(!n || /^(custom|remodel)$/i.test(n)) return;
+    const k = n.toLowerCase(); if(!seen[k] || (/^[a-z]/.test(seen[k]) && /^[A-Z]/.test(n))) seen[k] = n; });
+  const fromHomes = Object.values(seen);
+  const lower = new Set(have.map(x=>x.toLowerCase()));
+  return { have: have.sort((a, b)=>a.localeCompare(b)), more: fromHomes.filter(x=>!lower.has(x.toLowerCase())).sort((a, b)=>a.localeCompare(b)) };
+}
+const mbNum = v=>{ const n = Number(String(v == null ? '' : v).replace(/[^\d.-]/g, '')); return isFinite(n) ? n : 0; };
+function renderBudgets(){
+  if(!MB || mbDirty) return;
+  const { have, more } = mbStyles();
+  if(!mbStyle) mbStyle = have[0] || more[0] || '';
+  const sel = $('mbStyle');
+  sel.innerHTML = (have.length ? `<optgroup label="Budget set">${have.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join('')}</optgroup>` : '')
+    + (more.length ? `<optgroup label="No budget yet">${more.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join('')}</optgroup>` : '')
+    + (mbStyle && !have.includes(mbStyle) && !more.includes(mbStyle) ? `<option value="${esc(mbStyle)}">${esc(mbStyle)}</option>` : '');
+  sel.value = mbStyle;
+  const b = (MB.styles || {})[mbStyle] || { codes: {} };
+  const codes = Object.keys(CODE_NAMES).map(Number);
+  Object.keys(b.codes || {}).forEach(c=>{ if(!codes.includes(Number(c))) codes.push(Number(c)); });
+  codes.sort((x, y)=>x - y);
+  const total = codes.reduce((t, c)=>t + (Number((b.codes || {})[c]) || 0), 0);
+  const day = iso=>iso ? new Date(iso).toLocaleDateString(undefined, { month:'short', day:'numeric', year:'numeric' }) : '';
+  $('mbBody').innerHTML = !mbStyle ? '<p class="muted" style="margin-top:12px;">Add a home style to start.</p>' : `
+    <table class="mb"><thead><tr><th>Code</th><th>Cost code</th><th class="r">${esc(mbStyle)} budget</th></tr></thead><tbody>
+      ${codes.map(c=>`<tr><td>${c}</td><td>${esc(CODE_NAMES[c] || 'Code ' + c)}</td><td class="r"><input class="mb-in" data-mb="${c}" inputmode="decimal" value="${(b.codes || {})[c] ? Number(b.codes[c]).toLocaleString('en-US') : ''}" placeholder="0" aria-label="${esc((CODE_NAMES[c] || 'Code ' + c) + ' budget')}"></td></tr>`).join('')}
+      <tr class="tot"><td></td><td>Total</td><td class="r" id="mbTotal">${money(total)}</td></tr></tbody></table>
+    <div class="mb-row"><button type="button" class="btn btn-primary" id="mbSave" disabled>Save the ${esc(mbStyle)} budget</button>
+      <span class="muted" id="mbMsg">${b.at ? 'Last changed ' + esc(day(b.at)) + (b.by ? ' by ' + esc(b.by) : '') : 'Not set yet'}</span></div>
+    <div class="mb-row">Selections cost Alden about <input class="mb-in" id="mbBack" inputmode="decimal" style="width:60px;" value="${100 - (MB.backOut == null ? 25 : Number(MB.backOut))}">% of what the buyer pays
+      <span class="muted">(${MB.backOut == null ? 25 : Number(MB.backOut)}% taken off — used until real item costs are in the hub)</span></div>
+    ${(b.log || []).length ? `<div class="mb-log">Earlier totals: ${b.log.slice(-6).reverse().map(x=>esc(day(x.at)) + ' ' + money(x.total) + (x.by ? ' (' + esc(x.by) + ')' : '')).join(' · ')}</div>` : ''}`;
+}
+$('mbStyle').addEventListener('change', e=>{
+  if(mbDirty && !confirm('Leave without saving the changes to the ' + mbStyle + ' budget?')){ e.target.value = mbStyle; return; }
+  mbDirty = false; mbStyle = e.target.value; renderBudgets();
+});
+$('mbNew').addEventListener('click', ()=>{
+  const n = (prompt('Name of the home style (as it is written on the homes, e.g. Percy):') || '').trim();
+  if(!n) return;
+  if(mbDirty && !confirm('Leave without saving the changes to the ' + mbStyle + ' budget?')) return;
+  mbDirty = false; mbStyle = n; renderBudgets();
+});
+$('mbBody').addEventListener('input', e=>{
+  if(e.target.dataset.mb == null) return;
+  mbDirty = true; $('mbSave').disabled = false;
+  const t = [...document.querySelectorAll('[data-mb]')].reduce((s, i)=>s + mbNum(i.value), 0);
+  $('mbTotal').textContent = money(t);
+});
+$('mbBody').addEventListener('focusout', e=>{ if(e.target.dataset.mb != null && e.target.value.trim()){ const n = mbNum(e.target.value); e.target.value = n ? n.toLocaleString('en-US') : ''; } });
+$('mbBody').addEventListener('change', async e=>{
+  if(e.target.id !== 'mbBack') return;
+  const keep = mbNum(e.target.value);
+  if(!(keep > 0 && keep <= 100)){ alert('Type a percent between 1 and 100, like 75.'); renderBudgets(); return; }
+  try{ await db.collection('settings').doc('model-budgets').set({ backOut: Math.round((100 - keep) * 10) / 10 }, { merge: true }); }
+  catch(err){ console.error(err); alert('Couldn\'t save. Check your connection and try again.'); }
+});
+$('mbBody').addEventListener('click', async e=>{
+  if(e.target.id !== 'mbSave') return;
+  const codes = {};
+  document.querySelectorAll('[data-mb]').forEach(i=>{ const n = Math.round(mbNum(i.value) * 100) / 100; if(n) codes[i.dataset.mb] = n; });
+  const total = Object.values(codes).reduce((t, n)=>t + n, 0);
+  const u = firebase.auth().currentUser, by = u ? (u.displayName || String(u.email || '').split('@')[0]) : '';
+  e.target.disabled = true; e.target.textContent = 'Saving…';
+  const ref = db.collection('settings').doc('model-budgets');
+  try{
+    await db.runTransaction(async tx=>{
+      const d = (await tx.get(ref)).data() || {}, styles = d.styles || {}, old = styles[mbStyle] || {};
+      const log = (old.log || []).concat(old.at ? [{ at: old.at, by: old.by || '', total: old.total || 0 }] : []).slice(-30);
+      styles[mbStyle] = { codes, total, at: new Date().toISOString(), by, log };
+      tx.set(ref, { styles }, { merge: true });
+    });
+    mbDirty = false;
+  } catch(err){ console.error(err); alert('Couldn\'t save the budget. Check your connection and try again.'); e.target.disabled = false; e.target.textContent = 'Save the ' + mbStyle + ' budget'; }
+});
+window.addEventListener('beforeunload', e=>{ if(mbDirty){ e.preventDefault(); e.returnValue = ''; } });
+{ const _rh = renderHomes; renderHomes = function(){ _rh.apply(this, arguments); renderBudgets(); }; }
+firebase.auth().onAuthStateChanged(user=>{
+  if(!user || user.isAnonymous || MB) return;
+  MB = {};
+  db.collection('settings').doc('model-budgets').onSnapshot(d=>{ MB = d.data() || {}; renderBudgets(); }, err=>{ console.error('model budgets', err); $('mbBody').innerHTML = '<p class="muted">Budgets couldn\'t be loaded.</p>'; });
 });
 </script>
 <script>
