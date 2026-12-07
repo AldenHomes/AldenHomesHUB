@@ -311,7 +311,8 @@
   .sig-row{display:grid;grid-template-columns:2fr 1fr;gap:40px;margin-top:38px;font-style:italic;font-size:14px}
   .sig-line{border-bottom:1px solid #333;height:28px;margin-bottom:4px}
   .co-policy{margin-top:16px;padding:14px 18px;border:1px solid var(--line, #d9d6cc);border-radius:var(--radius, 3px);background:#faf9f5;font-size:14px;line-height:1.5}
-  .co-policy h3{margin:0 0 8px;font-size:16px;color:var(--navy)}
+  .co-policy .co-h{margin:0 0 8px;font-size:16px;font-weight:700;color:var(--navy)}
+  .doc .co-policy{break-inside:avoid;page-break-inside:avoid}
   .co-policy p{margin:0 0 8px}
   .doc h3{font-family:Georgia,serif;font-size:17px;color:var(--navy);margin:22px 0 4px;display:flex;justify-content:space-between;align-items:baseline;gap:12px;border-bottom:1px solid #d9d6cc;padding:7px 10px 6px;background:#eeede8;border-radius:4px 4px 0 0;break-after:avoid;-webkit-print-color-adjust:exact;print-color-adjust:exact}
   /* photo picks */
@@ -628,7 +629,7 @@ let LOTS = [];   // from Available Lots (loadLots)
 const CODE_NAMES = {2:'Site Improvements',16:'Concrete',36:'Roofing',40:'Siding',55:'Energy Star',57:'Specialty Stairs',59:'Shelves / Mirrors',60:'Painting',14:'Footer / Foundation',32:'Doors / Windows',34:'Framing',41:'Railing',50:'Plumbing',54:'Electrical',56:'Drywall',58:'Trim',70:'Kitchens / Vanities',71:'Fireplace',72:'Floor Covering',90:'Misc.'};
 const CO_FEE = 100;
 // the office's Change Order Policy page (last page of their paper selection sheet, owner 2026-12-07) — shown and agreed to at signing
-const coPolicy = ()=>`<div class="co-policy"><h3>Change order policy</h3>
+const coPolicy = ()=>`<div class="co-policy"><div class="co-h">Change order policy</div>
   <p>When the design customizing of your home is complete and plans are signed, the building process of your home has officially begun.</p>
   <p>The timeliness and efficiency of the building process is greatly affected with any changes. If requested changes are feasible, they will be at significantly higher cost than if they were selected at this time.</p>
   <p>Change inquiries can be submitted to Chase Martin.</p>
@@ -2930,7 +2931,7 @@ function quoteDoc(L, forCustomer, opts){
       <div class="grand"><span>Total</span><span>${money(total(L))}</span></div>
       ${wait ? `<div style="color:#8a5d14"><span>${wait} custom item${wait === 1 ? ' is' : 's are'} still being priced and ${wait === 1 ? 'is' : 'are'} not in this total.</span><span></span></div>` : ''}
     </div>
-    <div class="doc-fine">${selDoc ? 'Your selections, room by room. Anything not listed is built to the standard for this home style. Photos show the item as chosen; colours on screen and in print can differ slightly from the real thing.<br>' : ''}${selDoc ? '' : 'This is a pricing summary for discussion, not a contract.'}${selDoc ? '' : ` Prices are as of ${esc(nice(L.pricedOn))} and can change until selections are signed. Anything not listed here is built to the standard for this home style.`}<br>Alden Homes · Handcrafted Homes &amp; Communities</div>
+    ${selDoc && !opts.noPolicy ? coPolicy() : ''}<div class="doc-fine">${selDoc ? 'Your selections, room by room. Anything not listed is built to the standard for this home style. Photos show the item as chosen; colours on screen and in print can differ slightly from the real thing.<br>' : ''}${selDoc ? '' : 'This is a pricing summary for discussion, not a contract.'}${selDoc ? '' : ` Prices are as of ${esc(nice(L.pricedOn))} and can change until selections are signed. Anything not listed here is built to the standard for this home style.`}<br>Alden Homes · Handcrafted Homes &amp; Communities</div>
   </div>`;
 }
 function quoteTab(L){
@@ -2981,7 +2982,7 @@ async function docPdf(btn, name){
     holder.appendChild(el); document.body.appendChild(holder);
     await Promise.all([...el.querySelectorAll('img')].map(im=>im.complete ? 0 : new Promise(r=>{ im.onload = im.onerror = r; })));
     const topOf = x=>x.getBoundingClientRect().top - el.getBoundingClientRect().top, bottomOf = x=>x.getBoundingClientRect().bottom - el.getBoundingClientRect().top;
-    for(const b of [...el.querySelectorAll('.doc-head, .doc-facts, h3, tr, .doc-total, .doc-fine')]){
+    for(const b of [...el.querySelectorAll('.doc-head, .doc-facts, h3, tr, .doc-total, .co-policy, .doc-fine')]){
       let top = topOf(b), bottom = bottomOf(b);
       if(b.tagName === 'H3'){ const first = b.nextElementSibling && b.nextElementSibling.querySelector('tr'); if(first) bottom = bottomOf(first); top -= 14; }
       const page = Math.floor(top / pageH);
@@ -3109,7 +3110,7 @@ function paperForm(L){
   const line = n=>`<div class="sig-row"><div><div class="sig-line"></div>Customer signature${n ? ' (' + esc(n) + ')' : ''}</div><div><div class="sig-line"></div>Date</div></div>`;
   return `<div class="card noprint"><p class="lede">Print this, have the buyers sign the last page, then scan it (or take a photo) and upload it on the Sign step.</p>
       <div style="display:flex;gap:8px;margin-top:10px"><button type="button" class="btn primary" id="printBtn">Print the signing form</button><button type="button" class="btn" data-tab="sign">Back to Sign</button></div></div>
-    <div class="docwrap">${quoteDoc(L, true, { title:'Selection Sheet' })}
+    <div class="docwrap">${quoteDoc(L, true, { title:'Selection Sheet', noPolicy:true })}
       <div class="doc paper-sign"><div class="doc-head"><img src="icons/logo.png" alt="Alden Homes"><div><h1>Approval of selections</h1><div class="sub">${esc(homeLabel(L))}${L.address ? ' · ' + esc(L.address) : ''}</div></div></div>
         <p style="margin:18px 0 0">We approve these selections as final for ${esc(homeLabel(L))} at <strong>${money(total(L))}</strong>, and have read the change order policy below: later changes are change orders.</p>
         ${coPolicy()}
