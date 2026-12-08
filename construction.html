@@ -826,7 +826,7 @@ function slug(s){ return String(s).toLowerCase().replace(/&/g,'and').replace(/[^
    ============================================================ */
 let jobs = [];        // from the Job Production Schedule (read-only here)
 let schedules = [];   // build-schedules: one per house, doc id = job id
-let templates = [];   // each is an ordered list of tasks picked from the task list
+let templates = [], templatesLoaded = false;   // each is an ordered list of tasks picked from the task list
 let taskLib = [];     // schedule-tasks: the master task list (usual days + who usually does it)
 let subs = [];        // vendors: subcontractors and suppliers
 let openScheduleId = null;
@@ -1105,7 +1105,7 @@ function attachListeners(){
   jobsCol.onSnapshot(s=>{
     jobs = s.docs.map(d=>({ id:d.id, ...d.data() }));
     jobsLoaded = true;
-    renderAll(); handlePendingHouse(); setSyncStatus('idle');
+    renderAll(); handlePendingHouse(); refreshStartLists(); setSyncStatus('idle');
   }, listenerError('jobs'));
   schedCol.onSnapshot(s=>{
     schedules = s.docs.map(d=>({ id:d.id, ...d.data() }));
@@ -1114,8 +1114,9 @@ function attachListeners(){
   }, listenerError('build-schedules'));
   templatesCol.onSnapshot(s=>{
     templates = s.docs.map(d=>({ id:d.id, ...d.data() })).sort((a,b)=>(a.name||'').localeCompare(b.name||''));
+    templatesLoaded = true;
     if(!templates.some(t=>t.id===openTemplateId)) openTemplateId = templates.length ? templates[0].id : null;
-    renderAll(); setSyncStatus('idle');
+    renderAll(); refreshStartLists(); setSyncStatus('idle');
   }, listenerError('schedule-templates'));
   // the on/off switch for emails lives on the Admin Settings page
   db.collection('settings').doc('notifications').onSnapshot(doc=>{
@@ -2321,15 +2322,33 @@ function closeOverlay(id){ $(id).classList.remove('show'); }
 document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click', ()=>closeOverlay(b.dataset.close)));
 document.querySelectorAll('.overlay').forEach(o=>o.addEventListener('click', e=>{ if(e.target===o) o.classList.remove('show'); }));
 
-function openStartModal(jobId){
+// Fills the Start schedule box's two lists. Also run when homes / templates arrive while the box is open — on a slow phone the
+// box can open before they've loaded, and the lists used to stay empty (2026-12-07: "the drop down arrow doesn't show me anything").
+function fillStartLists(keep){
+  const jobSel = $('st_job'), tplSel = $('st_template');
+  const wantJob = keep ? jobSel.value : '', wantTpl = keep ? tplSel.value : '';
   const taken = new Set(schedules.map(s=>s.id));
   // newest move-in dates first, so the houses about to start are at the top
   const open = jobs.filter(j=>!taken.has(j.id)).sort((a,b)=>(b.settle||'').localeCompare(a.settle||''));
-  $('st_job').innerHTML = open.length
+  jobSel.innerHTML = open.length
     ? open.map(j=>`<option value="${esc(j.id)}">${esc(jobLabel(j) || 'Unnamed job')}${j.model ? ' — '+esc(j.model) : ''}${j.settle ? ' (settles '+fmtDate(j.settle)+')' : ''}</option>`).join('')
-    : '<option value="">No houses without a schedule</option>';
-  if(jobId && open.some(j=>j.id===jobId)) $('st_job').value = jobId;
-  $('st_template').innerHTML = templates.map(t=>`<option value="${esc(t.id)}">${esc(templateLabel(t))}</option>`).join('');
+    : `<option value="">${jobsLoaded ? 'No houses without a schedule' : 'Loading houses…'}</option>`;
+  tplSel.innerHTML = templates.length
+    ? templates.map(t=>`<option value="${esc(t.id)}">${esc(templateLabel(t))}</option>`).join('')
+    : `<option value="">${templatesLoaded ? 'No templates yet: make one on the Templates tab' : 'Loading templates…'}</option>`;
+  if(wantJob && open.some(j=>j.id===wantJob)) jobSel.value = wantJob;
+  return { wantTpl };
+}
+function refreshStartLists(){
+  if(!$('startOverlay').classList.contains('show')) return;
+  const hadTpl = templates.some(t=>t.id === $('st_template').value);
+  const { wantTpl } = fillStartLists(true);
+  if(hadTpl && templates.some(t=>t.id===wantTpl)) $('st_template').value = wantTpl;
+  else { const job = jobs.find(j=>j.id===$('st_job').value); const tpl = job ? templateForCommunity(job.community) : defaultTemplate(); if(tpl) $('st_template').value = tpl.id; }
+}
+function openStartModal(jobId){
+  fillStartLists(false);
+  if(jobId && [...$('st_job').options].some(o=>o.value===jobId)) $('st_job').value = jobId;
   $('startError').classList.remove('show');
   fillStartDate();
   openOverlay('startOverlay');
