@@ -389,6 +389,8 @@ html, body{max-width:100%; overflow-x:clip;}
     .share-bar button{flex:1 1 100%;}
     .overlay{padding:3vh 10px;}
   }
+/* file pickers: hidden but still in the page (iPhones can ignore a display:none picker) */
+.file-hide{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;clip:rect(0 0 0 0);pointer-events:none;}
 </style>
 <link rel="stylesheet" href="apple.css?v=32">
 <script src="apple.js?v=11"></script>
@@ -465,7 +467,7 @@ html, body{max-width:100%; overflow-x:clip;}
               <textarea id="noteText" placeholder="Add a note about this home…  Type @ to notify someone, or @todo to put it on the punch list."></textarea>
               <div class="mention-menu" id="mentionMenu"></div>
               <div class="note-extras">
-                <label class="note-photo-btn">+ Add photo<input type="file" id="notePhotos" accept="image/*" multiple style="display:none;"></label>
+                <label class="note-photo-btn">+ Add photo<input type="file" id="notePhotos" accept="image/*,image/heic,image/heif" multiple class="file-hide"></label>
                 <span class="muted" id="notePhotoNote" style="font-size:12.5px;"></span>
                 <label class="buyer-check"><input type="checkbox" id="noteForBuyer"> Show this on the homeowner's page</label>
               </div>
@@ -557,7 +559,7 @@ html, body{max-width:100%; overflow-x:clip;}
             <h3>Photos <span class="muted" id="photoCount" style="font-size:12px; font-weight:400;"></span></h3>
             <label class="btn btn-primary" style="cursor:pointer; margin-left:auto; padding:8px 14px;">
               Add photos
-              <input type="file" id="photoInput" accept="image/*" multiple style="display:none;">
+              <input type="file" id="photoInput" accept="image/*,image/heic,image/heif" multiple class="file-hide">
             </label>
           </div>
           <div class="card-body">
@@ -2321,14 +2323,17 @@ async function uploadFiles(list, kind, folderOf){
     try{
       const ref = db.collection('house-files').doc();
       const isPhoto = kind === 'photo';
-      const blob = isPhoto ? await shrinkPhoto(file) : file;
+      // a photo this browser can't shrink (e.g. an iPhone HEIC on an older phone) goes up as it is instead of failing
+      let blob = file, asJpeg = false;
+      if(kind === 'photo'){ try{ blob = await shrinkPhoto(file); asJpeg = true; } catch(err){ console.warn('photo kept as is', err); } }
       const safeName = file.name.replace(/[^\w.\- ]+/g, '_');
-      const path = `houses/${houseId}/${isPhoto ? 'photos' : 'plans'}/${ref.id}-${isPhoto ? safeName.replace(/\.[^.]+$/, '') + '.jpg' : safeName}`;
+      const path = `houses/${houseId}/${isPhoto ? 'photos' : 'plans'}/${ref.id}-${asJpeg ? safeName.replace(/\.[^.]+$/, '') + '.jpg' : safeName}`;
+      const type = asJpeg ? 'image/jpeg' : (file.type || (isPhoto ? 'image/heic' : 'application/octet-stream'));
       const stored = firebase.storage().ref().child(path);
-      await stored.put(blob, { contentType: isPhoto ? 'image/jpeg' : (file.type || 'application/octet-stream') });
+      await stored.put(blob, { contentType: type });
       await ref.set({
         houseId, kind, name: file.name, path, url: await stored.getDownloadURL(),
-        contentType: isPhoto ? 'image/jpeg' : (file.type || ''), size: blob.size,
+        contentType: type, size: blob.size,
         caption: '', taskId: '', taskTitle: '', phase: '',
         // from a dragged-in folder: that folder. Otherwise a photo goes into whichever folder is open.
         folder: folders.get(file) || (isPhoto && currentFolder !== ALL ? currentFolder : ''),
@@ -2344,7 +2349,14 @@ async function uploadFiles(list, kind, folderOf){
     : '';
 }
 $('planInput').addEventListener('change', e=>{ const l = e.target.files; uploadFiles(l, 'plan').then(()=>{ e.target.value = ''; }); });
-$('photoInput').addEventListener('change', e=>{ const l = e.target.files; uploadFiles(l, 'photo').then(()=>{ e.target.value = ''; }); });
+$('photoInput').addEventListener('change', e=>{
+  const l = Array.from(e.target.files || []);
+  e.target.value = '';
+  if(!l.length) return;
+  if(!job){ $('uploadNote').textContent = 'The home is still loading. Wait a second and try again.'; return; }
+  $('uploadNote').textContent = `Getting ${l.length} photo${l.length > 1 ? 's' : ''} ready…`;
+  uploadFiles(l, 'photo');
+});
 
 /* ---- drag files in ----
    Drop on Prints & Files -> plans. Drop on Photos -> photos (into the open folder). Drop on Notes -> photos
