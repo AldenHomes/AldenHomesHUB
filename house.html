@@ -391,6 +391,14 @@ html, body{max-width:100%; overflow-x:clip;}
   }
 /* file pickers: hidden but still in the page (iPhones can ignore a display:none picker) */
 .file-hide{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;clip:rect(0 0 0 0);pointer-events:none;}
+/* after picking photos: show them on the customer's page? (owner, 2026-12-14) */
+.share-ask{position:fixed; left:50%; bottom:20px; transform:translateX(-50%); z-index:140; width:min(420px, calc(100% - 24px)); background:#fff; border:1px solid var(--steel-line); border-radius:var(--radius); box-shadow:0 8px 28px rgba(20,20,22,.22); padding:14px 16px; font-size:14px; color:var(--ink);}
+.share-ask strong{display:block; font-size:15px; margin-bottom:2px;}
+.share-ask .muted{font-size:12.5px;}
+.share-ask .row{display:flex; gap:8px; margin-top:12px;}
+.share-ask button{flex:1; border:1px solid var(--steel-line); background:#fff; color:var(--navy); border-radius:var(--radius); padding:10px 8px; font-size:14px; font-weight:700; font-family:inherit; cursor:pointer;}
+.share-ask button.yes{background:var(--good); border-color:var(--good); color:#fff;}
+html.apple.phone .share-ask{bottom:calc(84px + env(safe-area-inset-bottom));}
 </style>
 <link rel="stylesheet" href="apple.css?v=32">
 <script src="apple.js?v=11"></script>
@@ -2292,6 +2300,34 @@ async function shrinkPhoto(file){
     img.src = url;
   });
 }
+// After photos are picked (owner, 2026-12-14): a small box asks if the customer should see them, while they upload.
+// "Yes" marks the ones already saved and every one still to come (shared: true, like the Show customer button);
+// "Not now" or ignoring it leaves them for the office and vendors only. Vendors see every photo either way.
+function askShare(count){
+  const share = { yes: false, ids: [] };
+  const old = document.getElementById('shareAsk'); if(old) old.remove();
+  const box = document.createElement('div');
+  box.className = 'share-ask'; box.id = 'shareAsk';
+  box.innerHTML = `<strong>Show ${count > 1 ? 'these ' + count + ' photos' : 'this photo'} on the customer's page?</strong>
+    <span class="muted">Vendors on this home see every photo either way. You can change it later on each photo.</span>
+    <div class="row"><button type="button" data-ans="no">Not now</button><button type="button" class="yes" data-ans="yes">Yes, show the customer</button></div>`;
+  box.addEventListener('click', async e=>{
+    const b = e.target.closest('[data-ans]'); if(!b) return;
+    box.remove();
+    if(b.dataset.ans !== 'yes') return;
+    share.yes = true;
+    const now = new Date().toISOString();
+    try{
+      for(let i = 0; i < share.ids.length; i += 400){
+        const batch = db.batch();
+        share.ids.slice(i, i + 400).forEach(id=>batch.update(db.collection('house-files').doc(id), { shared: true, sharedAt: now }));
+        await batch.commit();
+      }
+    } catch(err){ console.error(err); alert('Could not mark the photos for the customer — use the Show customer button on each photo.'); }
+  });
+  document.body.appendChild(box);
+  return share;
+}
 async function uploadFiles(list, kind, folderOf){
   const picked = Array.from(list || []);
   if(!picked.length || !job) return;
@@ -2310,6 +2346,8 @@ async function uploadFiles(list, kind, folderOf){
   };
   const newPhotoFolders = [];
   const folders = new Map(picked.map(f=>[f, folderFor(f)]));
+  // photos: ask once whether the customer should see them; photos saved after a "yes" are marked as they go in
+  const share = kind === 'photo' ? askShare(picked.length) : null;
   for(const name of newPhotoFolders){
     try{ await db.collection('house-files').add({ houseId, kind:'folder', name, uploadedAt: new Date().toISOString(), by: { type:'staff', id: user ? user.uid : '', name: staffName() } }); }
     catch(err){ console.error(err); }
@@ -2331,15 +2369,22 @@ async function uploadFiles(list, kind, folderOf){
       const type = asJpeg ? 'image/jpeg' : (file.type || (isPhoto ? 'image/heic' : 'application/octet-stream'));
       const stored = firebase.storage().ref().child(path);
       await stored.put(blob, { contentType: type });
+      const sharedAtSave = !!(share && share.yes);
       await ref.set({
         houseId, kind, name: file.name, path, url: await stored.getDownloadURL(),
         contentType: type, size: blob.size,
         caption: '', taskId: '', taskTitle: '', phase: '',
+        ...(sharedAtSave ? { shared: true, sharedAt: new Date().toISOString() } : {}),
         // from a dragged-in folder: that folder. Otherwise a photo goes into whichever folder is open.
         folder: folders.get(file) || (isPhoto && currentFolder !== ALL ? currentFolder : ''),
         by: { type: 'staff', id: user ? user.uid : '', name: staffName() },
         uploadedAt: new Date().toISOString(),
       });
+      if(share){
+        share.ids.push(ref.id);
+        // "yes" was pressed while this one was still saving: mark it now
+        if(share.yes && !sharedAtSave) await ref.update({ shared: true, sharedAt: new Date().toISOString() });
+      }
     } catch(err){ console.error(err); failed++; }
     done++; note();
   };
