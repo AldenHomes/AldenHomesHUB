@@ -232,7 +232,7 @@ html, body{max-width:100%; overflow-x:clip;}
       <div class="add-extras">
         <label>Needed by <input type="date" id="newDue"></label>
         <label><input type="checkbox" id="newHigh"> High priority</label>
-        <label class="pick-photo">+ Add photo<input type="file" id="newPhotos" accept="image/*,image/heic,image/heif" multiple class="file-hide"></label>
+        <label class="pick-photo">+ Add photo<input type="file" id="newPhotos" accept="image/*" multiple class="file-hide"></label>
         <span class="muted" id="newPhotoNote" style="color:var(--ink-soft); font-size:13px;"></span>
         <button type="button" class="pick-photo voice-btn" id="newVoiceBtn">Record voice note</button>
         <span id="newVoiceBox" class="new-voice"></span>
@@ -253,7 +253,7 @@ html, body{max-width:100%; overflow-x:clip;}
     <footer>Alden Homes internal tools — everyone on the team sees the same list.</footer>
     <!-- shared by every item's "Set date" and "Add photo" -->
     <input type="date" id="dueEdit" style="position:fixed; left:50%; top:40%; width:1px; height:1px; opacity:0; pointer-events:none; border:none; padding:0;" tabindex="-1" aria-hidden="true">
-    <input type="file" id="photoEdit" accept="image/*,image/heic,image/heif" multiple class="file-hide">
+    <input type="file" id="photoEdit" accept="image/*" multiple class="file-hide">
   </div>
 </div>
 
