@@ -846,6 +846,13 @@ const FOLLOW_UPS = [
   ['railstyle', ['610'], null, 'Deck Railing Style', 41, ()=>[['Black pickets', 'railing-black-pickets'], ['Cable railing', 'railing-cable'], ['White railing', 'railing-white']].map(([t, img])=>({ t, p:0, unit:'', img:MISC + img + '.jpg' }))],
 ];
 const VESTA_COLORS = ['Warm Teak', 'Natural Oak', 'Smokey Ash', 'Amber Cherry', 'Gilded Grain', 'Autumn Thistle', 'Aged Walnut', 'Dark Espresso', 'Driftwood', 'Sand Dollar'];
+// Stone Veneer choices (owner's Drohan Brick sample wall, 2026-12-14): [brand, photo prefix, profile, colour]
+const STONE_COLORS = [['Eldorado Stone', 'es', 'Stacked Stone', 'Alderwood'], ['Eldorado Stone', 'es', 'Stacked Stone', 'Daybreak'],
+  ['Eldorado Stone', 'es', 'Mountain Ledge', 'Asheville'], ['Eldorado Stone', 'es', 'Mountain Ledge', 'Charleston'],
+  ['Eldorado Stone', 'es', 'Cliffstone', 'Whitebark'], ['Eldorado Stone', 'es', 'Limestone', 'Grand Banks'],
+  ['Eldorado Stone', 'es', 'Vintage Ranch', 'Foxwood'], ['Eldorado Stone', 'es', 'Vintage Ranch', 'Dawnwood'],
+  ['StoneCraft', 'sc', 'Ledgestone', 'Tennessee'], ['StoneCraft', 'sc', 'Ledgestone', 'Chardonnay'], ['StoneCraft', 'sc', 'Ledgestone', 'Pennsylvania'],
+  ['StoneCraft', 'sc', 'Fieldstone', 'Bucktown'], ['Casa di Sassi', 'cds', 'EZ Ledge', 'Cremona'], ['Casa di Sassi', 'cds', 'EZ Ledge', 'Niveo']];
 const SHAKE_COLORS = [['Smart Styles', ['Country Beige', 'Wheat', 'Aspen White', 'Cypress', 'Pearl', 'Mocha', 'Saddle', 'Clay', 'Bone', 'Greystone', 'Rye', 'Driftwood']],
   ['Smart Styles Woodland', ['Black Walnut', 'Sedona Shadow', 'Mountain Ash', 'Rustic Gray']], ['Smart Styles Weathered', ['Gray Moss', 'Cottonwood', 'Aged Pewter', 'Stonehedge']]];
 const ZERO_ENTRY = [['ze_house', 'Zero Entry: Garage into House'], ['ze_deck', 'Zero Entry: Deck/Patio'], ['ze_door', 'Zero Entry: Front Door to Porch'], ['ze_walk', 'Zero Entry: Walk to Porch']];
@@ -1513,6 +1520,15 @@ function buildCatalog(cat){
     if(ext) ext.qs.splice(at, 0, { id:'standseam', bt:'', num:174, t:'Standing Seam Metal Roof', cc:ext.qs[at - 1].cc, line:'', room:ext, opt:1, type:'bt', v1:0, one:true, photo:true, vesta:true,
       c:[{ t:'None', p:0, unit:'', noimg:'No standing seam metal roof' }, ...['Ash Gray', 'Bone White', 'Brandywine', 'Brite Red', 'Charcoal', 'Colonial Red', 'Copper Penny', 'Dark Bronze', 'Evergreen', 'Hartford Green', 'Mansard Brown', 'Matte Black',
         'Medium Bronze', 'Patina Green', 'Patrician Bronze', 'Regal Blue', 'Regal White', 'Roman Blue', 'Sandstone', 'Slate Gray', 'Surrey Beige'].map(n=>({ t:'McElroy Metal standing seam - ' + n, p:0, unit:'', brand:'McElroy Metal standing seam', note:'metal roof color', img:'selection-photos/standing-seam/mcelroy-' + slugOf(n) + '.jpg' }))] }); }
+  /* STONE VENEER (owner, 2026-12-14: Drohan Brick's sample wall — "add a stone question in exterior"): right before Cast Stone, always asked,
+     no default ("No stone" is a choice; a plan can carry stone without a pricing-sheet line). The samples' labels gave brand + profile + colour;
+     pictures = the makers' own photos (Westlake Royal ES_/SC_Profile… for Eldorado Stone and StoneCraft, the Shopify swatch from a Casa di Sassi
+     retailer), centre-cropped 700px → selection-photos/stone/<es|sc|cds>-<slug>.jpg. Five "SS" samples (Boardwalk, DQ Elkwood, Special Gray
+     w/ White, Shinnecock Dry Ledge / Cobble Ledge) aren't in yet — brand unknown, no photos online. $0 until priced in Every price. */
+  { const ext = SECTIONS.find(r=>r.qs.some(q=>q.id === 'caststone')), at = ext ? ext.qs.findIndex(q=>q.id === 'caststone') : -1;
+    if(at >= 0) ext.qs.splice(at, 0, { id:'stone', bt:'', num:174, t:'Stone Veneer', cc:ext.qs[at].cc, line:'', room:ext, opt:1, type:'bt', v1:0, one:true, photo:true,
+      c:[{ t:'No stone', p:0, unit:'', noimg:'No stone on this home' },
+        ...STONE_COLORS.map(([brand, code, profile, n])=>({ t:brand + ' ' + profile + ' - ' + n, p:0, unit:'', brand:brand + ' ' + profile, note:'stone veneer', img:'selection-photos/stone/' + code + '-' + slugOf(n) + '.jpg' }))] }); }
   FOLLOW_UPS.forEach(([id, after, rid, title, cc, make, afterRe])=>{
     const parent = SECTIONS.flatMap(r=>r.qs).filter(q=>after.includes(q.bt) && (!rid || q.room.id === rid)); if(!parent.length) return;
     const sec = parent[0].room, at = sec.qs.lastIndexOf(parent[parent.length - 1]);
@@ -1753,7 +1769,7 @@ function lines(L){
       q.c.forEach((c, i)=>{
       const k = q.id + '#' + i, a = L.answers[k]; if(!a || !a.qty) return;
       if(/^no man door/i.test(c.t)) return;
-      if(c.t === 'None' && q.room.id === 'ext') return;   // "None" picked in Exterior isn't printed (owner, 2026-12-02)   // nothing to build or order, so it stays off the sheets (owner, 2026-12-02)
+      if((c.t === 'None' || c.t === 'No stone') && q.room.id === 'ext') return;   // "None" picked in Exterior isn't printed (owner, 2026-12-02)   // nothing to build or order, so it stays off the sheets (owner, 2026-12-02)
       out.push({ key:k, q, where:'', label:(q.col && FAUCET_COUNT[q.room.id] ? c.t + ' — ' + FAUCET_COUNT[q.room.id] : q.ceil ? ceilLabel(L, c, a.qty) : (q.fauc || q.sh || c.gb) && (c.model || c.kit) ? orderLabel(q, c, L) : q.id === 'fdcolor' ? 'Benjamin Moore ' + (a.label || '(name to come)') : c.txt ? c.t + ': ' + (a.label || '') : q.id === 'fdstyle' && c.model ? fdLabel(c, L) : c.spec ? (c.show || c.t) + ' — ' + c.spec : c.t) + (c.unit ? ' · ' + a.qty.toLocaleString('en-US') + ' ' + c.unit : a.qty > 1 && !c.ceilAdd ? ' × ' + a.qty : ''), price:a.price * a.qty, cost:0, std:false, count:a.qty, tbd: c.kf ? optPrice(headPriceKey(c, L, q)) == null : c.k ? optPrice(c.k) == null : c.ceilAdd ? ceilFt() == null : c.p == null });
       });
       const so = stdOf(q, L);
@@ -3220,7 +3236,7 @@ function sign(L){
    picture and a link to the maker's page. Benjamin Moore codes (typed or the front door colour) link straight to that colour. No prices.
    Download PDF keeps the links clickable (html2pdf adds them); the link is also printed as text for paper. */
 const DRAFT_PARTS = [
-  ['Outside', ['b171','cornerpost','compsiding','b173','b174','vesta','shakes','caststone','roof','standseam','fascia','soffit','spouting','b700','b701','b231','fdstyle','fdglass','fdcolor','b236','b232','b152','gdstyle','gdcolor','b160m','ttcolor','b610','railstyle','b616']],
+  ['Outside', ['b171','cornerpost','compsiding','b173','b174','vesta','shakes','stone','caststone','roof','standseam','fascia','soffit','spouting','b700','b701','b231','fdstyle','fdglass','fdcolor','b236','b232','b152','gdstyle','gdcolor','b160m','ttcolor','b610','railstyle','b616']],
   ['Inside', ['b218','b220','wcasing','b200','idstyle','b212','dhstyle','dhfin','b780','b562','b728','b724','b790','b500','fin_kit','fin_mbath','fin_bath2','fin_bath3','fin_powder','tubclr_mbath','tubclr_bath2','tubclr_bath3']]];
 const BM_CODE = /\b(?:HC|OC|AF|CSP|CC|CW|AC|2\d{3})-?\d{1,3}\b/i;
 function drafterLink(q, l){
@@ -3236,6 +3252,8 @@ function drafterLink(q, l){
   if(id === 'compsiding') return ['Everlast lap siding colors', 'https://www.everlastsiding.com/products#evercolor'];
   if(id === 'vesta') return ['Quality Edge Vesta plank colors', 'https://qualityedge.com/products/steel-siding/vesta-plank/'];
   if(id === 'shakes') return ['Exterior Portfolio shake & shingle colors', 'https://www.westlakeroyalbuildingproducts.com/siding-and-accessories/portsmouth/siding'];
+  if(id === 'stone') return /eldorado/i.test(t) ? ['Eldorado Stone colors', 'https://www.westlakeroyalbuildingproducts.com/stone/eldorado-stone']
+    : /stonecraft/i.test(t) ? ['StoneCraft colors', 'https://www.westlakeroyalbuildingproducts.com/stone/stonecraft'] : /casa di sassi/i.test(t) ? ['Casa di Sassi EZ Ledge', 'https://www.mdmstoneworks.com/products/casa-di-sassi-' + (/niveo/i.test(t) ? 'niveo' : 'cremona') + '-ez-ledge'] : null;
   if(id === 'caststone') return ['Cultured Stone Cast-Fit colors', 'https://www.westlakeroyalbuildingproducts.com/stone/cultured-stone/cast-fit'];
   if(id === 'roof') return ['GAF Timberline HDZ colors', 'https://www.gaf.com/en-us/roofing-materials/residential-roofing-materials/shingles/timberline-hdz'];
   if(id === 'standseam') return ['McElroy Metal residential colors', 'https://www.mcelroymetal.com/markets/residential/colors'];
