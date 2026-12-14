@@ -171,6 +171,8 @@
   .seg button + button{border-left:2px solid var(--steel-line);}
   .seg button.on{background:var(--navy); color:#fff;}
   footer{text-align:center; color:var(--ink-soft); font-size:12.5px; margin-top:26px;}
+/* file pickers: hidden but still in the page (iPhones can ignore a display:none picker) */
+.file-hide{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;clip:rect(0 0 0 0);pointer-events:none;}
 </style>
 </head>
 <body>
@@ -289,7 +291,7 @@
         <div class="btn-row">
           <label class="btn btn-dark" id="addPhotoBtn" style="cursor:pointer;">
             Add photos
-            <input type="file" id="photoInput" accept="image/*" multiple style="display:none;">
+            <input type="file" id="photoInput" accept="image/*" multiple class="file-hide">
           </label>
         </div>
         <div class="upload-note" id="uploadNote"></div>
@@ -307,7 +309,7 @@
     <textarea id="sheetText" maxlength="1000"></textarea>
     <div class="sheet-photos" id="sheetPhotos" style="display:none;">
       <span id="sheetThumbs" style="display:contents;"></span>
-      <label>+ Add a photo<input type="file" id="sheetPhotoInput" accept="image/*" multiple style="display:none;"></label>
+      <label>+ Add a photo<input type="file" id="sheetPhotoInput" accept="image/*" multiple class="file-hide"></label>
     </div>
     <div class="sheet-err" id="sheetErr"></div>
     <div class="btn-row" style="margin-top:6px;">
@@ -318,7 +320,7 @@
 </div>
 
 <!-- shared by every job's "Add photos" button -->
-<input type="file" id="taskPhotoInput" accept="image/*" multiple style="display:none;">
+<input type="file" id="taskPhotoInput" accept="image/*" multiple class="file-hide">
 <div class="toast" id="toast"></div>
 
 <div class="viewer" id="viewer">
@@ -965,6 +967,12 @@ $('viewerClose').addEventListener('click', ()=>$('viewer').classList.remove('sho
 $('viewer').addEventListener('click', e=>{ if(e.target === $('viewer')) $('viewer').classList.remove('show'); });
 
 /* adding photos: shrink each one on the phone first so it uploads quickly on a jobsite signal */
+// iPhones on iOS 17+ read their own HEIC photos, so let the picker hand them over without converting each one
+// first (that conversion kept the picker open with several photos). Older iPhones keep the plain list (they convert).
+(function(){
+  const m = navigator.userAgent.match(/(?:iPhone|iPad|iPod).*? OS (\d+)_/);
+  if(m && Number(m[1]) >= 17) ['photoInput', 'sheetPhotoInput', 'taskPhotoInput'].forEach(id=>{ const el = document.getElementById(id); if(el) el.accept = 'image/*,image/heic,image/heif'; });
+})();
 function shrinkPhoto(file){
   return new Promise((resolve, reject)=>{
     const url = URL.createObjectURL(file);
@@ -1017,13 +1025,20 @@ async function uploadPhotos(fileList, target){
 
 // the house screen's own button: photos of the house in general, into the open folder if there is one
 $('photoInput').addEventListener('change', e=>{
-  const files = e.target.files;
-  if(house) uploadPhotos(files, { houseId: house.id, taskId: '', folder: house.folder !== ALL ? house.folder : '' }).then(()=>{ e.target.value = ''; });
+  const files = Array.from(e.target.files || []);
+  e.target.value = '';
+  if(!files.length) return;
+  if(!house){ toast('The house is still loading. Wait a second and try again.'); return; }
+  toast(`Getting ${files.length} photo${files.length > 1 ? 's' : ''} ready…`, true);
+  uploadPhotos(files, { houseId: house.id, taskId: '', folder: house.folder !== ALL ? house.folder : '' });
 });
 // "Add photos" on a job
 $('taskPhotoInput').addEventListener('change', e=>{
-  const files = e.target.files;
-  uploadPhotos(files, photoTarget).then(()=>{ e.target.value = ''; });
+  const files = Array.from(e.target.files || []);
+  e.target.value = '';
+  if(!files.length) return;
+  toast(`Getting ${files.length} photo${files.length > 1 ? 's' : ''} ready…`, true);
+  uploadPhotos(files, photoTarget);
 });
 
 load();

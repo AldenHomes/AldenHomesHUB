@@ -169,6 +169,8 @@ html, body{max-width:100%; overflow-x:clip;}
     .filters select{flex:1 1 100%;}
     .item-tools{gap:6px 14px;}
   }
+/* file pickers: hidden but still in the page (iPhones can ignore a display:none picker) */
+.file-hide{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;clip:rect(0 0 0 0);pointer-events:none;}
 </style>
 <link rel="stylesheet" href="apple.css?v=32">
 <script src="apple.js?v=11"></script>
@@ -230,7 +232,7 @@ html, body{max-width:100%; overflow-x:clip;}
       <div class="add-extras">
         <label>Needed by <input type="date" id="newDue"></label>
         <label><input type="checkbox" id="newHigh"> High priority</label>
-        <label class="pick-photo">+ Add photo<input type="file" id="newPhotos" accept="image/*" multiple style="display:none;"></label>
+        <label class="pick-photo">+ Add photo<input type="file" id="newPhotos" accept="image/*,image/heic,image/heif" multiple class="file-hide"></label>
         <span class="muted" id="newPhotoNote" style="color:var(--ink-soft); font-size:13px;"></span>
         <button type="button" class="pick-photo voice-btn" id="newVoiceBtn">Record voice note</button>
         <span id="newVoiceBox" class="new-voice"></span>
@@ -251,7 +253,7 @@ html, body{max-width:100%; overflow-x:clip;}
     <footer>Alden Homes internal tools — everyone on the team sees the same list.</footer>
     <!-- shared by every item's "Set date" and "Add photo" -->
     <input type="date" id="dueEdit" style="position:fixed; left:50%; top:40%; width:1px; height:1px; opacity:0; pointer-events:none; border:none; padding:0;" tabindex="-1" aria-hidden="true">
-    <input type="file" id="photoEdit" accept="image/*" multiple style="display:none;">
+    <input type="file" id="photoEdit" accept="image/*,image/heic,image/heif" multiple class="file-hide">
   </div>
 </div>
 
@@ -413,11 +415,13 @@ async function uploadPhotos(fileList, itemId, houseId, startAt){
   const picked = Array.from(fileList || []).slice(0, 6);
   for(let i = 0; i < picked.length; i++){
     try{
-      const blob = await shrinkPhoto(picked[i]);
+      // a photo this phone can't shrink (an iPhone HEIC on an older phone) goes up as it is instead of failing
+      let blob = picked[i], ext = (picked[i].name.match(/\.([a-z0-9]+)$/i) || [, 'heic'])[1].toLowerCase(), type = picked[i].type || 'image/heic';
+      try{ blob = await shrinkPhoto(picked[i]); ext = 'jpg'; type = 'image/jpeg'; } catch(err){ console.warn('photo kept as is', err); }
       // kept in the same place as a home's photos, so the storage rules already cover it
-      const path = `houses/${houseId || 'punch-list'}/photos/punch-${itemId}-${(startAt || 0) + i}-${Date.now()}.jpg`;
+      const path = `houses/${houseId || 'punch-list'}/photos/punch-${itemId}-${(startAt || 0) + i}-${Date.now()}.${ext}`;
       const stored = firebase.storage().ref().child(path);
-      await stored.put(blob, { contentType: 'image/jpeg' });
+      await stored.put(blob, { contentType: type });
       urls.push(await stored.getDownloadURL());
       paths.push(path);
     } catch(err){ console.error('photo upload failed', err); failed++; }
