@@ -399,6 +399,9 @@ html, body{max-width:100%; overflow-x:clip;}
 .share-ask button{flex:1; border:1px solid var(--steel-line); background:#fff; color:var(--navy); border-radius:var(--radius); padding:10px 8px; font-size:14px; font-weight:700; font-family:inherit; cursor:pointer;}
 .share-ask button.yes{background:var(--good); border-color:var(--good); color:#fff;}
 html.apple.phone .share-ask{bottom:calc(84px + env(safe-area-inset-bottom));}
+/* Take photo: phones and tablets only (owner, 2026-12-14) — opens the camera, skips the photo picker */
+.cam-btn{display:none !important;}
+@media (hover:none) and (pointer:coarse){ .cam-btn{display:inline-flex !important; align-items:center;} .cam-btn + .btn{margin-left:0 !important;} }
 </style>
 <link rel="stylesheet" href="apple.css?v=32">
 <script src="apple.js?v=11"></script>
@@ -565,6 +568,10 @@ html.apple.phone .share-ask{bottom:calc(84px + env(safe-area-inset-bottom));}
           <div class="card-head">
             <div class="card-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/><circle cx="12" cy="13" r="4"/></svg></div>
             <h3>Photos <span class="muted" id="photoCount" style="font-size:12px; font-weight:400;"></span></h3>
+            <label class="btn btn-ghost cam-btn" style="cursor:pointer; margin-left:auto; padding:8px 14px;">
+              Take photo
+              <input type="file" id="photoCamera" accept="image/*" capture="environment" class="file-hide">
+            </label>
             <label class="btn btn-primary" style="cursor:pointer; margin-left:auto; padding:8px 14px;">
               Add photos
               <input type="file" id="photoInput" accept="image/*" multiple class="file-hide">
@@ -2328,7 +2335,7 @@ function askShare(count){
   document.body.appendChild(box);
   return share;
 }
-async function uploadFiles(list, kind, folderOf){
+async function uploadFiles(list, kind, folderOf, opts){
   const picked = Array.from(list || []);
   if(!picked.length || !job) return;
   const user = firebase.auth().currentUser;
@@ -2347,7 +2354,7 @@ async function uploadFiles(list, kind, folderOf){
   const newPhotoFolders = [];
   const folders = new Map(picked.map(f=>[f, folderFor(f)]));
   // photos: ask once whether the customer should see them; photos saved after a "yes" are marked as they go in
-  const share = kind === 'photo' ? askShare(picked.length) : null;
+  const share = kind === 'photo' && !(opts && opts.noAsk) ? askShare(picked.length) : null;
   for(const name of newPhotoFolders){
     try{ await db.collection('house-files').add({ houseId, kind:'folder', name, uploadedAt: new Date().toISOString(), by: { type:'staff', id: user ? user.uid : '', name: staffName() } }); }
     catch(err){ console.error(err); }
@@ -2394,6 +2401,14 @@ async function uploadFiles(list, kind, folderOf){
     : '';
 }
 $('planInput').addEventListener('change', e=>{ const l = e.target.files; uploadFiles(l, 'plan').then(()=>{ e.target.value = ''; }); });
+// Take photo (phones): one shot from the camera, uploaded straight away; no customer question (share later on the photo)
+$('photoCamera').addEventListener('change', e=>{
+  const l = Array.from(e.target.files || []);
+  e.target.value = '';
+  if(!l.length) return;
+  if(!job){ $('uploadNote').textContent = 'The home is still loading. Wait a second and try again.'; return; }
+  uploadFiles(l, 'photo', null, { noAsk: true });
+});
 $('photoInput').addEventListener('change', e=>{
   const l = Array.from(e.target.files || []);
   e.target.value = '';
