@@ -641,10 +641,17 @@
   @media (max-width:700px){ .qk-cols{columns:1} }
   .qk-p th{background:#c8bf98!important}.qk-tv{display:block;font-size:8.5px;font-style:normal;color:#666;text-transform:uppercase;letter-spacing:.03em}
   .qk tr.qk-ws td{height:28px}.qk td.qk-wv b{font-weight:700}.qk td.qk-note{height:22px}.qk-gap{display:inline-block;width:18px}
+  .qk .cc-t td.cc-l{width:auto;text-align:left;padding:4px 6px} .qk .cc-t td.cc-v{text-align:left}
+  .qk .qk-o{display:inline-block;max-width:100%;font-weight:700;margin:2px 12px 2px 0;padding-left:12px;text-indent:-12px;line-height:1.3}
+  .qk .qk-o::before{content:'';display:inline-block;width:7px;height:7px;border:1.3px solid #111;border-radius:50%;margin-right:5px;vertical-align:1px}
+  .qk .qk-o.std::after{content:' (std)';font-weight:400;font-size:10px;color:#555}
+  .qk .qk-o .cc-on{margin:0;text-indent:0} .qk .qk-o:has(.cc-on){padding-left:0;text-indent:0} .qk .qk-o:has(.cc-on)::before{display:none}
+  .qk .qk-a{display:block;margin:3px 0}
   .qk-bl{display:inline-block;min-width:64px;border-bottom:1px solid #111;text-align:center;font-weight:700}.qk-bl.wide{min-width:150px}
   .cc-rec{columns:2;column-gap:24px;margin:0;padding:8px 10px 8px 26px;font-size:12px}.cc-rec li{break-inside:avoid;margin:0 0 3px}.cc-rec span{color:#555}
   .cc-sig{display:flex;gap:16px;align-items:flex-end;margin-top:26px;font-size:13px}.cc-sig i{flex:1;border-bottom:1px solid #111;height:18px}
   @media (max-width:640px){ .cc-t td.cc-l{width:120px} .cc-rec{columns:1} }
+  @media print{ body.printdoc > :not(#root), .ai-fab, #aiFab, #sqCalc, #tvFs{display:none!important} }   /* the mic button printed as a circle on page 1 (owner, 2026-12-18) */
   @media print{ body.printdoc #root > :not(.docwrap){display:none!important} body.printdoc .doc, body.quote .doc{box-shadow:none;max-width:none;margin:0;padding:0;border-radius:0} body.quote{background:#fff} }
   @media print{ .top,.tabs,.totalbar,.noprint{display:none!important} body{background:#fff;padding:0} .card{box-shadow:none;border:1px solid #ccc} }
   /* new layout */
@@ -3708,21 +3715,21 @@ function quickSheet(L, kind){
       if(!plain.length) return;
       const anyPick = plain.some(got);
       const stdName = so.label ? tidy(so.label) : '', isStd = c=>so.idx === c.i || (stdName && tidy(c.t).toLowerCase() === stdName.toLowerCase());
-      if(plain.length === 1 && (!stdName || /^(none|no\b)/i.test(stdName))){ const c = plain[0], t = tidy(c.show || c.t); adds.push(got(c) ? `<b class="cc-on">${esc(t)}</b>` : esc(t)); return; }   // a yes / no extra
+      if(plain.length === 1 && (!stdName || /^(none|no\b)/i.test(stdName))){ const c = plain[0], t = tidy(c.show || c.t); adds.push(`<span class="qk-o">${got(c) ? `<b class="cc-on">${esc(t)}</b>` : esc(t)}</span>`); return; }   // a yes / no extra
       const word = c=>{ const a = ans(c) || {}; let t = tidy(c.show || brandOf(c.t)[1]); if(a.qty > 1) t += ' × ' + a.qty;
-        return got(c) ? `<b class="cc-on">${esc(t)}</b>` : !anyPick && isStd(c) ? `<u>${esc(t)}</u>` : esc(t); };
-      let val = plain.map(word).join(' <i>or</i> ');
-      if(stdName && !/^none$/i.test(stdName) && !plain.some(isStd)) val = (anyPick ? esc(stdName) : `<u>${esc(stdName)}</u>`) + ' <i>or</i> ' + val;
+        return `<span class="qk-o${isStd(c) ? ' std' : ''}">${got(c) ? `<b class="cc-on">${esc(t)}</b>` : !anyPick && isStd(c) ? `<u>${esc(t)}</u>` : esc(t)}</span>`; };
+      let val = plain.map(word).join('');
+      if(stdName && !/^none$/i.test(stdName) && !plain.some(isStd)) val = `<span class="qk-o std">${anyPick ? esc(stdName) : `<u>${esc(stdName)}</u>`}</span>` + val;
       const from = !P && (q.after || KADD_BT.includes(q.bt)) ? '<span class="cc-why">goes with a pricing pick</span>' : '';
       rows.push(`<tr><td class="cc-l"><em>${esc(name(q))}:</em>${from}</td><td class="cc-v${plain.length > 6 ? ' many' : ''}">${val}</td></tr>`);
     });
     const body = rows.join('') + shots.join('')
-      + (adds.length ? `<tr><td class="cc-l"><em>Add-ons</em><span class="qk-tv">circle any</span></td><td class="cc-v qk-add">${adds.join(' <i>·</i> ')}</td></tr>` : '')
-      + (amts.length ? `<tr><td class="cc-l"><em>Amounts</em></td><td class="cc-v qk-amt">${amts.join('<span class="qk-gap"></span>')}</td></tr>` : '')
+      + (adds.length ? `<tr><td class="cc-l"><em>Add-ons</em><span class="qk-tv">circle any</span></td><td class="cc-v qk-add">${adds.join('')}</td></tr>` : '')
+      + (amts.length ? `<tr><td class="cc-l"><em>Amounts</em></td><td class="cc-v qk-amt">${amts.map(a=>`<span class="qk-a">${a}</span>`).join('')}</td></tr>` : '')
       + `<tr><td class="cc-l"><em>Notes</em></td><td class="cc-v qk-note">${esc(((L.answers[noteKey(r)] || {}).label) || '')}</td></tr>`;
-    return rows.length || shots.length || adds.length || amts.length ? `<table class="cc-t ${P ? 'qk-p' : ''}"><thead><tr><th colspan="2">${esc(r.name)}</th></tr></thead><tbody>${body}</tbody></table>` : '';
+    return rows.length || shots.length || adds.length || amts.length ? `<table class="cc-t ${P ? 'qk-p' : ''}"><colgroup><col style="width:31%"><col></colgroup><thead><tr><th colspan="2">${esc(r.name)}</th></tr></thead><tbody>${body}</tbody></table>` : '';
   }).join('');
-  const feats = P ? `<table class="cc-t qk-p"><thead><tr><th colspan="2">Adding to the home</th></tr></thead><tbody><tr><td class="cc-l"><em>Circle any</em><span class="qk-tv">its lines are in its section below</span></td><td class="cc-v qk-add">${FEATURES.filter(f=>!f.dflt).map(f=>hasFeat(L, f) && L.answers['has:' + f.id] ? `<b class="cc-on">${esc(f.name)}</b>` : esc(f.name)).join(' <i>·</i> ')}</td></tr></tbody></table>` : '';
+  const feats = P ? `<table class="cc-t qk-p"><colgroup><col style="width:22%"><col></colgroup><thead><tr><th colspan="2">Adding to the home</th></tr></thead><tbody><tr><td class="cc-l"><em>Circle any</em><span class="qk-tv">its lines are in its section below</span></td><td class="cc-v qk-add">${FEATURES.filter(f=>!f.dflt).map(f=>`<span class="qk-o">${hasFeat(L, f) && L.answers['has:' + f.id] ? `<b class="cc-on">${esc(f.name)}</b>` : esc(f.name)}</span>`).join('')}</td></tr></tbody></table>` : '';
   return `<div class="docbar noprint"><span class="muted" style="font-size:13px">To keep a PDF: Print, then Save as PDF.</span><div class="grow"></div><button type="button" class="btn primary" id="docPrint">Print</button></div>
     <div class="docwrap"><div class="doc cc qk" id="quoteDoc">
     <div class="cc-top"><div><b>Name:</b><span>${esc([L.name, L.name2].filter(Boolean).join(' & '))}</span><b>Date:</b><span class="sm"></span></div>
