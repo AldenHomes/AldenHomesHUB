@@ -575,6 +575,12 @@
   .cc-on{display:inline-block;border:1.6px solid #111;border-radius:50%/60%;padding:0 7px;margin:1px}
   .cc-t td.cc-n{height:16px}
   .cc-t tr.cc-gap td{border:0;padding:0}
+  .doc.qk{font-size:12px}.qk-cols{columns:2;column-gap:14px}.qk .cc-t{margin:0 0 10px}.qk .cc-t th{font-size:13px;padding:4px 7px}
+  .qk .cc-t td{padding:3px 6px}.qk .cc-t td.cc-l{width:30%;text-align:left;font-size:10.5px;line-height:1.25}.qk .cc-t td.cc-v{text-align:left;line-height:1.5;font-size:11.5px}
+  @media (max-width:700px){ .qk-cols{columns:1} }
+  .qk-p th{background:#c8bf98!important}.qk-tv{display:block;font-size:8.5px;font-style:normal;color:#666;text-transform:uppercase;letter-spacing:.03em}
+  .qk tr.qk-ws td{height:28px}.qk td.qk-wv b{font-weight:700}.qk td.qk-note{height:22px}.qk-gap{display:inline-block;width:18px}
+  .qk-bl{display:inline-block;min-width:64px;border-bottom:1px solid #111;text-align:center;font-weight:700}.qk-bl.wide{min-width:150px}
   .cc-rec{columns:2;column-gap:24px;margin:0;padding:8px 10px 8px 26px;font-size:12px}.cc-rec li{break-inside:avoid;margin:0 0 3px}.cc-rec span{color:#555}
   .cc-sig{display:flex;gap:16px;align-items:flex-end;margin-top:26px;font-size:13px}.cc-sig i{flex:1;border-bottom:1px solid #111;height:18px}
   @media (max-width:640px){ .cc-t td.cc-l{width:120px} .cc-rec{columns:1} }
@@ -2255,7 +2261,7 @@ function shareSheetCard(L){
 /* ---------- screens ---------- */
 function render(){
   if(QUOTE){ document.body.classList.add('quote'); cur = QUOTE; view = 'customer'; $('totalbar').style.display = 'none'; $('root').innerHTML = quoteScreen(); return; }
-  document.body.classList.toggle('printdoc', tab === 'quote' || tab === 'summary' || tab === 'paper' || tab === 'circle');
+  document.body.classList.toggle('printdoc', tab === 'quote' || tab === 'summary' || tab === 'paper' || tab === 'circle' || tab === 'pcircle');
   document.body.classList.toggle('custview', view === 'customer');
   if(SHOW){ document.body.classList.add('show'); cur = SHOW; $('totalbar').style.display = 'none'; $('root').innerHTML = showScreen(); return; }
   document.querySelectorAll('#viewSw button').forEach(b=>b.classList.toggle('on', b.dataset.view === view));
@@ -2264,7 +2270,7 @@ function render(){
   const L = lead();
   // the page's title is the PDF's name when the sheet is saved from the browser or an iPad's Share menu (owner, 2026-12-02)
   if(!window.PAGE_TITLE0) window.PAGE_TITLE0 = document.title;
-  document.title = L && (tab === 'quote' || tab === 'summary' || tab === 'drafter' || tab === 'paper' || tab === 'circle') ? docFileNow(L) : window.PAGE_TITLE0;
+  document.title = L && (tab === 'quote' || tab === 'summary' || tab === 'drafter' || tab === 'paper' || tab === 'circle' || tab === 'pcircle') ? docFileNow(L) : window.PAGE_TITLE0;
   if(PRESENT && !L){
     $('totalbar').style.display = 'none';
     $('root').innerHTML = sync.state === 'missing' || sync.state === 'closed'
@@ -2675,14 +2681,14 @@ function nrHome(L){
   const sSub = lock ? 'Signed' : !open ? 'Opens once Pricing is confirmed' : n('full') + ' chosen so far';
   const canSign = lock || (open && ok);
   return `<div class="nr-home noprint"><h2>Where are we with this home?</h2><div class="nr-cards">
-    ${card(1, 'Pricing', pSub, lock || ok, `<button type="button" class="btn primary" data-nr-enter="v1">${lock || ok ? 'Open again' : n('v1') ? 'Keep going' : 'Start'} &rarr;</button>${ok || lock || (n('v1') && !custView()) ? '<button type="button" class="btn" data-tab="quote">See the pricing sheet</button>' : ''}`, open && !ok && !lock)}
-    ${card(2, 'Selections', sSub, lock, open ? `<button type="button" class="btn primary" data-nr-enter="full">${lock ? 'Open again' : n('full') ? 'Keep going' : 'Start'} &rarr;</button>${n('full') || lock ? '<button type="button" class="btn" data-tab="summary">See the selection sheet</button>' : ''}` : '<button type="button" class="btn" disabled>Finish Pricing first</button>')}
+    ${card(1, 'Pricing', pSub, lock || ok, `<button type="button" class="btn primary" data-nr-enter="v1">${lock || ok ? 'Open again' : n('v1') ? 'Keep going' : 'Start'} &rarr;</button>${ok || lock || (n('v1') && !custView()) ? '<button type="button" class="btn" data-tab="quote">See the pricing sheet</button>' : ''}${view === 'staff' && !lock ? '<button type="button" class="btn qk-print" data-tab="pcircle">Print the questionnaire</button>' : ''}`, open && !ok && !lock)}
+    ${card(2, 'Selections', sSub, lock, open ? `<button type="button" class="btn primary" data-nr-enter="full">${lock ? 'Open again' : n('full') ? 'Keep going' : 'Start'} &rarr;</button>${n('full') || lock ? '<button type="button" class="btn" data-tab="summary">See the selection sheet</button>' : ''}${view === 'staff' && !lock ? '<button type="button" class="btn qk-print" data-tab="circle">Print the questionnaire</button>' : ''}` : '<button type="button" class="btn" disabled>Finish Pricing first</button>')}
     ${card(3, 'Sign', lock ? 'Signed ' + nice(L.signedOn) : canSign ? 'Ready when they are' : 'Opens once the sheet is confirmed', lock, canSign ? `<button type="button" class="btn ${lock ? '' : 'good'}" data-tab="sign">${lock ? 'Signed copy' : 'Review and sign'}</button>` : '<button type="button" class="btn" disabled>Not ready yet</button>')}
-    </div>${view === 'staff' ? `<div class="nr-tools"><span>Office:</span><button type="button" class="btn sm" data-add-home="${L.id}">+ Price another home</button><button type="button" class="btn sm" data-tab="quote">Pricing sheet</button><button type="button" class="btn sm" data-tab="summary">Selection sheet</button><button type="button" class="btn sm" data-tab="vendors">For vendors</button><button type="button" class="btn sm" data-tab="drafter">For the drafter</button><button type="button" class="btn sm" data-tab="circle">Selections circle sheet</button><button type="button" class="btn sm" data-tab="codes">By cost code</button>${!locked(L) ? '<button type="button" class="btn sm nr-del" id="delLead">Delete this pricing</button>' : ''}</div>` : ''}</div>`;
+    </div>${view === 'staff' ? `<div class="nr-tools"><span>Office:</span><button type="button" class="btn sm" data-add-home="${L.id}">+ Price another home</button><button type="button" class="btn sm" data-tab="quote">Pricing sheet</button><button type="button" class="btn sm" data-tab="summary">Selection sheet</button><button type="button" class="btn sm" data-tab="vendors">For vendors</button><button type="button" class="btn sm" data-tab="drafter">For the drafter</button><button type="button" class="btn sm" data-tab="pcircle">Pricing questionnaire</button><button type="button" class="btn sm" data-tab="circle">Selections questionnaire</button><button type="button" class="btn sm" data-tab="codes">By cost code</button>${!locked(L) ? '<button type="button" class="btn sm nr-del" id="delLead">Delete this pricing</button>' : ''}</div>` : ''}</div>`;
 }
 function nrDoc(L){
-  const body = tab === 'quote' ? quoteTab(L) : tab === 'summary' ? summary(L) : tab === 'sign' ? sign(L) : tab === 'paper' ? paperForm(L) : tab === 'vendors' ? vendors(L) : tab === 'drafter' ? drafter(L) : tab === 'circle' ? circleSheet(L) : codes(L);
-  const title = { paper:'Signing form', quote:'Pricing sheet', summary:'Selection sheet', sign:locked(L) ? 'Signed copy' : 'Sign', vendors:'For vendors', drafter:'For the drafter', circle:'Selections circle sheet', codes:'By cost code' }[tab] || '';
+  const body = tab === 'quote' ? quoteTab(L) : tab === 'summary' ? summary(L) : tab === 'sign' ? sign(L) : tab === 'paper' ? paperForm(L) : tab === 'vendors' ? vendors(L) : tab === 'drafter' ? drafter(L) : tab === 'circle' ? circleSheet(L) : tab === 'pcircle' ? quickSheet(L, 'P') : codes(L);
+  const title = { paper:'Signing form', quote:'Pricing sheet', summary:'Selection sheet', sign:locked(L) ? 'Signed copy' : 'Sign', vendors:'For vendors', drafter:'For the drafter', circle:'Selections questionnaire', pcircle:'Pricing questionnaire', codes:'By cost code' }[tab] || '';
   return (PRESENT ? '' : nrHead(L, title, '<button type="button" class="btn sm" data-tab="home">&larr; Back to this home</button>')) + body;
 }
 function leadScreen(L){
@@ -2703,7 +2709,7 @@ function leadScreenOld(L){
   const tabs = [['v1','Pricing'],['quote','Pricing sheet'],['full','Selections'],['summary','Selection sheet'],['sign', locked(L) ? 'Signed copy' : 'Sign']]
     .map(([id, label])=>`<button type="button" class="tab ${tab===id?'on':''}" data-tab="${id}">${label}${id==='full' && left && !locked(L) ? `<span class="n">${left} to choose</span>` : ''}${id==='quote' && waiting(L).length ? `<span class="n">${waiting(L).length} to price</span>` : ''}</button>`).join('')
     + (staff ? [['vendors','For vendors'],['codes','By cost code']].map(([id,label])=>`<button type="button" class="tab staff ${tab===id?'on':''}" data-tab="${id}">${label}</button>`).join('') : '');
-  const body = tab === 'home' ? nrHome(L) : tab === 'v1' ? sheetView(L, 'v1') : tab === 'full' ? sheetView(L, 'full') : tab === 'quote' ? quoteTab(L) : tab === 'summary' ? summary(L) : tab === 'sign' ? sign(L) : tab === 'paper' ? paperForm(L) : tab === 'vendors' ? vendors(L) : tab === 'drafter' ? drafter(L) : tab === 'circle' ? circleSheet(L) : codes(L);
+  const body = tab === 'home' ? nrHome(L) : tab === 'v1' ? sheetView(L, 'v1') : tab === 'full' ? sheetView(L, 'full') : tab === 'quote' ? quoteTab(L) : tab === 'summary' ? summary(L) : tab === 'sign' ? sign(L) : tab === 'paper' ? paperForm(L) : tab === 'vendors' ? vendors(L) : tab === 'drafter' ? drafter(L) : tab === 'circle' ? circleSheet(L) : tab === 'pcircle' ? quickSheet(L, 'P') : codes(L);
   return `
     <div style="margin-top:18px;display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap">
       <div style="flex:1 1 320px">${PRESENT ? '<div class="eyebrow">Your selections</div>' : '<a href="#" id="backLeads" class="muted noprint" style="font-size:13px;text-decoration:none">&larr; All leads</a>'}
@@ -3107,9 +3113,9 @@ function quoteTab(L){
 /* PDF names (owner, 2026-11-23): "Robert Pitrovich - Avonlea - Pricing Sheet.pdf". The browser's Print → Save as PDF uses the same name. */
 const docFileBase = (L, kind, extra)=>[L.name, L.model, kind, extra].filter(Boolean).join(' - ').replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim();
 const docFileName = (L, kind, extra)=>docFileBase(L, kind, extra) + '.pdf';
-const docFileNow = L=>{ const v = viewVer >= 0 && (L.versions || [])[viewVer]; return tab === 'circle' ? docFileBase(L, 'Selections Circle Sheet') : tab === 'paper' ? docFileBase(L, 'Signing Form') : tab === 'drafter' ? docFileBase(L, 'Drafter Colors') : tab === 'summary' ? docFileBase(L, 'Selection Sheet' + (sumPhotos ? ' with photos' : '')) : docFileBase(L, 'Pricing Sheet', v ? v.at.slice(0, 10) : ''); };
+const docFileNow = L=>{ const v = viewVer >= 0 && (L.versions || [])[viewVer]; return tab === 'pcircle' ? docFileBase(L, 'Pricing Questionnaire') : tab === 'circle' ? docFileBase(L, 'Selections Questionnaire') : tab === 'paper' ? docFileBase(L, 'Signing Form') : tab === 'drafter' ? docFileBase(L, 'Drafter Colors') : tab === 'summary' ? docFileBase(L, 'Selection Sheet' + (sumPhotos ? ' with photos' : '')) : docFileBase(L, 'Pricing Sheet', v ? v.at.slice(0, 10) : ''); };
 let titleBeforePrint = '';
-window.addEventListener('beforeprint', ()=>{ const L = lead(); if(!L) return; titleBeforePrint = document.title; document.title = QUOTE ? docFileName(L, 'Pricing Sheet').slice(0, -4) : tab === 'summary' || tab === 'drafter' || tab === 'paper' || tab === 'circle' ? docFileNow(L) : docFileBase(L, 'Pricing Sheet'); });
+window.addEventListener('beforeprint', ()=>{ const L = lead(); if(!L) return; titleBeforePrint = document.title; document.title = QUOTE ? docFileName(L, 'Pricing Sheet').slice(0, -4) : tab === 'summary' || tab === 'drafter' || tab === 'paper' || tab === 'circle' || tab === 'pcircle' ? docFileNow(L) : docFileBase(L, 'Pricing Sheet'); });
 window.addEventListener('afterprint', ()=>{ if(titleBeforePrint){ document.title = titleBeforePrint; titleBeforePrint = ''; } });
 async function docPdf(btn, name){
   btn.disabled = true; const was = btn.textContent; btn.textContent = 'Making the PDF…';
@@ -3421,46 +3427,69 @@ function drafter(L){
    in the look of the office's old Word selection sheet, printed for THIS home: buyer details filled in, only the questions this home is asked on
    the Selections side (follow-ups appear only when their pricing line was picked), anything already chosen is circled, the standard underlined,
    and a box of what was decided at pricing. No prices, no part numbers (it sits in front of the buyer). */
-function circleSheet(L){
-  const dname = (DEVS.find(d=>d.code === L.dev) || {}).name || '';
-  const all = lines(L), chosenAt = l=>l.q.v1 && !l.std;
-  const recap = all.filter(chosenAt).map(l=>`<li><span>${esc(noPart(qTitle(l.q)))}${l.q.room && l.q.room.name && !/bath|powder/i.test(qTitle(l.q)) && /bath|powder/i.test(l.q.room.name) ? ' · ' + esc(l.q.room.name) : ''}:</span> ${esc(noPart(l.label).replace(/\s*\((style|layout|color) picked at selections\)/i, ''))}</li>`);
-  L.custom.filter(c=>!c.pending).forEach(c=>recap.push(`<li><span>Custom:</span> ${esc(c.desc || '')}</li>`));
+/* MEETING QUESTIONNAIRES (owner, 2026-12-18: "make the paper live"; "can not feel crazy overwhelming"): the helper's paper for the
+   PRICING meeting (tab 'pcircle') and the SELECTIONS meeting (tab 'circle'), in the look of the office's old Word sheets, filled with
+   this home's details. Per section: the real choices one per row (standard underlined; anything already picked circled), ONE
+   "Add-ons (circle any)" row for the yes/no extras, ONE "Amounts" row for $ / sq ft / ft write-ins, Notes. Pricing lists every optional
+   part (basement, third bath… as an "Adding to the home" row at the top) with its lines; Selections only what this home is asked, and
+   picture picks get a write-in line "on screen / TV" (filled when already picked). No prices, no part numbers. */
+function circleSheet(L){ return quickSheet(L, 'S'); }
+function quickSheet(L, kind){
+  const P = kind === 'P', dname = (DEVS.find(d=>d.code === L.dev) || {}).name || '';
+  // pricing: ask everything any optional part could add, as if every part were on
+  const LX = P ? { ...L, answers:{ ...L.answers, ...Object.fromEntries(FEATURES.map(f=>['has:' + f.id, { qty:1 }])) } } : L;
+  const tidy = t=>noPart(t).replace(/\s*\((style|layout|color|colou?r) picked at selections\)/ig, '').replace(/\s*\((each|per [^)]*|price typed[^)]*)\)/ig, '').replace(/^Upg\.?\s+(foundation\s+)?to\s+/i, '').replace(/^Upgrade to\s+/i, '').replace(/\s{2,}/g, ' ').trim();
+  const name = q=>noPart(qTitle(q)).replace(/ - (Master|Main|Third) Bath$/i, '').replace(/ - Patio\/Deck$/i, '');
   const brandOf = t=>{ const m = /^(.+?) - (.+)$/.exec(t); return m ? [m[1], m[2]] : ['', t]; };
-  const secs = sectionsFor(L, ROOMS).map(r=>{
-    const rows = r.qs.filter(q=>askedFor(q, L, true) && !isLotPrem(q)
-        && !(q.v1 && !q.fauc && !SEL_ALWAYS.includes(q.bt))                                  // decided at pricing: it's in the box at the top
-        && !(q.c.length === 1 && /^(custom|misc)/i.test(q.c[0].t + ' ' + q.t) && !q.v1)).map(q=>{   // BuilderTrend's blank custom lines: the NOTES rows cover them
-      const so = stdOf(q, L) || {};
-      let chs = choicesOf(q, L).filter(c=>!/^(none|no stone)$/i.test(c.t));
-      if(q.id === 'gdstyle'){ const lst = gdList(L); chs = chs.filter(c=>lst.includes(c.i)); }   // only the door family bought at pricing
+  const amtOf = (c, a)=>{ const u = isAllow(c.q, c) ? '$' : c.rate || /sq ?ft/i.test(c.unit || '') ? 'sq ft' : c.unit ? c.unit : '';
+    const v = a && a.qty ? (u === '$' ? money(Math.abs(a.price || 0)) : a.qty) : '';
+    return u === '$' ? `$ <span class="qk-bl">${esc(String(v).replace('$', ''))}</span>` : `<span class="qk-bl">${esc(String(v))}</span> ${esc(u)}`; };
+  const picture = q=>q.photo || q.door || q.gdoor || q.id === 'gdcolor';
+  const list = P ? PRICING.filter(r=>r.qs.some(q=>askedFor(q, LX, false))) : sectionsFor(L, ROOMS);
+  const secs = list.map(r=>{
+    const rows = [], adds = [], amts = [], shots = [];
+    r.qs.forEach(q=>{
+      if(P ? !askedFor(q, LX, false) : !askedFor(q, L, true)) return;
+      if(isLotPrem(q)){ if(P){ const a = L.answers[q.id + '#0']; amts.push(`Lot premium ${amtOf({ q, typed:true, t:'Lot premium' }, a)}`); } return; }
+      if(!P && q.v1 && !q.fauc && !SEL_ALWAYS.includes(q.bt)) return;                            // decided at pricing (see the pricing sheet)
+      if(P && (q.fauc || q.col)) return;                                                         // faucet styles are picked at selections
+      if(q.c.length === 1 && /^(custom|misc)/i.test(q.c[0].t + ' ' + q.t)) return;              // BuilderTrend's blank custom lines: Notes cover them
+      const so = stdOf(q, LX) || {};
+      let chs = choicesOf(q, LX).filter(c=>!/^(none|no stone)$/i.test(c.t));
+      if(q.id === 'gdstyle'){ const lst = gdList(L); chs = chs.filter(c=>lst.includes(c.i)); }
       if(q.id === 'gdcolor'){ const wd = gdWood(L), ra3 = gdUpg(L) === 'ra360'; chs = chs.filter(c=>(L.answers[q.id + '#' + c.i] || {}).qty || (!c.hide && (c.wood ? wd : /RA 360/.test(c.t) ? ra3 : !wd))); }
-      const picked = c=>{ const a = L.answers[q.id + '#' + c.i]; return a && (a.qty || a.label); };
-      const anyPick = chs.some(picked);
-      const isStd = c=>!anyPick && (so.idx === c.i || (so.label && noPart(c.t).toLowerCase() === noPart(so.label).toLowerCase()));
-      const word = c=>{ const a = L.answers[q.id + '#' + c.i] || {}; let t = brandOf(noPart(c.show || c.t))[1];
-        if(c.txt) t = noPart(c.t).replace(/:?\s*$/, '') + ': ' + (a.label ? a.label : '__________');
-        else if(a.qty > 1) t += ' × ' + a.qty;
-        return picked(c) ? `<b class="cc-on">${esc(t)}</b>` : isStd(c) ? `<u>${esc(t)}</u>` : esc(t); };
-      const groups = []; chs.forEach(c=>{ const b = brandOf(noPart(c.show || c.t))[0]; let g = groups.find(x=>x.b === b); if(!g){ g = { b, cs:[] }; groups.push(g); } g.cs.push(c); });
-      const many = chs.length > 7;
-      let val = groups.map(g=>(g.b ? `<span class="cc-br">${esc(g.b)}:</span> ` : '') + g.cs.map(word).join(many ? ' <i>·</i> ' : ' <i>or</i> ')).join(many ? '<br>' : ' <i>or</i> ');
-      if(chs.length === 1 && !chs[0].txt && !so.label) val = picked(chs[0]) ? '<b class="cc-on">Y</b> <i>or</i> N' : 'Y <i>or</i> <u>N</u>';
-      else if(so.label && !chs.some(c=>so.idx === c.i || noPart(c.t).toLowerCase() === noPart(so.label).toLowerCase()) && !/^none$/i.test(so.label))
-        val = (anyPick ? esc(noPart(so.label)) : `<u>${esc(noPart(so.label))}</u>`) + ' <i>or</i> ' + val;
-      const from = q.after || KADD_BT.includes(q.bt) ? '<span class="cc-why">goes with a pricing pick</span>' : '';
-      return `<tr><td class="cc-l">${q.bt && /^\d+$/.test(q.bt) ? `<small>${q.bt}</small> ` : ''}<em>${esc(noPart(qTitle(q)))}:</em>${from}</td><td class="cc-v${many ? ' many' : ''}">${val}</td></tr>`;
-    }).join('');
-    return rows ? `<table class="cc-t"><thead><tr><th colspan="2">${esc(r.name)}</th></tr></thead><tbody>${rows}<tr><td colspan="2" class="cc-n"><b>NOTES:</b></td></tr><tr><td colspan="2" class="cc-n">&nbsp;</td></tr></tbody></table>` : '';
+      const ans = c=>L.answers[q.id + '#' + c.i] || null, got = c=>{ const a = ans(c); return !!(a && (a.qty || a.label)); };
+      if(!P && picture(q)){                                                                      // chosen with the pictures: a line to write it on
+        const g = chs.filter(got).map(c=>noPart(c.show || brandOf(c.t)[1]));
+        shots.push(`<tr class="qk-ws"><td class="cc-l"><em>${esc(name(q))}:</em><span class="qk-tv">on screen / TV</span></td><td class="cc-v qk-wv">${g.length ? `<b>${esc(g.join(', '))}</b>` : ''}</td></tr>`); return; }
+      const plain = chs.filter(c=>!c.txt && !c.rate && !c.unit && !isAllow(q, c)), typed = chs.filter(c=>c.rate || c.unit || isAllow(q, c));
+      typed.forEach(c=>{ c.q = q; amts.push(`${esc(tidy(typed.length > 1 || plain.length ? (c.show || c.t) : name(q)))} ${amtOf(c, ans(c))}`); delete c.q; });
+      chs.filter(c=>c.txt).forEach(c=>amts.push(`${esc(noPart(c.t).replace(/:?\s*$/, ''))}: <span class="qk-bl wide">${esc((ans(c) || {}).label || '')}</span>`));
+      if(!plain.length) return;
+      const anyPick = plain.some(got);
+      const stdName = so.label ? tidy(so.label) : '', isStd = c=>so.idx === c.i || (stdName && tidy(c.t).toLowerCase() === stdName.toLowerCase());
+      if(plain.length === 1 && (!stdName || /^(none|no\b)/i.test(stdName))){ const c = plain[0], t = tidy(c.show || c.t); adds.push(got(c) ? `<b class="cc-on">${esc(t)}</b>` : esc(t)); return; }   // a yes / no extra
+      const word = c=>{ const a = ans(c) || {}; let t = tidy(c.show || brandOf(c.t)[1]); if(a.qty > 1) t += ' × ' + a.qty;
+        return got(c) ? `<b class="cc-on">${esc(t)}</b>` : !anyPick && isStd(c) ? `<u>${esc(t)}</u>` : esc(t); };
+      let val = plain.map(word).join(' <i>or</i> ');
+      if(stdName && !/^none$/i.test(stdName) && !plain.some(isStd)) val = (anyPick ? esc(stdName) : `<u>${esc(stdName)}</u>`) + ' <i>or</i> ' + val;
+      const from = !P && (q.after || KADD_BT.includes(q.bt)) ? '<span class="cc-why">goes with a pricing pick</span>' : '';
+      rows.push(`<tr><td class="cc-l"><em>${esc(name(q))}:</em>${from}</td><td class="cc-v${plain.length > 6 ? ' many' : ''}">${val}</td></tr>`);
+    });
+    const body = rows.join('') + shots.join('')
+      + (adds.length ? `<tr><td class="cc-l"><em>Add-ons</em><span class="qk-tv">circle any</span></td><td class="cc-v qk-add">${adds.join(' <i>·</i> ')}</td></tr>` : '')
+      + (amts.length ? `<tr><td class="cc-l"><em>Amounts</em></td><td class="cc-v qk-amt">${amts.join('<span class="qk-gap"></span>')}</td></tr>` : '')
+      + `<tr><td class="cc-l"><em>Notes</em></td><td class="cc-v qk-note">${esc(((L.answers[noteKey(r)] || {}).label) || '')}</td></tr>`;
+    return rows.length || shots.length || adds.length || amts.length ? `<table class="cc-t ${P ? 'qk-p' : ''}"><thead><tr><th colspan="2">${esc(r.name)}</th></tr></thead><tbody>${body}</tbody></table>` : '';
   }).join('');
-  return `<div class="docbar noprint"><div class="grow"></div><button type="button" class="btn" id="docPrint">Print</button><button type="button" class="btn" id="docPdf">Download PDF</button></div>
-    <div class="docwrap"><div class="doc cc" id="quoteDoc">
-    <div class="cc-top"><div><b>Name:</b><span>${esc([L.name, L.name2].filter(Boolean).join(' & '))}</span><b>Address:</b><span>${esc(L.address || '')}</span><b>Lot #:</b><span class="sm">${esc(L.lot || '')}</span></div>
-      <div><b>Floorplan:</b><span>${esc(L.model || '')}</span><b>Community:</b><span>${esc(dname)}</span><b>Date:</b><span class="sm"></span></div></div>
-    <h1 class="cc-h">Alden Homes<span>ALDEN COLLECTION HOMES · SELECTIONS</span></h1>
-    <p class="cc-how">Circle what the buyer picks. Underlined = the standard. Bold and circled = already chosen (change it if the buyer does).</p>
-    ${recap.length ? `<table class="cc-t"><thead><tr><th>Decided at the pricing meeting</th></tr></thead><tbody><tr><td><ul class="cc-rec">${recap.join('')}</ul></td></tr></tbody></table>` : ''}
-    ${secs || '<p class="muted">Nothing to choose at selections for this home yet.</p>'}
+  const feats = P ? `<table class="cc-t qk-p"><thead><tr><th colspan="2">Adding to the home</th></tr></thead><tbody><tr><td class="cc-l"><em>Circle any</em><span class="qk-tv">its lines are in its section below</span></td><td class="cc-v qk-add">${FEATURES.filter(f=>!f.dflt).map(f=>hasFeat(L, f) && L.answers['has:' + f.id] ? `<b class="cc-on">${esc(f.name)}</b>` : esc(f.name)).join(' <i>·</i> ')}</td></tr></tbody></table>` : '';
+  return `<div class="docbar noprint"><span class="muted" style="font-size:13px">To keep a PDF: Print, then Save as PDF.</span><div class="grow"></div><button type="button" class="btn primary" id="docPrint">Print</button></div>
+    <div class="docwrap"><div class="doc cc qk" id="quoteDoc">
+    <div class="cc-top"><div><b>Name:</b><span>${esc([L.name, L.name2].filter(Boolean).join(' & '))}</span><b>Date:</b><span class="sm"></span></div>
+      <div><b>Lot / development:</b><span>${esc([L.lot ? 'Lot ' + L.lot : '', dname].filter(Boolean).join(' · '))}</span><b>Home style:</b><span>${esc(L.model || '')}</span></div></div>
+    <h1 class="cc-h">Alden Homes · ${P ? 'Pricing Meeting' : 'Selections Meeting'}</h1>
+    <p class="cc-how">${P ? 'Circle only what changes. Underlined = standard: leave it if nothing changes. Write amounts and sizes on the Amounts line.' : 'Circle what they pick. Colors and styles with pictures are chosen on the screen or TV: write the pick on its line. Underlined = standard. For what was decided at pricing, see the pricing sheet.'}</p>
+    ${feats}<div class="qk-cols">${secs || '<p class="muted">Nothing to ask for this home.</p>'}</div>
     <div class="cc-sig"><span>Customer Signature:</span><i></i><i></i></div>
   </div></div>`;
 }
