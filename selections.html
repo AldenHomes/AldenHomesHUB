@@ -485,7 +485,7 @@
   .qr-b{padding:0 18px 16px 44px}
   .qr-b > .sel{border-top:none;padding-top:0}
   .qr-b > .sel > .sel-h > b,.qr-b > .sel > .sel-h .arrow{display:none}
-  .qr-f{display:flex;justify-content:flex-end;margin-top:12px}
+  .qr-f{display:flex;justify-content:flex-end;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px} .tv-here{margin-right:auto;font-size:13px;color:var(--ink-soft)}
   .qr-all{display:flex;align-items:center;gap:12px;justify-content:flex-end;margin-top:10px;font-size:13.5px;color:var(--ink-soft)}
   .roomnav button.allseen{background:#eef5ec} .roomnav button.allseen.on{background:var(--paper-2)}
   @media (max-width:640px){ .qr-h{flex-wrap:wrap;row-gap:4px} .qr-a{order:4;flex:1 1 100%;text-align:left;padding-left:28px} .qr-p{order:5;min-width:0;padding-left:28px} .qr-b{padding:0 12px 14px 12px} }
@@ -581,7 +581,12 @@
   .scan-todo b{display:block;font-weight:600;font-size:14px}.scan-todo small{display:block;font-size:12.5px;color:var(--ink-soft)}.scan-tb{display:flex;gap:6px;flex:none}
   @media (max-width:600px){ .scan-todo{flex-direction:column;align-items:flex-start} }
   .tv-btn{float:right;margin:2px 0 8px 10px}.tv-btn.on{background:var(--navy);color:#fff;border-color:var(--navy)}
-  .tv-bar{display:flex;align-items:center;gap:12px;justify-content:space-between;background:#eef1ea;border:1px solid #d6dccd;border-radius:var(--radius,3px);padding:8px 12px;margin:10px 0;font-size:14.5px}
+  .tv-bar{display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap;background:#eef1ea;border:1px solid #d6dccd;border-radius:var(--radius,3px);padding:8px 12px;margin:10px 0;font-size:14.5px}
+  .tv-bar small{color:var(--ink-soft);margin-left:6px} .tv-bar-r{display:flex;gap:8px;align-items:center;flex-wrap:wrap} .tv-tour-n{color:var(--ink-soft);font-size:13px}
+  .tv-bar-f{flex:1 1 100%} .tv-fins{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:13px;color:var(--ink-soft)}
+  .tv-fins button{border:1px solid var(--line);background:#fff;border-radius:20px;padding:3px 11px;font-size:12.5px;font-weight:700;color:var(--ink)} .tv-fins button.on{background:var(--navy);border-color:var(--navy);color:#fff}
+  .tv-tour-start{display:flex;align-items:center;gap:12px;margin:8px 0 4px;font-size:13.5px;color:var(--ink-soft)}
+  .tv-tile small{display:block;font-size:16px;color:#6b6f72;margin-top:2px} .tv-tile.dim{opacity:.45}
   .tv-card .tv-steps{margin:10px 0 0 20px;font-size:14.5px;line-height:1.55}.tv-linkrow{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}.tv-linkrow input{flex:1 1 320px;font-size:13px}
   .linkbtn{background:none;border:0;padding:0;color:var(--navy);text-decoration:underline;cursor:pointer;font:inherit}
   body.tvmode{background:#f7f6f1}body.tvmode .titlebar,body.tvmode .top,body.tvmode header{display:none!important}
@@ -2721,7 +2726,7 @@ function nrHead(L, title, btn){
 function nrRoom(L, k){
   const sv = sheetView(L, k); if(!PRESENT) nrMark(L, k, roomId);
   const head = PRESENT ? `<div class="nr-head noprint"><div class="nr-title" style="text-align:left">${k === 'v1' ? 'Your home' : 'Your selections'}</div></div>` : nrHead(L, k === 'v1' ? 'Pricing' : 'Selections', '<button type="button" class="btn sm" data-nr-leave="0">Save &amp; leave</button>');
-  return `${head}${tvBar(L)}${scanCard(L, k === 'v1' ? 'P' : 'S')}<div class="nr-grid"><div class="nr-main">${sv}</div>${nrSide(L, k)}</div>${addHomeHtml(L)}`;
+  return `${head}${tvBar(L)}${tvTourStart(L)}${scanCard(L, k === 'v1' ? 'P' : 'S')}<div class="nr-grid"><div class="nr-main">${sv}</div>${nrSide(L, k)}</div>${addHomeHtml(L)}`;
 }
 function nrHome(L){
   const n = k=>nrLines(L, k).length, lock = locked(L), open = nrOpen(L), ok = !!L.quoteOk;
@@ -3007,7 +3012,7 @@ function quietRow(q, L, r, k, seen, lock){
     ${!picked && !lock && !stdOf(q, L) && !isIncl(q, L) && !q.v1 ? '<div class="g-std">Nothing picked yet.</div>' : ''}
     ${customBlock(L, r, q)}
     ${!PRESENT && !cv ? `<div class="qnote noprint"><label class="f">Note for this question</label><textarea data-note="${esc(qNoteKey(q))}" maxlength="600" placeholder="Anything to remember about ${esc(qTitle(q))}" ${lock ? 'disabled' : ''}>${esc(note ? note.label : '')}</textarea></div>` : ''}
-    <div class="qr-f noprint"><button type="button" class="btn sm" data-qr-close="1">Done</button></div></div></div>`;
+    <div class="qr-f noprint">${tvTourHere(q, L)}<button type="button" class="btn sm" data-qr-close="1">Done</button></div></div></div>`;
 }
 
 // One meeting's worth of sections, with the list down the side. kind 'v1' = Pricing (the lines on the paper pricing sheet),
@@ -4008,9 +4013,15 @@ document.addEventListener('click', async e=>{
     const x = s0.todo[Number(i)]; if(x && !x.q) (x.secs || [x.r]).forEach(r=>nrMark(L0, kd === 'P' ? 'v1' : 'full', r)); scanTodoSet(L0, kd, s0.todo.filter((y, j)=>j !== Number(i))); render(); return; }
   const sad = t.closest('[data-scan-alldone]'); if(sad){ const L0 = lead(), kd = sad.dataset.scanAlldone, s0 = L0 && scanTodoOf(L0, kd); if(!s0) return;
     s0.todo.forEach(x=>{ if(!x.q) (x.secs || [x.r]).forEach(r=>nrMark(L0, kd === 'P' ? 'v1' : 'full', r)); }); scanTodoSet(L0, kd, []); render(); return; }
-  const tvs = t.closest('[data-tv-show]'); if(tvs){ const L0 = lead(); if(L0){ if(!tvUsesOther()) tvOpenWin(); tvSend(L0.id, tvs.dataset.tvShow); } return; }
+  const tvs = t.closest('[data-tv-show]'); if(tvs){ const L0 = lead(); if(L0){ if(!tvUsesOther()) tvOpenWin(); if(tvTour && tvTour.lead === L0.id) tvTour.q = tvs.dataset.tvShow; tvSend(L0.id, tvs.dataset.tvShow); } return; }
   if(t.closest('[data-tv-open]')){ tvOpenWin(); return; }
   if(t.closest('[data-tv-clear]')){ tvSend('', ''); return; }
+  const tvf = t.closest('[data-tv-fin]'); if(tvf){ const L0 = lead(), qid = tvTour && L0 && tvTour.lead === L0.id ? tvTour.q : TVNOW && TVNOW.q; if(L0 && qid) tvSend(L0.id, qid, tvf.dataset.tvFin); return; }
+  if(t.closest('[data-tv-tour]')){ const L0 = lead(); if(!L0) return; if(!tvUsesOther()) tvOpenWin();
+    const list = tvTourList(L0, tab), order = (tab === 'v1' ? PRICING : ROOMS).map(x=>x.id), here = order.indexOf(roomId);
+    const first = list.find(x=>order.indexOf(x.r.id) >= here) || list[0]; if(first) tvTourGo(L0, first); return; }
+  const tvst = t.closest('[data-tv-step]'); if(tvst && tvTour){ const L0 = lead(); if(!L0) return; const list = tvTourList(L0, tab), i = list.findIndex(x=>x.q.id === tvTour.q), nx = list[i + Number(tvst.dataset.tvStep)]; if(nx) tvTourGo(L0, nx); return; }
+  if(t.closest('[data-tv-tour-end]')){ tvTour = null; tvSend('', ''); return; }
   if(t.id === 'tvOther'){ try{ localStorage.setItem('alden.tvOther', t.checked ? '1' : '0'); } catch(e){} return; }
   if(t.closest('#tvGetLink')){ tvSetupCard(false); return; }
   if(t.closest('#tvReset')){ if(confirm('Make a new TV link? The TV will need the new link opened on it.')) tvSetupCard(true); return; }
@@ -4461,18 +4472,21 @@ function tvImg(q, c, L){
 }
 function tvDraw(){
   const logo = '<img class="tv-logo" src="icons/logo.png" alt="Alden Homes">';
-  const L = TVS.L, q = L && TVS.q ? qById(TVS.q) : null;
+  const [tqId, tFin] = String(TVS.q || '').split('@'), L = TVS.L, q = L && tqId ? qById(tqId) : null;
   if(TVS.state === 'nokey') { $('root').innerHTML = `<div class="tv-idle">${logo}<p>This TV link isn't set up.<br>In the hub: Selections → Settings → Showroom TV.</p></div>`; return; }
   tvFsBtn();
   if(!L || !q){ $('root').innerHTML = `<div class="tv-idle">${logo}${L ? `<p>Welcome, ${esc(L.name || '')}</p>` : ''}${TVS.state === 'offline' ? '<p class="tv-off">Reconnecting…</p>' : ''}</div>`; return; }
   const std = stdOf(q, L), anyPick = choicesOf(q, L).some(c=>!c.side && (L.answers[q.id + '#' + c.i] || {}).qty);
   const cs = choicesOf(q, L).filter(c=>!c.txt && !c.rate), brands = [...new Set(cs.map(c=>c.brand || ''))];
+  // a finish picked on the office's bar (faucets, hardware): every tile in that finish, or "not made in" where it isn't
+  cs.forEach(c=>{ if(!c.fins) return; const k = q.id + '#' + c.i; if(tFin && c.fins.includes(tFin)) tileFin[k] = tFin; else delete tileFin[k]; });
+  const finLine = c=>c.fins && c.fins.length > 1 ? `<small>${tFin && !c.fins.includes(tFin) ? 'Not made in ' + esc((FIN_LABEL[tFin] || '').toLowerCase()) : 'Made in ' + c.fins.map(f=>esc((FIN_LABEL[f] || f).toLowerCase())).join(', ')}</small>` : '';
   const tile = c=>{ const on = !!(L.answers[q.id + '#' + c.i] || {}).qty || (!anyPick && std && (std.idx != null && std.idx >= 0 ? c.i === std.idx : c.t === std.label));
     const name = c.show || (c.brand && c.t.startsWith(c.brand) ? c.t.slice(c.brand.length).replace(/^\s*-\s*/, '') : c.t), im = tvImg(q, c, L);
     const pic = im ? `<img src="${esc(im)}" alt="" loading="lazy">` : c.hex ? `<i style="background:${esc(c.hex)}"></i>` : `<i class="tv-noimg">${esc(c.noimg || '')}</i>`;
-    return `<div class="tv-tile ${on ? 'on' : ''}">${pic}<b>${esc(noPart(name))}</b>${on ? '<span class="tv-ok">&#10003; Chosen</span>' : ''}</div>`; };
+    return `<div class="tv-tile ${on ? 'on' : ''} ${tFin && c.fins && !c.fins.includes(tFin) ? 'dim' : ''}">${pic}<b>${esc(noPart(name))}</b>${finLine(c)}${on ? '<span class="tv-ok">&#10003; Chosen</span>' : ''}</div>`; };
   tvFsBtn();
-  $('root').innerHTML = `<div class="tv-wrap"><div class="tv-top">${logo}<div><h1>${esc(qTitle(q))}</h1><span>${esc(q.room ? q.room.name : '')}</span></div></div>
+  $('root').innerHTML = `<div class="tv-wrap"><div class="tv-top">${logo}<div><h1>${esc(qTitle(q))}</h1><span>${esc(q.room ? q.room.name : '')}${tFin ? ' · shown in ' + esc((FIN_LABEL[tFin] || '').toLowerCase()) : ''}</span></div></div>
     ${brands.map(b=>`${b ? `<h2 class="tv-brand">${esc(noPart(b))}</h2>` : ''}<div class="tv-grid">${cs.filter(c=>(c.brand || '') === b).map(tile).join('')}</div>`).join('')}</div>`;
 }
 // office side: "Show on TV" on picture questions, and a bar while something is on the TV
@@ -4480,8 +4494,37 @@ let TVNOW = null;   // { id, q } what this office sent last
 const tvAble = q=>!!(q && (q.photo || q.door || q.gdoor || q.id === 'gdcolor'));
 let tvKeyAsked = false;
 const tvBtn = q=>view === 'staff' && !PRESENT && tvAble(q) ? ((!tvKeyAsked && (tvKeyAsked = true) && setTimeout(()=>tvKey().catch(()=>{}), 0)), '') + `<button type="button" class="btn sm tv-btn noprint ${TVNOW && TVNOW.q === q.id ? 'on' : ''}" data-tv-show="${esc(q.id)}">${TVNOW && TVNOW.q === q.id ? '&#10003; On the TV' : 'Show on TV'}</button>` : '';
-function tvBar(L){ if(!TVNOW || PRESENT || view !== 'staff' || !L || TVNOW.id !== L.id) return ''; const q = qById(TVNOW.q);
-  return `<div class="tv-bar noprint"><span>On the TV: <b>${esc(q ? qTitle(q) : '')}</b></span><span style="display:flex;gap:8px"><button type="button" class="btn sm" data-tv-open="1">Open the TV window</button><button type="button" class="btn sm" data-tv-clear="1">Clear the TV</button></span></div>`; }
+/* TV FINISHES + PICTURE TOUR (owner, 2026-12-18: faucets on the TV only showed one finish; "a button at the top of pricing and selections…
+   click through those specific questions where pictures help when they get to those questions in the conversation"):
+   - a question whose pictures come in finishes gets "Show in:" buttons on the TV bar; the TV then shows every tile in that finish
+     (q sent as '<id>@<finish>', the server keeps it as text), "Not made in …" where a style isn't made in it.
+   - "Show the picture questions on the TV" (top of both meetings) steps through every picture question this home is asked, in order:
+     each step opens that row here and puts it on the TV; Back / Next / Done on the bar. */
+const tvFins = (q, L)=>{ if(!q) return []; const cs = choicesOf(q, L).filter(c=>c.fins); return Object.keys(FIN_LABEL).filter(f=>cs.some(c=>c.fins.includes(f))); };
+let tvTour = null;     // { lead, tab, q } — the picture question the tour is on
+// inside the open row during the tour: Back / Next right where the rep is looking (the bar is at the top of the page)
+function tvTourHere(q, L){ if(!tvTour || tvTour.lead !== L.id || tvTour.tab !== tab || tvTour.q !== q.id || PRESENT || view !== 'staff') return '';
+  const list = tvTourList(L, tab), i = list.findIndex(x=>x.q.id === q.id), nx = list[i + 1];
+  return `<span class="tv-here">Picture question ${i + 1} of ${list.length}</span>${i > 0 ? '<button type="button" class="btn sm" data-tv-step="-1">&larr; Back</button>' : ''}${nx ? `<button type="button" class="btn sm primary" data-tv-step="1">Next on the TV: ${esc(qTitle(nx.q))} &rarr;</button>` : '<button type="button" class="btn sm" data-tv-tour-end="1">Done with pictures</button>'}`; }
+function tvTourList(L, k){ const out = []; (k === 'v1' ? PRICING : ROOMS).forEach(r=>r.qs.forEach(q=>{ if(shownFor(q, L, k === 'full') && tvAble(q)) out.push({ r, q }); })); return out; }
+function tvTourGo(L, item){
+  tvTour = { lead:L.id, tab, q:item.q.id }; roomId = item.r.id; qOpen = { lead:cur, tab, room:roomId, id:item.q.id };
+  const qs = item.r.qs.filter(q=>shownFor(q, L, tab === 'full')); gIdx = Math.max(0, qs.findIndex(q=>q.id === item.q.id));
+  tvSend(L.id, item.q.id); render(); qScrollTo(item.q.id);
+}
+function tvTourStart(L){ if(view !== 'staff' || PRESENT || !L || (tab !== 'v1' && tab !== 'full')) return '';
+  const n = tvTourList(L, tab).length; if(!n || (tvTour && tvTour.lead === L.id && tvTour.tab === tab)) return '';
+  return `<div class="tv-tour-start noprint"><button type="button" class="btn sm" data-tv-tour="1">Show the picture questions on the TV</button><span>${n} question${n === 1 ? '' : 's'} with pictures in ${tab === 'v1' ? 'Pricing' : 'Selections'}</span></div>`; }
+function tvBar(L){ if(!L || PRESENT || view !== 'staff') return '';
+  const touring = tvTour && tvTour.lead === L.id && tvTour.tab === tab;
+  if(!touring && (!TVNOW || TVNOW.id !== L.id)) return '';
+  const q = qById(touring ? tvTour.q : TVNOW.q), fins = tvFins(q, L), on = TVNOW && TVNOW.q === (q && q.id) ? TVNOW.fin || '' : '';
+  const finBtns = fins.length > 1 ? `<span class="tv-fins">Show in: ${fins.map(f=>`<button type="button" class="${on === f ? 'on' : ''}" data-tv-fin="${f}">${esc(FIN_LABEL[f])}</button>`).join('')}${on ? '<button type="button" data-tv-fin="">Their finish</button>' : ''}</span>` : '';
+  let tour = '';
+  if(touring){ const list = tvTourList(L, tab), i = list.findIndex(x=>x.q.id === tvTour.q), nx = list[i + 1];
+    tour = `<span class="tv-tour-n">${i + 1} of ${list.length}</span><button type="button" class="btn sm" data-tv-step="-1" ${i <= 0 ? 'disabled' : ''}>&larr; Back</button>${nx ? `<button type="button" class="btn sm primary" data-tv-step="1">Next: ${esc(qTitle(nx.q))} &rarr;</button>` : ''}<button type="button" class="btn sm" data-tv-tour-end="1">Done with pictures</button>`; }
+  return `<div class="tv-bar noprint"><span>${touring ? 'Picture questions' : 'On the TV'}: <b>${esc(q ? qTitle(q) : '')}</b>${q && q.room ? ` <small>${esc(q.room.name)}</small>` : ''}</span>
+    <span class="tv-bar-r">${tour}${touring ? '' : '<button type="button" class="btn sm" data-tv-clear="1">Clear the TV</button>'}<button type="button" class="btn sm" data-tv-open="1">Open the TV window</button></span>${finBtns ? `<div class="tv-bar-f">${finBtns}</div>` : ''}</div>`; }
 /* TV WINDOW ON THIS COMPUTER (owner, 2026-12-18: "connect to the tv over wifi as second screen… click the show on tv button and it just
    launches another tab for them to drag onto the other screen"): the first "Show on TV" opens the TV page in its own window (named
    'aldenTV', so later presses reuse it). The key is fetched once (tvSetup) and kept in TVKEY. Opened in the click itself so Safari
@@ -4496,8 +4539,8 @@ function tvOpenWin(){
   if(!TVKEY) tvKey().then(k=>{ try{ tvWin.location.href = pageUrl() + '?tv=' + encodeURIComponent(k); } catch(e){} }).catch(()=>{});
   toast('TV window opened: drag it onto the TV, then press Full screen on it');
 }
-async function tvSend(id, q){
-  try{ const r = await selApi({ action:'tvShow', id, q }); TVNOW = id ? { id, q } : null; render();
+async function tvSend(id, q, fin){
+  try{ const r = await selApi({ action:'tvShow', id, q: q && fin ? q + '@' + fin : q }); TVNOW = id ? { id, q, fin: fin || '' } : null; render();
     if(!r.setup) toast('No TV is set up yet: Settings → Showroom TV'); else toast(id ? 'On the TV now' : 'TV cleared'); }
   catch(e){ toast('Couldn\'t reach the TV. Check the internet and try again.'); }
 }
