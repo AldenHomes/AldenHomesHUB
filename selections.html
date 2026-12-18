@@ -600,6 +600,13 @@
   #tvFs{position:fixed;right:18px;bottom:18px;z-index:9;background:var(--navy);color:#fff;border:0;border-radius:var(--radius,3px);padding:12px 20px;font:600 16px system-ui,-apple-system,sans-serif;cursor:pointer;opacity:.85}
   .tv-idle{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;text-align:center}
   .tv-idle .tv-logo{width:min(46vw,640px)}.tv-idle p{font-size:clamp(22px,2.6vw,40px);color:var(--navy);margin:0}.tv-idle .tv-off{font-size:18px;color:var(--ink-soft)}
+  body.tvmode{padding:0!important} body.tvmode #root.wrap{max-width:none;margin:0;padding:0}
+  .tv-split{display:flex;min-height:100vh}.tv-split .tv-wrap,.tv-split .tv-idle{flex:1;min-width:0}
+  .tv-side{flex:none;width:clamp(220px,17vw,320px);height:100vh;position:sticky;top:0;overflow:auto;background:#fff;border-right:1px solid #e2e0d8;padding:22px 10px 40px}
+  .tv-side-h{font-size:15px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#6b6f72;margin:0 8px 8px}
+  .tv-side-s{font-size:14px;color:#8a8d90;margin:14px 8px 4px}
+  .tv-side button{display:flex;gap:8px;width:100%;text-align:left;border:none;background:none;padding:8px 10px;border-radius:4px;font:600 clamp(15px,1.15vw,20px)/1.25 system-ui,-apple-system,"Segoe UI",sans-serif;color:#4B4F54;cursor:pointer}
+  .tv-side button i{flex:none;width:16px;font-style:normal;color:#3f7a4e} .tv-side button:hover{background:#f1f0ea} .tv-side button.on{background:#4B4F54;color:#fff} .tv-side button.on i{color:#fff}
   .tv-wrap{padding:3vw 4vw}.tv-top{display:flex;align-items:center;gap:28px;margin-bottom:2vw}.tv-top .tv-logo{width:180px}
   .tv-top h1{font-size:clamp(28px,3.4vw,56px);color:var(--navy);margin:0;font-family:system-ui,-apple-system,sans-serif}.tv-top span{font-size:clamp(16px,1.5vw,24px);color:var(--ink-soft)}
   .tv-brand{font-size:clamp(18px,1.6vw,28px);color:var(--ink);margin:1.6vw 0 .8vw;font-family:system-ui,-apple-system,sans-serif}
@@ -4477,6 +4484,12 @@ async function tvPoll(){
   } catch(e){ TVS.err++; if(TVS.err === 6){ TVS.state = 'offline'; tvDraw(); } }
   setTimeout(tvPoll, 1500);
 }
+let tvChan = null; try{ tvChan = new BroadcastChannel('aldenTV'); } catch(e){}
+document.addEventListener('click', e=>{ if(!TVK) return; const b = e.target.closest('[data-tvside]'); if(!b) return;
+  TVS.q = b.dataset.tvside; tvDraw(); if(tvChan) tvChan.postMessage({ lead: TVS.id, q: b.dataset.tvside }); });
+if(tvChan && !TVK) tvChan.onmessage = ev=>{ const m = ev.data || {}, L = lead(); if(!L || m.lead !== L.id || !m.q) return;
+  const k = (qById(m.q) || {}).v1 && !(qById(m.q) || {}).fauc ? 'v1' : 'full'; if(tab !== k) tab = k;
+  const it = tvTourList(L, tab).find(x=>x.q.id === m.q); if(it) tvTourGo(L, it); };
 function tvFsBtn(){ let b = document.getElementById('tvFs');
   if(!b){ b = document.createElement('button'); b.id = 'tvFs'; b.type = 'button'; b.textContent = 'Full screen'; b.onclick = ()=>{ const d = document.documentElement; (d.requestFullscreen || d.webkitRequestFullscreen || (()=>{})).call(d); }; document.body.appendChild(b); }
   b.style.display = document.fullscreenElement || document.webkitFullscreenElement ? 'none' : ''; }
@@ -4490,6 +4503,14 @@ function tvDraw(){
   const [tqId, tFin] = String(TVS.q || '').split('@'), L = TVS.L, q = L && tqId ? qById(tqId) : null;
   if(TVS.state === 'nokey') { $('root').innerHTML = `<div class="tv-idle">${logo}<p>This TV link isn't set up.<br>In the hub: Selections → Settings → Showroom TV.</p></div>`; return; }
   tvFsBtn();
+  /* TV SIDE LIST (owner, 2026-12-18: "on the tv picture view… the list on the left side to jump to any of the picture areas"): the TV
+     window is on the office computer's second screen, so it can be clicked. The list shows that meeting's picture questions; a click
+     shows it here at once and tells the office window (same browser, BroadcastChannel 'aldenTV') to open it and send it properly. */
+  const meet = q ? (q.v1 && !q.fauc ? 'v1' : 'full') : (TVS.meet || 'full'); if(q) TVS.meet = meet;
+  const side = L ? (()=>{ let last = ''; const list = tvTourList(L, meet); if(!list.length) return '';
+    return `<nav class="tv-side"><div class="tv-side-h">${meet === 'v1' ? 'Pricing' : 'Selections'} · pictures</div>${list.map(x=>{ const g = x.r.id !== last ? `<div class="tv-side-s">${esc(x.r.name)}</div>` : ''; last = x.r.id;
+      return g + `<button type="button" class="${q && q.id === x.q.id ? 'on' : ''}" data-tvside="${esc(x.q.id)}">${qAns(x.q, L).ch ? '<i>&#10003;</i>' : '<i></i>'}${esc(qTitle(x.q))}</button>`; }).join('')}</nav>`; })() : '';
+  if(L && !q){ $('root').innerHTML = `<div class="tv-split">${side}<div class="tv-idle">${logo}<p>Welcome, ${esc(L.name || '')}</p>${TVS.state === 'offline' ? '<p class="tv-off">Reconnecting…</p>' : ''}</div></div>`; return; }
   if(!L || !q){ $('root').innerHTML = `<div class="tv-idle">${logo}${L ? `<p>Welcome, ${esc(L.name || '')}</p>` : ''}${TVS.state === 'offline' ? '<p class="tv-off">Reconnecting…</p>' : ''}</div>`; return; }
   const std = stdOf(q, L), anyPick = choicesOf(q, L).some(c=>!c.side && (L.answers[q.id + '#' + c.i] || {}).qty);
   const cs = choicesOf(q, L).filter(c=>!c.txt && !c.rate), brands = [...new Set(cs.map(c=>c.brand || ''))];
@@ -4501,8 +4522,11 @@ function tvDraw(){
     const pic = im ? `<img src="${esc(im)}" alt="" loading="lazy">` : c.hex ? `<i style="background:${esc(c.hex)}"></i>` : `<i class="tv-noimg">${esc(c.noimg || '')}</i>`;
     return `<div class="tv-tile ${on ? 'on' : ''} ${tFin && c.fins && !c.fins.includes(tFin) ? 'dim' : ''}">${pic}<b>${esc(noPart(name))}</b>${finLine(c)}${on ? '<span class="tv-ok">&#10003; Chosen</span>' : ''}</div>`; };
   tvFsBtn();
-  $('root').innerHTML = `<div class="tv-wrap"><div class="tv-top">${logo}<div><h1>${esc(qTitle(q))}</h1><span>${esc(q.room ? q.room.name : '')}${tFin ? ' · shown in ' + esc((FIN_LABEL[tFin] || '').toLowerCase()) : ''}</span></div></div>
-    ${brands.map(b=>`${b ? `<h2 class="tv-brand">${esc(noPart(b))}</h2>` : ''}<div class="tv-grid">${cs.filter(c=>(c.brand || '') === b).map(tile).join('')}</div>`).join('')}</div>`;
+  const sideY = (document.querySelector('.tv-side') || {}).scrollTop || 0;
+  $('root').innerHTML = `<div class="tv-split">${side}<div class="tv-wrap"><div class="tv-top">${logo}<div><h1>${esc(qTitle(q))}</h1><span>${esc(q.room ? q.room.name : '')}${tFin ? ' · shown in ' + esc((FIN_LABEL[tFin] || '').toLowerCase()) : ''}</span></div></div>
+    ${brands.map(b=>`${b ? `<h2 class="tv-brand">${esc(noPart(b))}</h2>` : ''}<div class="tv-grid">${cs.filter(c=>(c.brand || '') === b).map(tile).join('')}</div>`).join('')}</div></div>`;
+  const sd = document.querySelector('.tv-side'); if(sd){ sd.scrollTop = sideY; const on = sd.querySelector('.on'); if(on && (on.offsetTop < sd.scrollTop || on.offsetTop > sd.scrollTop + sd.clientHeight - 40)) on.scrollIntoView({ block:'center' }); }
+  window.scrollTo(0, 0);
 }
 // office side: "Show on TV" on picture questions, and a bar while something is on the TV
 let TVNOW = null;   // { id, q } what this office sent last
