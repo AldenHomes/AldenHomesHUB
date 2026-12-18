@@ -536,6 +536,7 @@
   .tv-card .tv-steps{margin:10px 0 0 20px;font-size:14.5px;line-height:1.55}.tv-linkrow{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}.tv-linkrow input{flex:1 1 320px;font-size:13px}
   .linkbtn{background:none;border:0;padding:0;color:var(--navy);text-decoration:underline;cursor:pointer;font:inherit}
   body.tvmode{background:#f7f6f1}body.tvmode .titlebar,body.tvmode .top,body.tvmode header{display:none!important}
+  #tvFs{position:fixed;right:18px;bottom:18px;z-index:9;background:var(--navy);color:#fff;border:0;border-radius:var(--radius,3px);padding:12px 20px;font:600 16px system-ui,-apple-system,sans-serif;cursor:pointer;opacity:.85}
   .tv-idle{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;text-align:center}
   .tv-idle .tv-logo{width:min(46vw,640px)}.tv-idle p{font-size:clamp(22px,2.6vw,40px);color:var(--navy);margin:0}.tv-idle .tv-off{font-size:18px;color:var(--ink-soft)}
   .tv-wrap{padding:3vw 4vw}.tv-top{display:flex;align-items:center;gap:28px;margin-bottom:2vw}.tv-top .tv-logo{width:180px}
@@ -3721,8 +3722,10 @@ document.addEventListener('click', async e=>{
   const nj = t.closest('[data-nr-jump]'); if(nj){ const [rid, qid] = nj.dataset.nrJump.split('|'), r = nrList(L, tab).find(x=>x.id === rid); if(r){ roomId = rid; const qs = r.qs.filter(q=>shownFor(q, L, tab === 'full')), i = qid ? qs.findIndex(q=>q.id === qid) : 0; gIdx = Math.max(0, i); render(); window.scrollTo(0, 0); } return; }
   const nl = t.closest('[data-nr-leave]'); if(nl){ if(nl.dataset.nrLeave === '1' && tab === 'v1' && L.quoteOk && !locked(L)){ if(!L.v1Snap) L.v1Snap = snapAll(L); if(L.stage !== 'v2'){ L.stage = 'v2'; L.updated = iso(new Date()); } } tab = 'home'; viewVer = -1; render(); syncTick(); window.scrollTo(0, 0); return; }
   const tb = t.closest('[data-tab]'); if(tb){ viewVer = -1; tab = tb.dataset.tab; if(tab === 'v1' && !PRICING.some(x=>x.id === roomId)) roomId = PRICING[0].id; if(tab === 'full' && !ROOMS.some(x=>x.id === roomId)) roomId = ROOMS[0].id; render(); window.scrollTo(0, 0); return; }
-  const tvs = t.closest('[data-tv-show]'); if(tvs){ const L0 = lead(); if(L0) tvSend(L0.id, tvs.dataset.tvShow); return; }
+  const tvs = t.closest('[data-tv-show]'); if(tvs){ const L0 = lead(); if(L0){ if(!tvUsesOther()) tvOpenWin(); tvSend(L0.id, tvs.dataset.tvShow); } return; }
+  if(t.closest('[data-tv-open]')){ tvOpenWin(); return; }
   if(t.closest('[data-tv-clear]')){ tvSend('', ''); return; }
+  if(t.id === 'tvOther'){ try{ localStorage.setItem('alden.tvOther', t.checked ? '1' : '0'); } catch(e){} return; }
   if(t.closest('#tvGetLink')){ tvSetupCard(false); return; }
   if(t.closest('#tvReset')){ if(confirm('Make a new TV link? The TV will need the new link opened on it.')) tvSetupCard(true); return; }
   if(t.closest('#tvCopy')){ const b = $('tvLinkBox'); try{ await navigator.clipboard.writeText(b.value); toast('Link copied'); } catch(e){ b.select(); } return; }
@@ -4159,6 +4162,10 @@ async function tvPoll(){
   } catch(e){ TVS.err++; if(TVS.err === 6){ TVS.state = 'offline'; tvDraw(); } }
   setTimeout(tvPoll, 1500);
 }
+function tvFsBtn(){ let b = document.getElementById('tvFs');
+  if(!b){ b = document.createElement('button'); b.id = 'tvFs'; b.type = 'button'; b.textContent = 'Full screen'; b.onclick = ()=>{ const d = document.documentElement; (d.requestFullscreen || d.webkitRequestFullscreen || (()=>{})).call(d); }; document.body.appendChild(b); }
+  b.style.display = document.fullscreenElement || document.webkitFullscreenElement ? 'none' : ''; }
+document.addEventListener('fullscreenchange', ()=>{ if(TVK) tvFsBtn(); }); document.addEventListener('webkitfullscreenchange', ()=>{ if(TVK) tvFsBtn(); });
 function tvImg(q, c, L){
   if(q.id === 'gdstyle' && c.gd) return gdPic(c.gd, (gdColorOf(L) || {}).hex || '#f1f1ec', 520) || '';
   let im = ''; try{ im = tileImg(q, c, L) || ''; } catch(e){} return im || c.img || '';
@@ -4167,6 +4174,7 @@ function tvDraw(){
   const logo = '<img class="tv-logo" src="icons/logo.png" alt="Alden Homes">';
   const L = TVS.L, q = L && TVS.q ? qById(TVS.q) : null;
   if(TVS.state === 'nokey') { $('root').innerHTML = `<div class="tv-idle">${logo}<p>This TV link isn't set up.<br>In the hub: Selections → Settings → Showroom TV.</p></div>`; return; }
+  tvFsBtn();
   if(!L || !q){ $('root').innerHTML = `<div class="tv-idle">${logo}${L ? `<p>Welcome, ${esc(L.name || '')}</p>` : ''}${TVS.state === 'offline' ? '<p class="tv-off">Reconnecting…</p>' : ''}</div>`; return; }
   const std = stdOf(q, L), anyPick = choicesOf(q, L).some(c=>!c.side && (L.answers[q.id + '#' + c.i] || {}).qty);
   const cs = choicesOf(q, L).filter(c=>!c.txt && !c.rate), brands = [...new Set(cs.map(c=>c.brand || ''))];
@@ -4174,15 +4182,31 @@ function tvDraw(){
     const name = c.show || (c.brand && c.t.startsWith(c.brand) ? c.t.slice(c.brand.length).replace(/^\s*-\s*/, '') : c.t), im = tvImg(q, c, L);
     const pic = im ? `<img src="${esc(im)}" alt="" loading="lazy">` : c.hex ? `<i style="background:${esc(c.hex)}"></i>` : `<i class="tv-noimg">${esc(c.noimg || '')}</i>`;
     return `<div class="tv-tile ${on ? 'on' : ''}">${pic}<b>${esc(noPart(name))}</b>${on ? '<span class="tv-ok">&#10003; Chosen</span>' : ''}</div>`; };
+  tvFsBtn();
   $('root').innerHTML = `<div class="tv-wrap"><div class="tv-top">${logo}<div><h1>${esc(qTitle(q))}</h1><span>${esc(q.room ? q.room.name : '')}</span></div></div>
     ${brands.map(b=>`${b ? `<h2 class="tv-brand">${esc(noPart(b))}</h2>` : ''}<div class="tv-grid">${cs.filter(c=>(c.brand || '') === b).map(tile).join('')}</div>`).join('')}</div>`;
 }
 // office side: "Show on TV" on picture questions, and a bar while something is on the TV
 let TVNOW = null;   // { id, q } what this office sent last
 const tvAble = q=>!!(q && (q.photo || q.door || q.gdoor || q.id === 'gdcolor'));
-const tvBtn = q=>view === 'staff' && !PRESENT && tvAble(q) ? `<button type="button" class="btn sm tv-btn noprint ${TVNOW && TVNOW.q === q.id ? 'on' : ''}" data-tv-show="${esc(q.id)}">${TVNOW && TVNOW.q === q.id ? '&#10003; On the TV' : 'Show on TV'}</button>` : '';
+let tvKeyAsked = false;
+const tvBtn = q=>view === 'staff' && !PRESENT && tvAble(q) ? ((!tvKeyAsked && (tvKeyAsked = true) && setTimeout(()=>tvKey().catch(()=>{}), 0)), '') + `<button type="button" class="btn sm tv-btn noprint ${TVNOW && TVNOW.q === q.id ? 'on' : ''}" data-tv-show="${esc(q.id)}">${TVNOW && TVNOW.q === q.id ? '&#10003; On the TV' : 'Show on TV'}</button>` : '';
 function tvBar(L){ if(!TVNOW || PRESENT || view !== 'staff' || !L || TVNOW.id !== L.id) return ''; const q = qById(TVNOW.q);
-  return `<div class="tv-bar noprint"><span>On the TV: <b>${esc(q ? qTitle(q) : '')}</b></span><button type="button" class="btn sm" data-tv-clear="1">Clear the TV</button></div>`; }
+  return `<div class="tv-bar noprint"><span>On the TV: <b>${esc(q ? qTitle(q) : '')}</b></span><span style="display:flex;gap:8px"><button type="button" class="btn sm" data-tv-open="1">Open the TV window</button><button type="button" class="btn sm" data-tv-clear="1">Clear the TV</button></span></div>`; }
+/* TV WINDOW ON THIS COMPUTER (owner, 2026-12-18: "connect to the tv over wifi as second screen… click the show on tv button and it just
+   launches another tab for them to drag onto the other screen"): the first "Show on TV" opens the TV page in its own window (named
+   'aldenTV', so later presses reuse it). The key is fetched once (tvSetup) and kept in TVKEY. Opened in the click itself so Safari
+   doesn't block it. The TV page has a "Full screen" button for after it's dragged onto the TV. */
+let TVKEY = '', tvWin = null;
+const tvUsesOther = ()=>{ try{ return localStorage.getItem('alden.tvOther') === '1'; } catch(e){ return false; } };
+async function tvKey(){ if(!TVKEY){ const r = await selApi({ action:'tvSetup' }); TVKEY = r.key; } return TVKEY; }
+function tvOpenWin(){
+  if(tvWin && !tvWin.closed) return;
+  tvWin = window.open(TVKEY ? pageUrl() + '?tv=' + encodeURIComponent(TVKEY) : 'about:blank', 'aldenTV', 'popup,width=1280,height=760');
+  if(!tvWin){ toast('Your browser blocked the TV window. Allow pop-ups for this site, then press Show on TV again.'); return; }
+  if(!TVKEY) tvKey().then(k=>{ try{ tvWin.location.href = pageUrl() + '?tv=' + encodeURIComponent(k); } catch(e){} }).catch(()=>{});
+  toast('TV window opened: drag it onto the TV, then press Full screen on it');
+}
 async function tvSend(id, q){
   try{ const r = await selApi({ action:'tvShow', id, q }); TVNOW = id ? { id, q } : null; render();
     if(!r.setup) toast('No TV is set up yet: Settings → Showroom TV'); else toast(id ? 'On the TV now' : 'TV cleared'); }
@@ -4199,6 +4223,8 @@ function tvCard(){
       <li>Make the window full screen. Leave it open: it shows the Alden logo until a rep presses <b>Show on TV</b>.</li>
       <li><b>Mac with an Apple TV:</b> Control Center → Screen Mirroring → pick the TV → <b>Use As Separate Display</b>. Drag this window onto the TV, then full screen.</li></ol>
       <div class="tv-linkrow"><input type="text" readonly value="${esc(tvLink)}" id="tvLinkBox"><button type="button" class="btn sm" id="tvCopy">Copy link</button><a class="btn sm" href="mailto:?subject=${encodeURIComponent('Alden Homes showroom TV link')}&body=${encodeURIComponent('Open this on the computer hooked up to the TV:\n\n' + tvLink)}">Email me the link</a></div>
+      <p style="margin-top:12px;font-size:14px"><b>Easiest:</b> if the TV is a second screen of this computer, you don't need the link at all. Pressing <b>Show on TV</b> opens the TV window; drag it onto the TV and press <b>Full screen</b>.</p>
+      <label style="display:flex;gap:8px;align-items:center;margin-top:8px;font-size:14px"><input type="checkbox" id="tvOther" ${tvUsesOther() ? 'checked' : ''}> The TV runs on a different device (don't open a TV window on this computer)</label>
       <p class="muted" style="font-size:13px;margin-top:8px">Only open this link on the showroom TV. If it ever ends up somewhere else, <button type="button" class="linkbtn" id="tvReset">make a new link</button> (the old one stops working).</p>`
     : `<p class="muted">Shows the picture choices (siding, faucets, doors…) big on the showroom TV while you talk. Set it up once.</p><button type="button" class="btn primary" id="tvGetLink" style="margin-top:8px">Set up the TV</button>`}</div>`;
 }
