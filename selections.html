@@ -531,6 +531,20 @@
   .g-nav .g-next span{font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
   .g-nav .g-back{background:transparent;border-color:transparent;color:var(--ink-soft)} .g-nav .g-back:hover{border-color:var(--line);color:var(--navy)}
   .g-std{font-size:13.5px;color:var(--ink-soft);margin-top:12px}
+  .file-hide{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;left:-9999px}
+  .scan-ov{position:fixed;inset:0;background:rgba(20,24,30,.45);z-index:60;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:4vh 12px}
+  .scan-box{background:#fff;border-radius:var(--radius,3px);max-width:720px;width:100%;padding:20px 22px;box-shadow:0 10px 40px rgba(0,0,0,.25)}
+  .scan-box h2{margin:0 0 4px;color:var(--navy)}.scan-box h3{margin:16px 0 6px;font-size:15px;color:var(--navy)}
+  .scan-row{display:flex;gap:10px;align-items:flex-start;padding:8px 6px;border-top:1px solid #ece9df;cursor:pointer}.scan-row input{margin-top:3px;width:18px;height:18px}
+  .scan-row b{display:block;font-weight:600;font-size:14.5px}.scan-row small{display:block;font-size:12.5px;color:var(--ink-soft)}.scan-row small.cl{color:#9a5a12}
+  .scan-row.unsure{background:#fff8ea}.scan-row.clash{background:#fff3e6}
+  .scan-btns{display:flex;justify-content:flex-end;gap:10px;margin-top:16px;position:sticky;bottom:0;background:#fff;padding-top:10px}
+  .scan-spin{width:34px;height:34px;border:4px solid #dfe3d8;border-top-color:var(--navy);border-radius:50%;margin:18px auto 4px;animation:scanspin 1s linear infinite}@keyframes scanspin{to{transform:rotate(360deg)}}
+  .scan-card{border:1px solid #e3cf9e;background:#fff9ec;border-radius:var(--radius,3px);padding:12px 14px;margin:10px 0}
+  .scan-ch{display:flex;justify-content:space-between;gap:10px;margin-bottom:6px}.scan-ch b{color:#7a5418}
+  .scan-todo{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:7px 0;border-top:1px solid #f0e3c4}
+  .scan-todo b{display:block;font-weight:600;font-size:14px}.scan-todo small{display:block;font-size:12.5px;color:var(--ink-soft)}.scan-tb{display:flex;gap:6px;flex:none}
+  @media (max-width:600px){ .scan-todo{flex-direction:column;align-items:flex-start} }
   .tv-btn{float:right;margin:2px 0 8px 10px}.tv-btn.on{background:var(--navy);color:#fff;border-color:var(--navy)}
   .tv-bar{display:flex;align-items:center;gap:12px;justify-content:space-between;background:#eef1ea;border:1px solid #d6dccd;border-radius:var(--radius,3px);padding:8px 12px;margin:10px 0;font-size:14.5px}
   .tv-card .tv-steps{margin:10px 0 0 20px;font-size:14.5px;line-height:1.55}.tv-linkrow{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}.tv-linkrow input{flex:1 1 320px;font-size:13px}
@@ -2281,7 +2295,7 @@ function render(){
   if(styleEdit){ $('totalbar').style.display = 'none'; $('root').innerHTML = stylesScreen(); return; }
   tellNav();
   $('totalbar').style.display = L && !['home', 'v1', 'full'].includes(tab) ? '' : 'none';
-  $('root').innerHTML = L ? leadScreen(L) : leadsScreen();
+  $('root').innerHTML = (L ? leadScreen(L) : leadsScreen()) + (L && scanReview && scanReview.id === L.id ? scanReviewHtml() : '');
   if(L && !['home', 'v1', 'full'].includes(tab)) $('totalIn').innerHTML = totalBar(L);
   save();
 }
@@ -2672,7 +2686,7 @@ function nrHead(L, title, btn){
 function nrRoom(L, k){
   const sv = sheetView(L, k); if(!PRESENT) nrMark(L, k, roomId);
   const head = PRESENT ? `<div class="nr-head noprint"><div class="nr-title" style="text-align:left">${k === 'v1' ? 'Your home' : 'Your selections'}</div></div>` : nrHead(L, k === 'v1' ? 'Pricing' : 'Selections', '<button type="button" class="btn sm" data-nr-leave="0">Save &amp; leave</button>');
-  return `${head}${tvBar(L)}<div class="nr-grid"><div class="nr-main">${sv}</div>${nrSide(L, k)}</div>`;
+  return `${head}${tvBar(L)}${scanCard(L, k === 'v1' ? 'P' : 'S')}<div class="nr-grid"><div class="nr-main">${sv}</div>${nrSide(L, k)}</div>`;
 }
 function nrHome(L){
   const n = k=>nrLines(L, k).length, lock = locked(L), open = nrOpen(L), ok = !!L.quoteOk;
@@ -2680,9 +2694,9 @@ function nrHome(L){
   const pSub = lock ? 'Signed' : ok ? 'Confirmed ' + nice(L.quoteOk) : open ? 'Changed since it was confirmed' : n('v1') ? n('v1') + ' chosen so far' : 'Not started';
   const sSub = lock ? 'Signed' : !open ? 'Opens once Pricing is confirmed' : n('full') + ' chosen so far';
   const canSign = lock || (open && ok);
-  return `<div class="nr-home noprint"><h2>Where are we with this home?</h2><div class="nr-cards">
-    ${card(1, 'Pricing', pSub, lock || ok, `<button type="button" class="btn primary" data-nr-enter="v1">${lock || ok ? 'Open again' : n('v1') ? 'Keep going' : 'Start'} &rarr;</button>${ok || lock || (n('v1') && !custView()) ? '<button type="button" class="btn" data-tab="quote">See the pricing sheet</button>' : ''}${view === 'staff' && !lock ? '<button type="button" class="btn qk-print" data-tab="pcircle">Print the questionnaire</button>' : ''}`, open && !ok && !lock)}
-    ${card(2, 'Selections', sSub, lock, open ? `<button type="button" class="btn primary" data-nr-enter="full">${lock ? 'Open again' : n('full') ? 'Keep going' : 'Start'} &rarr;</button>${n('full') || lock ? '<button type="button" class="btn" data-tab="summary">See the selection sheet</button>' : ''}${view === 'staff' && !lock ? '<button type="button" class="btn qk-print" data-tab="circle">Print the questionnaire</button>' : ''}` : '<button type="button" class="btn" disabled>Finish Pricing first</button>')}
+  return `${scanCard(L, 'P')}${scanCard(L, 'S')}<div class="nr-home noprint"><h2>Where are we with this home?</h2><div class="nr-cards">
+    ${card(1, 'Pricing', pSub, lock || ok, `<button type="button" class="btn primary" data-nr-enter="v1">${lock || ok ? 'Open again' : n('v1') ? 'Keep going' : 'Start'} &rarr;</button>${ok || lock || (n('v1') && !custView()) ? '<button type="button" class="btn" data-tab="quote">See the pricing sheet</button>' : ''}${view === 'staff' && !lock ? '<button type="button" class="btn qk-print" data-tab="pcircle">Print the questionnaire</button><button type="button" class="btn qk-print" data-scan="P">Scan the filled-in paper</button>' : ''}`, open && !ok && !lock)}
+    ${card(2, 'Selections', sSub, lock, open ? `<button type="button" class="btn primary" data-nr-enter="full">${lock ? 'Open again' : n('full') ? 'Keep going' : 'Start'} &rarr;</button>${n('full') || lock ? '<button type="button" class="btn" data-tab="summary">See the selection sheet</button>' : ''}${view === 'staff' && !lock ? '<button type="button" class="btn qk-print" data-tab="circle">Print the questionnaire</button><button type="button" class="btn qk-print" data-scan="S">Scan the filled-in paper</button>' : ''}` : '<button type="button" class="btn" disabled>Finish Pricing first</button>')}
     ${card(3, 'Sign', lock ? 'Signed ' + nice(L.signedOn) : canSign ? 'Ready when they are' : 'Opens once the sheet is confirmed', lock, canSign ? `<button type="button" class="btn ${lock ? '' : 'good'}" data-tab="sign">${lock ? 'Signed copy' : 'Review and sign'}</button>` : '<button type="button" class="btn" disabled>Not ready yet</button>')}
     </div>${view === 'staff' ? `<div class="nr-tools"><span>Office:</span><button type="button" class="btn sm" data-add-home="${L.id}">+ Price another home</button><button type="button" class="btn sm" data-tab="quote">Pricing sheet</button><button type="button" class="btn sm" data-tab="summary">Selection sheet</button><button type="button" class="btn sm" data-tab="vendors">For vendors</button><button type="button" class="btn sm" data-tab="drafter">For the drafter</button><button type="button" class="btn sm" data-tab="pcircle">Pricing questionnaire</button><button type="button" class="btn sm" data-tab="circle">Selections questionnaire</button><button type="button" class="btn sm" data-tab="codes">By cost code</button>${!locked(L) ? '<button type="button" class="btn sm nr-del" id="delLead">Delete this pricing</button>' : ''}</div>` : ''}</div>`;
 }
@@ -3427,6 +3441,119 @@ function drafter(L){
    in the look of the office's old Word selection sheet, printed for THIS home: buyer details filled in, only the questions this home is asked on
    the Selections side (follow-ups appear only when their pricing line was picked), anything already chosen is circled, the standard underlined,
    and a box of what was decided at pricing. No prices, no part numbers (it sits in front of the buyer). */
+
+/* ---------- SCAN THE FILLED-IN QUESTIONNAIRE (owner, 2026-12-18) ----------
+   "Scan the paper" on the Pricing / Selections card: photos of the pages (phone camera or files) are shrunk and sent with this home's KEY
+   (the same questions and choices the questionnaire prints) to selectionsApi scanRead, which asks Claude to read the marks. Nothing is
+   put on the sheet until the person reviews: sure picks start ticked, unsure ones and anything that would REPLACE a pick already made
+   on screen start unticked (owner: on-screen answers win unless accepted). After applying, a "From the paper" card lists what is still
+   open: unclear marks, sections with nothing marked, and (Selections) picture picks left blank — each with "Fill it in" or "Mark
+   complete". Stored on the sheet as answers['scan:P' | 'scan:S'] = { label: JSON { at, todo:[{ r, q, t, why }] } }. */
+function scanQs(L, kind){
+  const P = kind === 'P';
+  const LX = P ? { ...L, answers:{ ...L.answers, ...Object.fromEntries(FEATURES.map(f=>['has:' + f.id, { qty:1 }])) } } : L;
+  const out = [];
+  (P ? PRICING : sectionsFor(L, ROOMS)).forEach(r=>r.qs.forEach(q=>{
+    if(P ? !askedFor(q, LX, false) : !askedFor(q, L, true)) return;
+    if(!P && q.v1 && !q.fauc && !SEL_ALWAYS.includes(q.bt)) return;
+    if(P && (q.fauc || q.col)) return;
+    if(q.c.length === 1 && /^(custom|misc)/i.test(q.c[0].t + ' ' + q.t)) return;
+    let chs = choicesOf(q, LX).filter(c=>!/^(none|no stone)$/i.test(c.t));
+    if(q.id === 'gdstyle'){ const lst = gdList(L); chs = chs.filter(c=>lst.includes(c.i)); }
+    if(q.id === 'gdcolor'){ const wd = gdWood(L), ra3 = gdUpg(L) === 'ra360'; chs = chs.filter(c=>!c.hide && (c.wood ? wd : /RA 360/.test(c.t) ? ra3 : !wd)); }
+    out.push({ r, q, chs });
+  }));
+  return out;
+}
+function scanKey(L, kind){
+  const key = scanQs(L, kind).map(({ r, q, chs })=>({ q:q.id, t:noPart(qTitle(q)), sec:r.name,
+    c: chs.map(c=>({ i:c.i, t:noPart(c.show || c.t), ...(isLotPrem(q) || isAllow(q, c) ? { amt:'$' } : c.rate || /sq ?ft/i.test(c.unit || '') ? { amt:'sq ft' } : c.unit ? { amt:'ft' } : c.txt ? { amt:'text' } : {}) })) }));
+  if(kind === 'P') key.unshift({ q:'has', t:'Adding to the home', sec:'Adding to the home', c:FEATURES.filter(f=>!f.dflt).map((f, i)=>({ i, t:f.name })) });
+  return key;
+}
+async function scanShrink(file){
+  const bmp = await createImageBitmap(file, { imageOrientation:'from-image' });
+  const k = Math.min(1, 2000 / Math.max(bmp.width, bmp.height)), c = document.createElement('canvas');
+  c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k); c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+  return c.toDataURL('image/jpeg', 0.8).split(',')[1];
+}
+let scanReview = null;   // { id, kind, picks:[{ ..., on }], notes:[{ ..., on }], unclear }
+const scanTodoOf = (L, kind)=>{ try{ return JSON.parse((L.answers['scan:' + kind] || {}).label || 'null'); } catch(e){ return null; } };
+async function scanFiles(files, kind){
+  const L = lead(); if(!L || !files.length) return;
+  scanReview = { id:L.id, kind, busy:true, pages:files.length }; render();
+  try{
+    const images = []; for(const f of files) images.push({ type:'image/jpeg', data: await scanShrink(f) });
+    const r = await selApi({ action:'scanRead', id:L.id, kind, images, key: scanKey(L, kind) });
+    const qs = scanQs(L, kind);
+    const picks = (r.picks || []).map(p=>{
+      if(p.q === 'has'){ const f = FEATURES.filter(x=>!x.dflt)[p.i]; return f ? { ...p, feat:f, label:'Adding to the home: ' + f.name, on:p.sure } : null; }
+      const row = qs.find(x=>x.q.id === p.q), c = row && row.chs.find(x=>x.i === p.i); if(!c) return null;
+      const q = row.q, one = (q.one || q.opts || q.ceil || q.photo || q.door) && !c.side;
+      const already = choicesOf(q, L).filter(x=>x.i !== c.i && !x.side && (L.answers[q.id + '#' + x.i] || {}).qty);
+      const extra = p.amount != null ? ' · ' + money(p.amount) : p.qty != null && p.qty !== 1 ? ' · ' + p.qty + (c.unit ? ' ' + c.unit : '') : p.text ? ': ' + p.text : '';
+      const clash = one && already.length ? 'Replaces ' + already.map(x=>noPart(x.show || x.t)).join(', ') + ' (picked on screen)' : '';
+      const same = (L.answers[q.id + '#' + c.i] || {}).qty && !extra;
+      return same ? null : { ...p, q, c, r:row.r, label: noPart(qTitle(q)) + ': ' + noPart(c.show || c.t) + extra, clash, on: p.sure && !clash };
+    }).filter(Boolean);
+    scanReview = { id:L.id, kind, picks, notes:(r.notes || []).map(n=>({ ...n, on:true })), unclear:r.unclear || [] };
+  } catch(e){ scanReview = null; toast(e.status === 413 ? 'Those photos are too big. Try fewer pages at a time.' : 'Couldn\'t read the photos. Check the internet and try again.'); }
+  render();
+}
+function scanApply(){
+  const L = lead(), S = scanReview; if(!L || !S || L.id !== S.id) return;
+  let n = 0; const noAmt = [];
+  S.picks.filter(p=>p.on).forEach(p=>{
+    if(p.feat){ L.answers['has:' + p.feat.id] = { qty:1 }; n++; return; }
+    const q = p.q, c = p.c, k = q.id + '#' + c.i; markOwn(L, q);
+    if((q.one || q.opts || q.ceil || q.photo || q.door) && !c.side) q.c.forEach((x, j)=>{ if(j !== c.i && !x.side) delete L.answers[q.id + '#' + j]; });
+    if(c.grp) q.c.forEach((x, j)=>{ if(x.grp === c.grp && j !== c.i) delete L.answers[q.id + '#' + j]; });
+    if(isLotPrem(q)) L.answers[k] = { qty:1, price: Math.round(p.amount || 0) };
+    else if(isAllow(q, c)){ const amt = p.amount != null ? Math.abs(p.amount) : allowDefault(q, c.i) || 0; L.answers[k] = { qty:1, price: Math.round(amt) * (c.credit ? -1 : 1) };
+      if(p.amount == null) noAmt.push({ r:q.room.id, q:q.id, t:noPart(qTitle(q)), why:'No amount written on the paper: ' + (amt ? 'used the usual ' + money(amt) : 'type the amount') }); }
+    else if(c.txt) L.answers[k] = { qty:1, price:0, label: String(p.text || '').slice(0, 200) };
+    else if(c.rate) L.answers[k] = { qty: Math.round(p.qty || 0), price: p.amount || 0 };
+    else L.answers[k] = { qty: Math.max(1, Math.round(p.qty || 1)), price: choicePrice(q, c.i, L) };
+    n++;
+  });
+  // handwritten notes: on the question they're about, else the section's notes, else the office notes for the lead
+  S.notes.filter(x=>x.on && x.text).forEach(x=>{ const add = (nk, t)=>{ const old = (L.answers[nk] || {}).label || ''; L.answers[nk] = { label:(old ? old + '\n' : '') + t.slice(0, 500), qty:0, price:0 }; };
+    const q = x.q ? qById(x.q) : null, r = SECTIONS.find(r=>r.name.toLowerCase() === String(x.sec || '').toLowerCase());
+    if(q) add(qNoteKey(q), x.text); else if(r) add(noteKey(r), x.text);
+    else { if(!Array.isArray(L.notes)) L.notes = []; L.notes.push({ text:'From the scanned ' + (S.kind === 'P' ? 'pricing' : 'selections') + ' paper: ' + x.text.slice(0, 500), at:iso(new Date()) }); } });
+  // what's still open after the paper
+  const todo = [...noAmt];
+  S.unclear.forEach(u=>{ const q = qById(u.q); if(q) todo.push({ r:q.room.id, q:q.id, t:noPart(qTitle(q)), why:'Hard to read on the paper: ' + u.why }); });
+  S.picks.filter(p=>!p.on && !p.feat).forEach(p=>todo.push({ r:p.r.id, q:p.q.id, t:noPart(qTitle(p.q)), why:'Not put on: the paper said ' + noPart(p.c.show || p.c.t) + (p.clash ? ' (' + p.clash.toLowerCase() + ')' : '') }));
+  const marked = new Set(S.picks.filter(p=>!p.feat).map(p=>p.r.id));
+  scanQs(L, S.kind).forEach(({ r, q })=>{
+    if(S.kind === 'S' && (q.photo || q.door || q.gdoor || q.id === 'gdcolor') && pickedIdx(q, L) < 0 && !stdOf(q, L) && !todo.some(x=>x.q === q.id)) todo.push({ r:r.id, q:q.id, t:noPart(qTitle(q)), why:'No pick written on the paper' });
+  });
+  const blank = [...new Set(scanQs(L, S.kind).map(x=>x.r))].filter(r=>!marked.has(r.id));
+  if(blank.length) todo.push({ r:blank[0].id, q:'', secs:blank.map(r=>r.id), t:'Nothing marked in ' + blank.length + (blank.length === 1 ? ' section' : ' sections'), why:blank.map(r=>r.name).join(', ') + '. Mark complete if they stay standard.' });
+  L.answers['scan:' + S.kind] = { qty:0, price:0, label: JSON.stringify({ at:iso(new Date()), todo }) };
+  touch(L); scanReview = null; render();
+  toast(n + (n === 1 ? ' answer' : ' answers') + ' put on the sheet' + (todo.length ? ' · ' + todo.length + ' still to check' : ''));
+}
+function scanReviewHtml(){
+  const S = scanReview; if(!S) return '';
+  if(S.busy) return `<div class="scan-ov"><div class="scan-box"><h2>Reading ${S.pages} ${S.pages === 1 ? 'page' : 'pages'}…</h2><p class="muted">This takes about a minute. Keep this page open.</p><div class="scan-spin"></div></div></div>`;
+  const row = (p, i, kind)=>`<label class="scan-row ${p.clash ? 'clash' : ''} ${p.sure === false ? 'unsure' : ''}"><input type="checkbox" data-scan-on="${kind}|${i}" ${p.on ? 'checked' : ''}><span><b>${esc(p.label || (p.sec + ' note: ' + p.text))}</b>${p.why ? `<small>${esc(p.why)}${p.sure === false ? ' · not sure' : ''}</small>` : ''}${p.clash ? `<small class="cl">${esc(p.clash)}</small>` : ''}</span></label>`;
+  return `<div class="scan-ov"><div class="scan-box"><h2>What the paper says</h2>
+    <p class="muted">Ticked ones go on the sheet. Untick anything that's wrong. Lines left alone on the paper stay as they are.</p>
+    ${S.picks.length ? S.picks.map((p, i)=>row(p, i, 'p')).join('') : '<p>No marks were found.</p>'}
+    ${S.notes.length ? '<h3>Notes written on it</h3>' + S.notes.map((n, i)=>{ const q = n.q ? qById(n.q) : null; return row({ ...n, label: (q ? noPart(qTitle(q)) : n.sec || 'General') + ': ' + n.text, why: q ? 'goes on that question\'s note' : n.sec ? 'goes on the ' + n.sec + ' notes' : 'goes on the office notes' }, i, 'n'); }).join('') : ''}
+    ${S.unclear.length ? '<h3>Couldn\'t tell</h3>' + S.unclear.map(u=>{ const q = qById(u.q); return `<div class="scan-row unsure"><span><b>${esc(q ? noPart(qTitle(q)) : u.q)}</b><small>${esc(u.why)}</small></span></div>`; }).join('') + '<p class="muted" style="font-size:13px">These go on the "still to check" list.</p>' : ''}
+    <div class="scan-btns"><button type="button" class="btn" data-scan-cancel="1">Cancel</button><button type="button" class="btn good" data-scan-apply="1">Put the ticked ones on the sheet</button></div></div></div>`;
+}
+function scanCard(L, kind){
+  const s = scanTodoOf(L, kind); if(!s || !s.todo.length || PRESENT || view !== 'staff') return '';
+  return `<div class="scan-card noprint"><div class="scan-ch"><b>From the paper: ${s.todo.length} still to check</b><span class="muted">scanned ${esc(nice(s.at.slice(0, 10)))}</span></div>
+    ${s.todo.map((x, i)=>`<div class="scan-todo"><span><b>${esc(x.t)}</b><small>${esc(x.why)}</small></span><span class="scan-tb"><button type="button" class="btn sm" data-scan-go="${kind}|${i}">Fill it in</button><button type="button" class="btn sm" data-scan-done="${kind}|${i}">Mark complete</button></span></div>`).join('')}
+    <button type="button" class="linkbtn" data-scan-alldone="${kind}" style="margin-top:6px">Mark all complete</button></div>`;
+}
+function scanTodoSet(L, kind, todo){ const s = scanTodoOf(L, kind) || { at:iso(new Date()) }; if(todo.length) L.answers['scan:' + kind] = { qty:0, price:0, label: JSON.stringify({ ...s, todo }) }; else delete L.answers['scan:' + kind]; L.updated = iso(new Date()); }
+
 /* MEETING QUESTIONNAIRES (owner, 2026-12-18: "make the paper live"; "can not feel crazy overwhelming"): the helper's paper for the
    PRICING meeting (tab 'pcircle') and the SELECTIONS meeting (tab 'circle'), in the look of the office's old Word sheets, filled with
    this home's details. Per section: the real choices one per row (standard underlined; anything already picked circled), ONE
@@ -3751,6 +3878,19 @@ document.addEventListener('click', async e=>{
   const nj = t.closest('[data-nr-jump]'); if(nj){ const [rid, qid] = nj.dataset.nrJump.split('|'), r = nrList(L, tab).find(x=>x.id === rid); if(r){ roomId = rid; const qs = r.qs.filter(q=>shownFor(q, L, tab === 'full')), i = qid ? qs.findIndex(q=>q.id === qid) : 0; gIdx = Math.max(0, i); render(); window.scrollTo(0, 0); } return; }
   const nl = t.closest('[data-nr-leave]'); if(nl){ if(nl.dataset.nrLeave === '1' && tab === 'v1' && L.quoteOk && !locked(L)){ if(!L.v1Snap) L.v1Snap = snapAll(L); if(L.stage !== 'v2'){ L.stage = 'v2'; L.updated = iso(new Date()); } } tab = 'home'; viewVer = -1; render(); syncTick(); window.scrollTo(0, 0); return; }
   const tb = t.closest('[data-tab]'); if(tb){ viewVer = -1; tab = tb.dataset.tab; if(tab === 'v1' && !PRICING.some(x=>x.id === roomId)) roomId = PRICING[0].id; if(tab === 'full' && !ROOMS.some(x=>x.id === roomId)) roomId = ROOMS[0].id; render(); window.scrollTo(0, 0); return; }
+  const scb = t.closest('[data-scan]'); if(scb){ let inp = document.getElementById('scanFile'); if(!inp){ inp = document.createElement('input'); inp.type = 'file'; inp.id = 'scanFile'; inp.accept = 'image/*'; inp.multiple = true; inp.className = 'file-hide'; document.body.appendChild(inp);
+      inp.addEventListener('change', ()=>{ const fs = [...inp.files]; const kd = inp.dataset.kind; inp.value = ''; if(fs.length) scanFiles(fs, kd); }); }
+    inp.dataset.kind = scb.dataset.scan; inp.click(); return; }
+  const sco = t.closest('[data-scan-on]'); if(sco && scanReview){ const [w, i] = sco.dataset.scanOn.split('|'); const x = (w === 'p' ? scanReview.picks : scanReview.notes)[Number(i)]; if(x) x.on = sco.checked; return; }
+  if(t.closest('[data-scan-cancel]')){ scanReview = null; render(); return; }
+  if(t.closest('[data-scan-apply]')){ scanApply(); return; }
+  const sgo = t.closest('[data-scan-go]'); if(sgo){ const L0 = lead(), [kd, i] = sgo.dataset.scanGo.split('|'), s0 = L0 && scanTodoOf(L0, kd), x = s0 && s0.todo[Number(i)]; if(!x) return;
+    tab = kd === 'P' ? 'v1' : 'full'; roomId = x.r; const r = (tab === 'v1' ? PRICING : ROOMS).find(y=>y.id === x.r), qs = r ? r.qs.filter(q=>askedFor(q, L0, tab === 'full')) : [];
+    gIdx = Math.max(0, x.q ? qs.findIndex(q=>q.id === x.q) : 0); render(); window.scrollTo(0, 0); return; }
+  const sdn = t.closest('[data-scan-done]'); if(sdn){ const L0 = lead(), [kd, i] = sdn.dataset.scanDone.split('|'), s0 = L0 && scanTodoOf(L0, kd); if(!s0) return;
+    const x = s0.todo[Number(i)]; if(x && !x.q) (x.secs || [x.r]).forEach(r=>nrMark(L0, kd === 'P' ? 'v1' : 'full', r)); scanTodoSet(L0, kd, s0.todo.filter((y, j)=>j !== Number(i))); render(); return; }
+  const sad = t.closest('[data-scan-alldone]'); if(sad){ const L0 = lead(), kd = sad.dataset.scanAlldone, s0 = L0 && scanTodoOf(L0, kd); if(!s0) return;
+    s0.todo.forEach(x=>{ if(!x.q) (x.secs || [x.r]).forEach(r=>nrMark(L0, kd === 'P' ? 'v1' : 'full', r)); }); scanTodoSet(L0, kd, []); render(); return; }
   const tvs = t.closest('[data-tv-show]'); if(tvs){ const L0 = lead(); if(L0){ if(!tvUsesOther()) tvOpenWin(); tvSend(L0.id, tvs.dataset.tvShow); } return; }
   if(t.closest('[data-tv-open]')){ tvOpenWin(); return; }
   if(t.closest('[data-tv-clear]')){ tvSend('', ''); return; }

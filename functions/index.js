@@ -1954,7 +1954,7 @@ async function selPriceAsks(id, before, after, who){
       mentions: [c.askUid], kind: 'selPrice', at: new Date().toISOString(), readBy: {} });
   }
 }
-exports.selectionsApi = onRequest({ cors: ALLOWED_ORIGINS, maxInstances: 10 }, async (req, res)=>{
+exports.selectionsApi = onRequest({ cors: ALLOWED_ORIGINS, maxInstances: 10, timeoutSeconds: 300, memory: '1GiB', ...(ASSISTANT_ON ? { secrets: [ANTHROPIC_API_KEY] } : {}) }, async (req, res)=>{
   if(req.method !== 'POST'){ res.status(405).json({ error: 'method' }); return; }
   const b = req.body || {};
   const id = typeof b.id === 'string' && /^L[a-z0-9]{4,16}$/.test(b.id) ? b.id : '';
@@ -2054,6 +2054,40 @@ exports.selectionsApi = onRequest({ cors: ALLOWED_ORIGINS, maxInstances: 10 }, a
       const team = users.users.filter(u=>u.email && !u.disabled).map(u=>({ uid: u.uid, name: staffName(u) })).sort((x, y)=>x.name.localeCompare(y.name));
       const sheets = snap.docs.map(d=>({ id: d.id, key: d.data().key, rev: d.data().rev || 0, houseId: d.data().houseId || '', quoteSeen: d.data().quoteSeen || null, sheet: JSON.parse(d.data().sheet) }));
       res.json({ catalog: DEMO_CATALOG, styles: setup.styles || {}, allow: setup.allow || {}, ceil: setup.ceil || {}, prices: setup.prices || {}, over: setup.over || {}, bases: setup.bases || {}, sizes: setup.sizes || {}, doors: setup.doors || [], changed: setup.changed || {}, sheets, team });
+      return;
+    }
+    /* SCAN A QUESTIONNAIRE (owner, 2026-12-18: "when they upload say a pricing paper sheet it should take it fill out the pricing
+       questions in the lead then notify them what questions are unanswered"): photos of the filled-in paper + the page's key of this
+       home's questions and choices (as printed) → Claude reads the circles, underlines and handwriting and returns proposed picks. Nothing
+       is saved here: the page shows them for review and only applies what the person accepts. */
+    if(b.action === 'scanRead'){
+      if(!ASSISTANT_ON){ res.status(503).json({ error: 'off' }); return; }
+      const imgs = (Array.isArray(b.images) ? b.images : []).filter(x=>x && typeof x.data === 'string' && /^image\/(jpeg|png|webp)$/.test(x.type)).slice(0, 16);
+      const key = Array.isArray(b.key) ? b.key.slice(0, 600) : [];
+      if(!imgs.length || !key.length){ res.status(400).json({ error: 'nothing' }); return; }
+      const kind = b.kind === 'S' ? 'SELECTIONS' : 'PRICING';
+      const schema = { type: 'object', additionalProperties: false, required: ['picks', 'notes', 'unclear'], properties: {
+        picks: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['q', 'i', 'qty', 'amount', 'text', 'sure', 'why'], properties: {
+          q: { type: 'string' }, i: { type: 'integer' }, qty: { type: ['number', 'null'] }, amount: { type: ['number', 'null'] }, text: { type: ['string', 'null'] }, sure: { type: 'boolean' }, why: { type: 'string' } } } },
+        notes: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['sec', 'q', 'text'], properties: { sec: { type: 'string' }, q: { type: 'string' }, text: { type: 'string' } } } },
+        unclear: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['q', 'why'], properties: { q: { type: 'string' }, why: { type: 'string' } } } } } };
+      const system = `You read photos of a filled-in paper ${kind} questionnaire from Alden Homes (a home builder). A helper marked it by hand during a meeting with a home buyer.
+How the paper works: each section lists questions with their choices separated by "or". The UNDERLINED choice is the standard and is printed that way: an underline is NOT a pick. A pick is a choice the helper CIRCLED, ticked, highlighted or otherwise marked by hand. Printed ovals around a choice mean it was already chosen before printing: keep those as picks too. "Add-ons (circle any)" rows list yes/no extras: each circled one is a pick. "Amounts" rows have blanks for dollar amounts, square feet, feet or text: a filled blank is a pick of that choice with its number. Lines marked "on screen / TV" have a blank where the helper writes the colour or style chosen: match the writing to that question's choices. Crossed-out marks are not picks.
+You get the KEY: every question on this home's sheet, as JSON { q: question id, t: question, sec: section, c: [{ i: choice index, t: choice text, amt: '$' | 'sq ft' | 'ft' | 'text' when it is a blank }] }.
+Return:
+- picks: one per marked choice: q and i from the KEY (never invent ids). qty = a count or the number of sq ft / ft written (null if none), amount = a dollar amount written for '$' blanks (null otherwise), text = handwriting for 'text' blanks (null otherwise). sure = false when the mark or the handwriting is hard to read or could belong to a neighbouring line; why = a few words saying what you saw ("circled", "written: Cypress", "unclear mark between two choices").
+- notes: EVERY handwritten note or comment anywhere on the pages (Notes lines, margins, beside or between questions, arrows, the header, the back). Copy the words as written (fix nothing but obvious spelling); put "(?)" after a word you can't read. sec = the section it sits in or points to ('' if none), q = the question id from the KEY when the note is clearly about one question ('' otherwise). Handwriting that only fills a blank (an amount, sq ft, a colour on its line) is a pick, not a note.
+- unclear: questions where something is marked but you cannot tell what (q from the KEY, why in a few words).
+Do not report questions that were left alone: those stay standard.`;
+      const content = [...imgs.map(x=>({ type: 'image', source: { type: 'base64', media_type: x.type, data: x.data } })), { type: 'text', text: 'KEY:\n' + JSON.stringify(key) }];
+      try{
+        const msg = await aiClient().messages.stream({ model: INV_MODEL, max_tokens: 16000, output_config: { effort: 'medium', format: { type: 'json_schema', schema } },
+          system, messages: [{ role: 'user', content }] }).finalMessage();
+        if(msg.stop_reason === 'refusal' || msg.stop_reason === 'max_tokens'){ res.status(502).json({ error: msg.stop_reason }); return; }
+        const out = JSON.parse(msg.content.filter(x=>x.type === 'text').map(x=>x.text).join(''));
+        logger.info('scanRead', { id, kind, pages: imgs.length, picks: out.picks.length, unclear: out.unclear.length, by: who.email || '' });
+        res.json(out);
+      } catch(err){ logger.error('scanRead failed', err); res.status(502).json({ error: 'read' }); }
       return;
     }
     if(b.action === 'tvSetup'){
