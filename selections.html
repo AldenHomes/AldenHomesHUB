@@ -465,6 +465,31 @@
   body.quote .top, body.quote .totalbar{display:none!important}
   /* a BuilderTrend selection: its choices as rows you tap */
   .sel{padding:14px 0;border-top:1px solid var(--line-soft)}
+  /* quiet list (2026-12-18) */
+  .qlist{background:var(--paper-2);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;margin-top:12px}
+  .qr{border-top:1px solid var(--line-soft)} .qr:first-child{border-top:none}
+  .qr-h{display:flex;align-items:center;gap:12px;width:100%;padding:13px 16px;border:none;background:none;text-align:left;font-family:inherit;cursor:pointer;color:var(--ink);font-size:15px}
+  .qr-h:hover{background:#faf9f5}
+  .qr-ck{flex:none;width:16px;color:#3f7a4e;font-weight:700;visibility:hidden}
+  .qr.seen .qr-ck{visibility:visible} .qr.seen .qr-h{background:#f1f6ef} .qr.seen .qr-h:hover{background:#e9f1e6}
+  .qr-t{flex:1 1 auto;font-weight:600;color:var(--navy);min-width:0}
+  .qr-n{display:inline-block;margin-left:8px;font-size:11.5px;font-weight:600;color:var(--ink-soft);border:1px solid var(--line);border-radius:10px;padding:0 7px}
+  .qr-a{flex:0 1 46%;text-align:right;color:var(--ink-soft);font-size:14px;line-height:1.35}
+  .qr.ch .qr-a{color:var(--ink);font-weight:700}
+  .qr.todo .qr-a{color:#9a6a12}
+  .qr-p{flex:none;min-width:84px;text-align:right;font-weight:700;font-size:14px;font-variant-numeric:tabular-nums;color:var(--ink)}
+  .qr-p.nc{font-weight:400;color:var(--ink-soft)} .qr-p.tbd{color:#9a6a12;font-weight:600}
+  .qr-arrow{flex:none;color:var(--ink-soft);transition:transform .12s}
+  .qr.open .qr-arrow{transform:rotate(180deg)}
+  .qr.open{box-shadow:inset 4px 0 0 var(--navy)} .qr.open .qr-h,.qr.open .qr-h:hover{background:var(--paper-2)}
+  .qr-b{padding:0 18px 16px 44px}
+  .qr-b > .sel{border-top:none;padding-top:0}
+  .qr-b > .sel > .sel-h > b,.qr-b > .sel > .sel-h .arrow{display:none}
+  .qr-f{display:flex;justify-content:flex-end;margin-top:12px}
+  .qr-all{display:flex;align-items:center;gap:12px;justify-content:flex-end;margin-top:10px;font-size:13.5px;color:var(--ink-soft)}
+  .roomnav button.allseen{background:#eef5ec} .roomnav button.allseen.on{background:var(--paper-2)}
+  @media (max-width:640px){ .qr-h{flex-wrap:wrap;row-gap:4px} .qr-a{order:4;flex:1 1 100%;text-align:left;padding-left:28px} .qr-p{order:5;min-width:0;padding-left:28px} .qr-b{padding:0 12px 14px 12px} }
+  body.present .qr-h{font-size:18px;padding:16px 18px} body.present .qr-a{font-size:16px}
   .sel:first-child{border-top:none;padding-top:4px}
   .sel-h{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
   .sel-h b{font-size:15.5px;color:var(--navy)}
@@ -609,7 +634,7 @@
   .nr-who{flex:1 1 0;min-width:0}.nr-who b{display:block;font-size:16px;color:var(--navy)}.nr-who span{font-size:12.5px;color:var(--ink-soft)}
   .nr-title{flex:1 1 0;text-align:center;font-size:19px;font-weight:700;color:var(--navy)}.nr-act{flex:1 1 0;text-align:right}
   .nr-grid{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:16px;align-items:start;margin-top:4px}
-  .nr-main .modesw{display:none}.nr-main .rooms{grid-template-columns:200px minmax(0,1fr)}
+  .nr-main .hasbar .modesw{margin-left:auto}.nr-main .rooms{grid-template-columns:200px minmax(0,1fr)}
   .nr-side{position:sticky;top:12px;margin-top:16px;background:#fff;border:1px solid var(--line);border-radius:var(--radius);display:flex;flex-direction:column;max-height:calc(100vh - 28px);overflow:hidden}
   .nr-sh{display:flex;justify-content:space-between;align-items:baseline;padding:11px 13px 8px;border-bottom:1px solid var(--line-soft)}.nr-sh b{font-size:15px;color:var(--navy)}.nr-sh span{font-size:11.5px;font-weight:700;color:var(--staff)}
   .nr-lines{flex:1 1 auto;min-height:90px;overflow:auto;padding:3px 7px}.nr-gh{font-size:11.5px;font-weight:700;color:var(--ink-soft);padding:9px 6px 2px}
@@ -2895,11 +2920,11 @@ const sectionsFor = (L, list)=>list.filter(r=>r.qs.some(q=>askedFor(q, L, list =
 /* ---------- one at a time, or the whole section ---------- */
 let gIdx = 0, followGuide = null;
 const modes = { v1:'list', full:'guide' };          // pricing is a quick pass down a list; selections is talked through item by item
-modes.v1 = 'guide'; modes.full = 'guide';
+modes.v1 = 'list'; modes.full = 'list';   // QUIET LIST (owner, 2026-12-18): the team picked the section-as-rows view; One at a time stays a switch
 const modeOf = ()=>PRESENT && followGuide !== null ? (followGuide ? 'guide' : 'list') : (modes[tab] || 'list');
 // where the office is, for the customer's screen to follow: the section, and in one-at-a-time view which selection
-const navRoom = ()=>roomId + ((tab === 'v1' || tab === 'full') && modeOf() === 'guide' ? '~' + gIdx : '');
-function setNavRoom(str){ const p = String(str || '').split('~'); if(p[0]) roomId = p[0]; if(p.length > 1){ gIdx = Number(p[1]) || 0; followGuide = true; } else followGuide = false; }
+const navRoom = ()=>roomId + ((tab === 'v1' || tab === 'full') ? (modeOf() === 'guide' ? '~' + gIdx : qOpen && qOpen.room === roomId && qOpen.tab === tab ? '~q' + qOpen.id : '') : '');
+function setNavRoom(str){ const p = String(str || '').split('~'); if(p[0]) roomId = p[0]; if(p.length > 1 && p[1][0] === 'q'){ qOpen = { lead:cur, tab, room:roomId, id:p[1].slice(1) }; followGuide = false; } else if(p.length > 1){ gIdx = Number(p[1]) || 0; followGuide = true; } else { followGuide = false; if(qOpen && qOpen.room !== roomId) qOpen = null; } }
 
 /* PRICING ↔ SELECTIONS (owner, 2026-12-18): in Selections each section has "Change pricing for <section>" (jumps to the same section on
    the Pricing side; `backSel` remembers where they were so a "Back to Selections" button returns there), and a "Chosen at pricing" box
@@ -2918,6 +2943,52 @@ function selRecap(L, r){
     ${rows || '<div class="pr-none">Nothing was changed here at pricing. It all stays standard.</div>'}</div>`;
 }
 
+/* QUIET LIST (owner, 2026-12-18, after the team reviewed the mock-up): a section is one list of quiet rows — the question on the left,
+   its answer on the right (the default in grey, a change in bold with its price). Tap a row to open its choices; only one is open at a
+   time, and a one-pick line closes itself once something is picked. Rows that have been opened or answered turn light green with a
+   tick (remembered per device, localStorage nrQ:<lead>:<v1|full>); a section whose rows have all been gone through turns green in the
+   list. The customer's screen follows the open row (nav '<room>~q<question id>'). "One at a time" is still the other switch. */
+let qOpen = null;                                  // { lead, tab, room, id } — the open row
+function qScrollTo(id){ const el = id && modeOf() !== 'guide' && document.getElementById('q-' + id); if(el){ el.scrollIntoView({ block:'start' }); window.scrollBy(0, -80); } else window.scrollTo(0, 0); }
+const nrQKey = (L, k)=>'nrQ:' + L.id + ':' + k;
+function qSeenSet(L, k){ try{ return new Set(JSON.parse(localStorage.getItem(nrQKey(L, k)) || '[]')); } catch(e){ return new Set(); } }
+function qSeenAdd(L, k, ids){ const s = qSeenSet(L, k); ids.forEach(id=>s.add(id)); try{ localStorage.setItem(nrQKey(L, k), JSON.stringify([...s])); } catch(e){} }
+const qIsOpen = (q, r, k)=>!!(qOpen && qOpen.lead === cur && qOpen.tab === k && qOpen.room === r.id && qOpen.id === q.id);
+function qAns(q, L){
+  if(isLotPrem(q)){ const a = L.answers[q.id + '#0']; return a && a.price ? { t:'Lot premium', p:a.price, ch:true } : { t:'Nothing entered yet', todo:true }; }
+  if(isIncl(q, L)) return { t:'Included with the ' + (L.model || 'home'), incl:true };
+  const shown = choicesOf(q, L), got = shown.filter(c=>(L.answers[q.id + '#' + c.i] || {}).qty), cu = L.custom.filter(c=>c.q === q.id);
+  if(got.length || cu.length){
+    const parts = got.map(c=>{ const a = L.answers[q.id + '#' + c.i]; let t = pn(c.show || c.t);
+      if(c.txt && a.label) t = t.replace(/[:\s]+$/, '') + ': ' + a.label; else if(q.id === 'fdcolor' && a.label) t = 'Benjamin Moore ' + a.label;
+      if(c.unit && !c.rate) t += ' · ' + a.qty + ' ' + c.unit; else if(c.rate) t += ' · ' + a.qty + ' sq ft'; else if(a.qty > 1) t += ' × ' + a.qty;
+      return t; }).concat(cu.map(c=>c.desc + (c.pending ? ' (needs a price)' : '')));
+    const p = got.reduce((t, c)=>{ const a = L.answers[q.id + '#' + c.i]; return t + (a.price || 0) * a.qty; }, 0) + cu.reduce((t, c)=>t + (c.pending ? 0 : c.price || 0), 0);
+    const tbd = got.some(c=>c.p == null && !(L.answers[q.id + '#' + c.i] || {}).price);
+    return { t:parts.join(' · '), p, ch:true, tbd };
+  }
+  if(isGdStdQ(q) && q.v1){ const g = L.answers['gdstd:' + q.id]; return g ? { t:'Standard ' + g.label + ' garage door', ch:true } : { t:'Pick the standard size', todo:true }; }
+  const std = stdOf(q, L);
+  if(std) return { t:pn(std.label) };
+  if(q.v1 && !PLAN_SKIP.includes(q.bt)) return { t:'Standard' };
+  return { t:q.v1 ? 'Not picked yet' : 'Not chosen yet', todo:!q.v1 };
+}
+function quietRow(q, L, r, k, seen, lock){
+  const open = qIsOpen(q, r, k), a = qAns(q, L), cv = custView();
+  const isSeen = seen.has(q.id) || a.ch || !!L.answers[qNoteKey(q)];
+  const price = cv || !a.ch ? '' : a.tbd ? '<span class="qr-p tbd">price to come</span>' : a.p ? `<span class="qr-p">${a.p < 0 ? '− ' + money(-a.p) : '+ ' + money(a.p)}</span>` : '<span class="qr-p nc">no charge</span>';
+  const note = L.answers[qNoteKey(q)];
+  const head = `<button type="button" class="qr-h" data-qr="${esc(q.id)}" aria-expanded="${open}"><span class="qr-ck" aria-hidden="true">&#10003;</span><span class="qr-t">${esc(qTitle(q))}${note && !cv ? '<small class="qr-n">note</small>' : ''}</span><span class="qr-a">${esc(a.t)}</span>${price}<svg class="qr-arrow" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg></button>`;
+  if(!open) return `<div class="qr ${isSeen ? 'seen' : ''} ${a.ch ? 'ch' : ''} ${a.todo ? 'todo' : ''}" id="q-${esc(q.id)}">${head}</div>`;
+  const picked = choicesOf(q, L).some(c=>(L.answers[q.id + '#' + c.i] || {}).qty) || L.custom.some(c=>c.q === q.id);
+  return `<div class="qr open ${isSeen ? 'seen' : ''} ${a.ch ? 'ch' : ''}" id="q-${esc(q.id)}">${head}<div class="qr-b">
+    ${nrGalleryHtml(q)}${prow(q, L, true)}
+    ${!picked && !lock && !stdOf(q, L) && !isIncl(q, L) && !q.v1 ? '<div class="g-std">Nothing picked yet.</div>' : ''}
+    ${customBlock(L, r, q)}
+    ${!PRESENT && !cv ? `<div class="qnote noprint"><label class="f">Note for this question</label><textarea data-note="${esc(qNoteKey(q))}" maxlength="600" placeholder="Anything to remember about ${esc(qTitle(q))}" ${lock ? 'disabled' : ''}>${esc(note ? note.label : '')}</textarea></div>` : ''}
+    <div class="qr-f noprint"><button type="button" class="btn sm" data-qr-close="1">Done</button></div></div></div>`;
+}
+
 // One meeting's worth of sections, with the list down the side. kind 'v1' = Pricing (the lines on the paper pricing sheet),
 // 'full' = Selections (everything). Same answers either way. Each can be worked one selection at a time or as a whole section.
 function sheetView(L, kind){
@@ -2926,8 +2997,10 @@ function sheetView(L, kind){
   const r = list.find(x=>x.id===roomId) || list[0], i = list.indexOf(r), next = list[i+1], prev = list[i-1];
   if(r.id !== roomId) roomId = r.id;
   const ls = lines(L), lock = locked(L);
+  const qSeen = qSeenSet(L, kind), quiet = modeOf() !== 'guide';
+  const allSeen = x=>quiet && x.qs.filter(q=>shownFor(q, L, !pricing)).every(q=>qSeen.has(q.id) || qAns(q, L).ch);
   const nav = `<div class="nav-prog"><span>${pricing ? 'Pricing' : 'Selections'}</span><b>Section ${i + 1} of ${list.length}</b><div class="bar"><span style="width:${(i + 1) / list.length * 100}%"></span></div></div>` + list.map(x=>{ const n = ls.filter(l=>l.q.room.id === x.id && !l.typed).length + L.custom.filter(c=>c.room === x.id).length;
-    return `<button type="button" class="${r.id===x.id?'on':''} ${n ? 'has' : ''}" data-room="${x.id}"><div class="rn"><span>${esc(x.name)}</span>${n ? '<span class="tick">&#10003;</span>' : ''}</div><div class="rp">${n ? n + ' chosen' : pricing ? 'standard' : 'nothing chosen yet'}</div></button>`; }).join('');
+    return `<button type="button" class="${r.id===x.id?'on':''} ${n ? 'has' : ''} ${allSeen(x) ? 'allseen' : ''}" data-room="${x.id}"><div class="rn"><span>${esc(x.name)}</span>${n ? '<span class="tick">&#10003;</span>' : ''}</div><div class="rp">${n ? n + ' chosen' : pricing ? 'standard' : 'nothing chosen yet'}</div></button>`; }).join('');
   const qs = r.qs.filter(q=>shownFor(q, L, !pricing));
   const nk = noteKey(r), note = L.answers[nk];
   const guide = modeOf() === 'guide';
@@ -2959,9 +3032,13 @@ function sheetView(L, kind){
       ${atEnd ? `<div class="q" style="padding:6px 18px 12px;margin-top:16px">${notes}</div>${customBlock(L, r, null, true)}${finish}` : ''}
     </div>`;
   } else {
-    openDefault(qs);
-    body = `<div class="q" style="padding:6px 18px 12px">${qs.map(q=>prow(q, L)).join('') || '<p class="muted" style="padding:10px 0">Nothing to choose here for this home.</p>'}${notes}</div>
-      ${customBlock(L, r)}
+    if(qOpen && !qs.some(q=>qIsOpen(q, r, kind))) qOpen = null;
+    if(qOpen && !PRESENT) qSeenAdd(L, kind, [qOpen.id]);
+    const seenNow = qSeenSet(L, kind), left = qs.filter(q=>!seenNow.has(q.id) && !qAns(q, L).ch).length;
+    body = `<div class="qlist">${qs.map(q=>quietRow(q, L, r, kind, seenNow, lock)).join('') || '<p class="muted" style="padding:14px 16px">Nothing to choose here for this home.</p>'}</div>
+      ${qs.length && !PRESENT && !custView() ? `<div class="qr-all noprint"><span>${left ? left + ' of ' + qs.length + ' still to go through' : 'All ' + qs.length + ' gone through'}</span>${left ? `<button type="button" class="btn sm" data-qr-all="1">No other changes here</button>` : ''}</div>` : ''}
+      <div class="q" style="padding:6px 18px 12px;margin-top:14px">${notes}</div>
+      ${customBlock(L, r, null, true)}
       ${finish}
       <div class="noprint" style="display:flex;gap:10px;margin-top:18px;flex-wrap:wrap">
         ${prev ? `<button type="button" class="btn" data-room="${prev.id}">&larr; ${esc(prev.name)}</button>` : ''}
@@ -3800,8 +3877,8 @@ document.addEventListener('click', async e=>{
   if(md && (tab === 'v1' || tab === 'full')){
     const list = sectionsFor(L, tab === 'v1' ? PRICING : ROOMS), r = list.find(x=>x.id === roomId) || list[0], qs = r ? r.qs.filter(q=>asked(q, L)) : [];
     // switching views keeps your place: the selection you were on is the one that's open
-    if(md.dataset.mode === 'list'){ const q = qs[gIdx]; openFor = cur + '|' + tab + '|' + roomId; openSel = new Set(q ? [q.id] : []); }
-    else { const first = qs.findIndex(q=>openSel.has(q.id)); gIdx = first >= 0 ? first : 0; }
+    if(md.dataset.mode === 'list'){ const q = qs[gIdx]; qOpen = q ? { lead:cur, tab, room:roomId, id:q.id } : null; }
+    else { const first = qOpen ? qs.findIndex(q=>q.id === qOpen.id) : -1; gIdx = first >= 0 ? first : 0; }
     modes[tab] = md.dataset.mode; followGuide = null;
     try{ localStorage.setItem('aldenSelModes', JSON.stringify(modes)); } catch(err){}
     render(); return;
@@ -3829,6 +3906,16 @@ document.addEventListener('click', async e=>{
     L.answers['has:' + f.id] = { qty: on ? -1 : 1, price:0 };
     gIdx = 0; touch(L); render(); toast(f.name + (on ? ' left off the sheet' : ' added to the sheet')); return;
   }
+  // quiet list: open / close a row, keeping the tapped row where it was on screen
+  const qrh = t.closest('[data-qr]');
+  if(qrh && (tab === 'v1' || tab === 'full')){ const id = qrh.dataset.qr, row = qrh.closest('.qr'), top0 = row ? row.getBoundingClientRect().top : 0;
+    qOpen = qOpen && qOpen.lead === cur && qOpen.tab === tab && qOpen.room === roomId && qOpen.id === id ? null : { lead:cur, tab, room:roomId, id };
+    if(qOpen && !PRESENT) qSeenAdd(L, tab, [id]);
+    render(); const el = document.getElementById('q-' + id); if(el) window.scrollBy(0, el.getBoundingClientRect().top - top0); return; }
+  if(t.closest('[data-qr-close]')){ const id = qOpen && qOpen.id; qOpen = null; render(); const el = id && document.getElementById('q-' + id); if(el && el.getBoundingClientRect().top < 70) el.scrollIntoView({ block:'center' }); return; }
+  if(t.closest('[data-qr-all]') && (tab === 'v1' || tab === 'full')){ const list = sectionsFor(L, tab === 'v1' ? PRICING : ROOMS), r = list.find(x=>x.id === roomId);
+    if(r){ qSeenAdd(L, tab, r.qs.filter(q=>shownFor(q, L, tab === 'full')).map(q=>q.id)); nrMark(L, tab, r.id); }
+    qOpen = null; const y = window.scrollY; render(); window.scrollTo(0, y); return; }
   const sh = t.closest('[data-sel]');
   if(sh){ const id = sh.dataset.sel; if(openSel.has(id)) openSel.delete(id); else openSel.add(id); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
   if(t.closest('#shareBtn')){
@@ -3875,7 +3962,7 @@ document.addEventListener('click', async e=>{
   if(t.closest('#backLeads') || t.closest('#saveClose') || t.closest('#saveClose2')){ e.preventDefault(); flushId = cur; cur = null; render(); syncTick(); window.scrollTo(0, 0); if(!locked(L)) toast('Saved. It\'s on file whenever they come back.'); return; }
   const ne = t.closest('[data-nr-enter]'); if(ne){ const k = ne.dataset.nrEnter; if(k === 'full' && !nrOpen(L)) return; viewVer = -1; tab = k; const l0 = nrList(L, k); roomId = l0[0] ? l0[0].id : roomId; gIdx = 0; render(); window.scrollTo(0, 0); return; }
   const dj = t.closest('[data-doc-jump]'); if(dj){ const [k, rid] = dj.dataset.docJump.split('|'); viewVer = -1; tab = k; roomId = rid; gIdx = 0; render(); window.scrollTo(0, 0); return; }
-  const nj = t.closest('[data-nr-jump]'); if(nj){ const [rid, qid] = nj.dataset.nrJump.split('|'), r = nrList(L, tab).find(x=>x.id === rid); if(r){ roomId = rid; const qs = r.qs.filter(q=>shownFor(q, L, tab === 'full')), i = qid ? qs.findIndex(q=>q.id === qid) : 0; gIdx = Math.max(0, i); render(); window.scrollTo(0, 0); } return; }
+  const nj = t.closest('[data-nr-jump]'); if(nj){ const [rid, qid] = nj.dataset.nrJump.split('|'), r = nrList(L, tab).find(x=>x.id === rid); if(r){ roomId = rid; const qs = r.qs.filter(q=>shownFor(q, L, tab === 'full')), i = qid ? qs.findIndex(q=>q.id === qid) : 0; gIdx = Math.max(0, i); qOpen = qid ? { lead:cur, tab, room:rid, id:qid } : null; render(); qScrollTo(qid); } return; }
   const nl = t.closest('[data-nr-leave]'); if(nl){ if(nl.dataset.nrLeave === '1' && tab === 'v1' && L.quoteOk && !locked(L)){ if(!L.v1Snap) L.v1Snap = snapAll(L); if(L.stage !== 'v2'){ L.stage = 'v2'; L.updated = iso(new Date()); } } tab = 'home'; viewVer = -1; render(); syncTick(); window.scrollTo(0, 0); return; }
   const tb = t.closest('[data-tab]'); if(tb){ viewVer = -1; tab = tb.dataset.tab; if(tab === 'v1' && !PRICING.some(x=>x.id === roomId)) roomId = PRICING[0].id; if(tab === 'full' && !ROOMS.some(x=>x.id === roomId)) roomId = ROOMS[0].id; render(); window.scrollTo(0, 0); return; }
   const scb = t.closest('[data-scan]'); if(scb){ let inp = document.getElementById('scanFile'); if(!inp){ inp = document.createElement('input'); inp.type = 'file'; inp.id = 'scanFile'; inp.accept = 'image/*'; inp.multiple = true; inp.className = 'file-hide'; document.body.appendChild(inp);
@@ -3886,7 +3973,7 @@ document.addEventListener('click', async e=>{
   if(t.closest('[data-scan-apply]')){ scanApply(); return; }
   const sgo = t.closest('[data-scan-go]'); if(sgo){ const L0 = lead(), [kd, i] = sgo.dataset.scanGo.split('|'), s0 = L0 && scanTodoOf(L0, kd), x = s0 && s0.todo[Number(i)]; if(!x) return;
     tab = kd === 'P' ? 'v1' : 'full'; roomId = x.r; const r = (tab === 'v1' ? PRICING : ROOMS).find(y=>y.id === x.r), qs = r ? r.qs.filter(q=>askedFor(q, L0, tab === 'full')) : [];
-    gIdx = Math.max(0, x.q ? qs.findIndex(q=>q.id === x.q) : 0); render(); window.scrollTo(0, 0); return; }
+    gIdx = Math.max(0, x.q ? qs.findIndex(q=>q.id === x.q) : 0); qOpen = x.q ? { lead:cur, tab, room:x.r, id:x.q } : null; render(); qScrollTo(x.q); return; }
   const sdn = t.closest('[data-scan-done]'); if(sdn){ const L0 = lead(), [kd, i] = sdn.dataset.scanDone.split('|'), s0 = L0 && scanTodoOf(L0, kd); if(!s0) return;
     const x = s0.todo[Number(i)]; if(x && !x.q) (x.secs || [x.r]).forEach(r=>nrMark(L0, kd === 'P' ? 'v1' : 'full', r)); scanTodoSet(L0, kd, s0.todo.filter((y, j)=>j !== Number(i))); render(); return; }
   const sad = t.closest('[data-scan-alldone]'); if(sad){ const L0 = lead(), kd = sad.dataset.scanAlldone, s0 = L0 && scanTodoOf(L0, kd); if(!s0) return;
@@ -3898,8 +3985,8 @@ document.addEventListener('click', async e=>{
   if(t.closest('#tvGetLink')){ tvSetupCard(false); return; }
   if(t.closest('#tvReset')){ if(confirm('Make a new TV link? The TV will need the new link opened on it.')) tvSetupCard(true); return; }
   if(t.closest('#tvCopy')){ const b = $('tvLinkBox'); try{ await navigator.clipboard.writeText(b.value); toast('Link copied'); } catch(e){ b.select(); } return; }
-  const tp = t.closest('[data-to-pricing]'); if(tp){ backSel = { room:roomId, g:gIdx }; viewVer = -1; tab = 'v1'; roomId = tp.dataset.toPricing; gIdx = 0; render(); window.scrollTo(0, 0); return; }
-  const bs = t.closest('[data-back-sel]'); if(bs && backSel){ tab = 'full'; roomId = backSel.room; gIdx = backSel.g; backSel = null; render(); window.scrollTo(0, 0); return; }
+  const tp = t.closest('[data-to-pricing]'); if(tp){ backSel = { room:roomId, g:gIdx, q:qOpen && qOpen.id }; viewVer = -1; tab = 'v1'; roomId = tp.dataset.toPricing; gIdx = 0; qOpen = null; render(); window.scrollTo(0, 0); return; }
+  const bs = t.closest('[data-back-sel]'); if(bs && backSel){ tab = 'full'; roomId = backSel.room; gIdx = backSel.g; const bq = backSel.q; qOpen = bq ? { lead:cur, tab, room:roomId, id:bq } : null; backSel = null; render(); qScrollTo(bq); return; }
   const rm = t.closest('[data-room]'); if(rm){ gIdx = 0; roomId = rm.dataset.room; if(tab !== 'v1' && tab !== 'full') tab = 'full'; render(); window.scrollTo(0, 0); return; }
   const jump = t.closest('[data-jump]'); if(jump){ e.preventDefault(); roomId = jump.dataset.jump; tab = 'full'; render(); window.scrollTo(0, 0); return; }
   if(t.closest('#printBtn')){ window.print(); return; }
@@ -3986,10 +4073,13 @@ document.addEventListener('click', async e=>{
     if(q.id === 'fdstyle' && a.qty && tg) setTimeout(()=>askGlass(L), 0);
     if(q.id === 'fdcolor' && c.hex){ a.label = c.short + ' ' + c.num; a.hex = c.hex; a.num = c.num; }
     if(a.qty) L.answers[k] = a; else delete L.answers[k];
+    const closeRow = tg && a.qty && q.one && !c.side && !c.unit && !c.txt && !isAllow(q, c) && modeOf() !== 'guide' && qOpen && qOpen.id === q.id;
     if(q.id === 'gdupg'){ const gq = qById('gdstyle'), f = gdUpg(L); if(gq) gq.c.forEach((x, j)=>{ if(gdFam(x) !== f) delete L.answers['gdstyle#' + j]; }); gdAt = null; }
     if(q.id === 'gdwood' && !gdWood(L)){ const cq = qById('gdcolor'); if(cq) cq.c.forEach((x, j)=>{ if(x.wood) delete L.answers['gdcolor#' + j]; }); }
     if(q.id === 'kadd') KADD.forEach(([bt])=>{ if(kaddOn(bt, L)) return; const w = ALL_QS.find(x=>x.bt === bt && x.want); if(w){ delete L.answers['want:' + w.id]; w.c.forEach((x, j)=>{ delete L.answers[w.id + '#' + j]; }); } });
     if(q.col){ const col = faucetCol(L, q.room.id); ALL_QS.filter(x=>x.fauc && x.room.id === q.room.id).forEach(x=>x.c.forEach((c, j)=>{ if(col && c.brand !== col && !c.up && !x.mix) delete L.answers[x.id + '#' + j]; })); }
+    if(closeRow){ const row = document.getElementById('q-' + q.id), top0 = row ? row.getBoundingClientRect().top : 0; qOpen = null; touch(L); render();
+      const el = document.getElementById('q-' + q.id); if(el) window.scrollBy(0, el.getBoundingClientRect().top - Math.max(70, top0)); return; }
     touch(L); const y = window.scrollY; render(); window.scrollTo(0, y); return;
   }
   const fav = t.closest('[data-fav]'); if(fav){ e.stopPropagation(); L.favs[fav.dataset.fav] = !L.favs[fav.dataset.fav]; if(!L.favs[fav.dataset.fav]) delete L.favs[fav.dataset.fav]; render(); return; }
