@@ -531,6 +531,21 @@
   .g-nav .g-next span{font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
   .g-nav .g-back{background:transparent;border-color:transparent;color:var(--ink-soft)} .g-nav .g-back:hover{border-color:var(--line);color:var(--navy)}
   .g-std{font-size:13.5px;color:var(--ink-soft);margin-top:12px}
+  .tv-btn{float:right;margin:2px 0 8px 10px}.tv-btn.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+  .tv-bar{display:flex;align-items:center;gap:12px;justify-content:space-between;background:#eef1ea;border:1px solid #d6dccd;border-radius:var(--radius,3px);padding:8px 12px;margin:10px 0;font-size:14.5px}
+  .tv-card .tv-steps{margin:10px 0 0 20px;font-size:14.5px;line-height:1.55}.tv-linkrow{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}.tv-linkrow input{flex:1 1 320px;font-size:13px}
+  .linkbtn{background:none;border:0;padding:0;color:var(--navy);text-decoration:underline;cursor:pointer;font:inherit}
+  body.tvmode{background:#f7f6f1}body.tvmode .titlebar,body.tvmode .top,body.tvmode header{display:none!important}
+  .tv-idle{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;text-align:center}
+  .tv-idle .tv-logo{width:min(46vw,640px)}.tv-idle p{font-size:clamp(22px,2.6vw,40px);color:var(--navy);margin:0}.tv-idle .tv-off{font-size:18px;color:var(--ink-soft)}
+  .tv-wrap{padding:3vw 4vw}.tv-top{display:flex;align-items:center;gap:28px;margin-bottom:2vw}.tv-top .tv-logo{width:180px}
+  .tv-top h1{font-size:clamp(28px,3.4vw,56px);color:var(--navy);margin:0;font-family:system-ui,-apple-system,sans-serif}.tv-top span{font-size:clamp(16px,1.5vw,24px);color:var(--ink-soft)}
+  .tv-brand{font-size:clamp(18px,1.6vw,28px);color:var(--ink);margin:1.6vw 0 .8vw;font-family:system-ui,-apple-system,sans-serif}
+  .tv-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(clamp(180px,15vw,300px),1fr));gap:1.4vw}
+  .tv-tile{background:#fff;border:3px solid transparent;border-radius:6px;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.08);position:relative}
+  .tv-tile img,.tv-tile i{display:block;width:100%;aspect-ratio:1/1;object-fit:cover;background:#eee}.tv-tile i.tv-noimg{display:flex;align-items:center;justify-content:center;font-style:normal;color:var(--ink-soft);font-size:18px}
+  .tv-tile b{display:block;padding:10px 12px;font-size:clamp(15px,1.2vw,22px);font-family:system-ui,-apple-system,sans-serif;color:var(--ink)}
+  .tv-tile.on{border-color:#3f7a4e}.tv-ok{position:absolute;top:10px;left:10px;background:#3f7a4e;color:#fff;font-weight:700;font-size:clamp(14px,1.1vw,20px);padding:5px 12px;border-radius:20px}
   .sec-h{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.sec-h h2{flex:1 1 auto}
   .pr-recap{margin-top:18px;border:1px solid var(--line,#ddd8cc);border-left:4px solid var(--sage-2,#8a9a7b);border-radius:var(--radius,3px);background:#faf9f5;padding:10px 14px}
   .pr-h{display:flex;justify-content:space-between;gap:10px;align-items:baseline;margin-bottom:4px}.pr-h b{font-size:14px;color:var(--navy)}.pr-h span{font-size:12px;color:var(--ink-soft)}
@@ -593,7 +608,7 @@
   @media (max-width:820px){ .nr-main .rooms{grid-template-columns:1fr}.nr-who{display:none}.nr-title{text-align:left} }
 </style>
 <link rel="stylesheet" href="apple.css?v=32">
-<script src="apple.js?v=11"></script>
+<script src="apple.js?v=12"></script>
 </head>
 <body>
 
@@ -1951,7 +1966,7 @@ function prow(q, L, force){
   return `<div class="sel ${isOpen ? 'open' : ''}" id="q-${q.id}"><button type="button" class="sel-h" ${force ? '' : `data-sel="${esc(q.id)}"`} aria-expanded="${isOpen}"><b>${esc(qTitle(q))}</b>${autoNow ? '<span class="chip plain">same as master bath</span>' : ''}${q.line && LINE_NAMES[q.line] ? '' : (q.line ? `<span class="chip plain">${esc(q.line)}</span>` : '')}${isOpen ? '' : picked}${changed}
       ${staff ? `<span class="staffline" style="display:inline-block">BT ${esc(q.bt || '—')} · code ${q.cc}</span>` : ''}${isOpen || got.length || std ? '' : `<span class="cnt">${shown.length} choice${shown.length === 1 ? '' : 's'}</span>`}
       <svg class="arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg></button>
-    ${isOpen ? stdNote + plainRow + (rows ||'<div class="q-sub">No choices are set up for this one yet.</div>') : ''}</div>`;
+    ${isOpen ? tvBtn(q) + stdNote + plainRow + (rows ||'<div class="q-sub">No choices are set up for this one yet.</div>') : ''}</div>`;
 }
 
 // follow-up: how soon, in words and colour
@@ -2374,7 +2389,7 @@ function stylesScreen(){
   const others = Object.keys(STYLES).map(k=>`<optgroup label="${esc(LINE_NAMES[k])}">${STYLES[k].filter(m=>m !== styName).map(m=>`<option value="${esc(m)}">${esc(m)}${STYLE_CFG[m] ? '' : ' (not set up)'}</option>`).join('')}</optgroup>`).join('');
   const n = { incl:(cfg.incl || []).length, hide:(cfg.skip || []).length };
   const secs = PRICING.map(r=>{ const qs = r.qs.filter(fits); if(!qs.length) return '';
-    return `<div class="card"><h2 style="font-size:18px">${esc(r.name)}</h2>${qs.map(q=>{ const st = stateOf(q);
+    return tvCard() + `<div class="card"><h2 style="font-size:18px">${esc(r.name)}</h2>${qs.map(q=>{ const st = stateOf(q);
       return `<div class="sty-row ${st}"><div class="t"><b>${esc(q.t)}</b><small>BT ${esc(q.bt || '—')} · ${esc(priceOf(q))}</small></div>
         <div class="tri"><button type="button" class="${st === 'show' ? 'on' : ''}" data-sty="${esc(q.id)}" data-st="show">Show</button><button type="button" class="incl ${st === 'incl' ? 'on' : ''}" data-sty="${esc(q.id)}" data-st="incl">Included</button><button type="button" class="hide ${st === 'hide' ? 'on' : ''}" data-sty="${esc(q.id)}" data-st="hide">Hide</button></div></div>`; }).join('')}</div>`; }).join('');
   return `<div style="margin-top:18px"><a href="#" id="styBack" class="muted" style="font-size:13px;text-decoration:none">&larr; All leads</a>
@@ -2650,7 +2665,7 @@ function nrHead(L, title, btn){
 function nrRoom(L, k){
   const sv = sheetView(L, k); if(!PRESENT) nrMark(L, k, roomId);
   const head = PRESENT ? `<div class="nr-head noprint"><div class="nr-title" style="text-align:left">${k === 'v1' ? 'Your home' : 'Your selections'}</div></div>` : nrHead(L, k === 'v1' ? 'Pricing' : 'Selections', '<button type="button" class="btn sm" data-nr-leave="0">Save &amp; leave</button>');
-  return `${head}<div class="nr-grid"><div class="nr-main">${sv}</div>${nrSide(L, k)}</div>`;
+  return `${head}${tvBar(L)}<div class="nr-grid"><div class="nr-main">${sv}</div>${nrSide(L, k)}</div>`;
 }
 function nrHome(L){
   const n = k=>nrLines(L, k).length, lock = locked(L), open = nrOpen(L), ok = !!L.quoteOk;
@@ -3706,6 +3721,11 @@ document.addEventListener('click', async e=>{
   const nj = t.closest('[data-nr-jump]'); if(nj){ const [rid, qid] = nj.dataset.nrJump.split('|'), r = nrList(L, tab).find(x=>x.id === rid); if(r){ roomId = rid; const qs = r.qs.filter(q=>shownFor(q, L, tab === 'full')), i = qid ? qs.findIndex(q=>q.id === qid) : 0; gIdx = Math.max(0, i); render(); window.scrollTo(0, 0); } return; }
   const nl = t.closest('[data-nr-leave]'); if(nl){ if(nl.dataset.nrLeave === '1' && tab === 'v1' && L.quoteOk && !locked(L)){ if(!L.v1Snap) L.v1Snap = snapAll(L); if(L.stage !== 'v2'){ L.stage = 'v2'; L.updated = iso(new Date()); } } tab = 'home'; viewVer = -1; render(); syncTick(); window.scrollTo(0, 0); return; }
   const tb = t.closest('[data-tab]'); if(tb){ viewVer = -1; tab = tb.dataset.tab; if(tab === 'v1' && !PRICING.some(x=>x.id === roomId)) roomId = PRICING[0].id; if(tab === 'full' && !ROOMS.some(x=>x.id === roomId)) roomId = ROOMS[0].id; render(); window.scrollTo(0, 0); return; }
+  const tvs = t.closest('[data-tv-show]'); if(tvs){ const L0 = lead(); if(L0) tvSend(L0.id, tvs.dataset.tvShow); return; }
+  if(t.closest('[data-tv-clear]')){ tvSend('', ''); return; }
+  if(t.closest('#tvGetLink')){ tvSetupCard(false); return; }
+  if(t.closest('#tvReset')){ if(confirm('Make a new TV link? The TV will need the new link opened on it.')) tvSetupCard(true); return; }
+  if(t.closest('#tvCopy')){ const b = $('tvLinkBox'); try{ await navigator.clipboard.writeText(b.value); toast('Link copied'); } catch(e){ b.select(); } return; }
   const tp = t.closest('[data-to-pricing]'); if(tp){ backSel = { room:roomId, g:gIdx }; viewVer = -1; tab = 'v1'; roomId = tp.dataset.toPricing; gIdx = 0; render(); window.scrollTo(0, 0); return; }
   const bs = t.closest('[data-back-sel]'); if(bs && backSel){ tab = 'full'; roomId = backSel.room; gIdx = backSel.g; backSel = null; render(); window.scrollTo(0, 0); return; }
   const rm = t.closest('[data-room]'); if(rm){ gIdx = 0; roomId = rm.dataset.room; if(tab !== 'v1' && tab !== 'full') tab = 'full'; render(); window.scrollTo(0, 0); return; }
@@ -4108,7 +4128,83 @@ async function bootOffice(){
   // the hub's search button and voice assistant, as on every staff page
   ['hubsearch.js', 'chat.js', 'assistant.js'].forEach(f=>{ const sc = document.createElement('script'); sc.src = f; document.body.appendChild(sc); });
 }
+/* ---------- SHOWROOM TV (owner, 2026-12-18: "cast to a tv… click the siding button and all the color options would show up on the
+   big tv"; "needs to feel super simple… mainly apple people") ----------
+   The TV page is opened ONCE on whatever feeds the showroom TV (selections.html?tv=<key>, made in Settings → Showroom TV; the key is
+   remembered on that device, so selections.html?tv also works after). It shows the Alden logo until a rep presses "Show on TV" on a
+   picture question; then every choice of that question in big tiles, chosen ones ticked, as the rep picks. No prices, no part numbers
+   (view = 'customer'), nothing can be tapped. "Clear the TV" (or 4 hours) puts the logo back. Server: selectionsApi tvGet / tvShow / tvSetup. */
+const TVK = (()=>{ const p = new URLSearchParams(location.search); if(!p.has('tv')) return ''; const v = p.get('tv') || '';
+  if(v.length > 16){ try{ localStorage.setItem('alden.tv', v); } catch(e){} return v; }
+  try{ return localStorage.getItem('alden.tv') || 'none'; } catch(e){ return 'none'; } })();
+let TVS = { n:-1, rev:-1, id:'', q:'', L:null, cat:false, err:0, state:'start' };
+const tvPost = body=>fetch(SEL_URL, { method:'POST', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify(body) });
+function tvBoot(){
+  document.body.classList.add('public', 'tvmode'); view = 'customer';
+  const tb = $('totalbar'); if(tb) tb.style.display = 'none';
+  tvDraw(); tvPoll();
+}
+async function tvPoll(){
+  try{
+    const r = await tvPost({ action:'tvGet', tv:TVK, n:TVS.n, rev:TVS.rev });
+    if(r.status === 404){ TVS.state = 'nokey'; tvDraw(); return; }       // stops polling: the link is wrong or was replaced
+    if(!r.ok) throw new Error('tv ' + r.status);
+    const d = await r.json(); TVS.err = 0;
+    if(d.same){ if(TVS.state === 'offline'){ TVS.state = TVS.L ? 'show' : 'idle'; tvDraw(); } }
+    else if(d.idle){ TVS.n = d.n; TVS.rev = -1; TVS.L = null; TVS.state = 'idle'; tvDraw(); }
+    else {
+      if(!TVS.cat){ const c = await tvPost({ action:'catalog', id:d.id, k:d.k }); if(!c.ok) throw new Error('catalog'); applySetup(await c.json()); TVS.cat = true; }
+      TVS.n = d.n; TVS.rev = d.rev; TVS.id = d.id; TVS.q = d.q; TVS.L = norm(d.sheet); TVS.state = 'show'; tvDraw();
+    }
+  } catch(e){ TVS.err++; if(TVS.err === 6){ TVS.state = 'offline'; tvDraw(); } }
+  setTimeout(tvPoll, 1500);
+}
+function tvImg(q, c, L){
+  if(q.id === 'gdstyle' && c.gd) return gdPic(c.gd, (gdColorOf(L) || {}).hex || '#f1f1ec', 520) || '';
+  let im = ''; try{ im = tileImg(q, c, L) || ''; } catch(e){} return im || c.img || '';
+}
+function tvDraw(){
+  const logo = '<img class="tv-logo" src="icons/logo.png" alt="Alden Homes">';
+  const L = TVS.L, q = L && TVS.q ? qById(TVS.q) : null;
+  if(TVS.state === 'nokey') { $('root').innerHTML = `<div class="tv-idle">${logo}<p>This TV link isn't set up.<br>In the hub: Selections → Settings → Showroom TV.</p></div>`; return; }
+  if(!L || !q){ $('root').innerHTML = `<div class="tv-idle">${logo}${L ? `<p>Welcome, ${esc(L.name || '')}</p>` : ''}${TVS.state === 'offline' ? '<p class="tv-off">Reconnecting…</p>' : ''}</div>`; return; }
+  const std = stdOf(q, L), anyPick = choicesOf(q, L).some(c=>!c.side && (L.answers[q.id + '#' + c.i] || {}).qty);
+  const cs = choicesOf(q, L).filter(c=>!c.txt && !c.rate), brands = [...new Set(cs.map(c=>c.brand || ''))];
+  const tile = c=>{ const on = !!(L.answers[q.id + '#' + c.i] || {}).qty || (!anyPick && std && (std.idx != null && std.idx >= 0 ? c.i === std.idx : c.t === std.label));
+    const name = c.show || (c.brand && c.t.startsWith(c.brand) ? c.t.slice(c.brand.length).replace(/^\s*-\s*/, '') : c.t), im = tvImg(q, c, L);
+    const pic = im ? `<img src="${esc(im)}" alt="" loading="lazy">` : c.hex ? `<i style="background:${esc(c.hex)}"></i>` : `<i class="tv-noimg">${esc(c.noimg || '')}</i>`;
+    return `<div class="tv-tile ${on ? 'on' : ''}">${pic}<b>${esc(noPart(name))}</b>${on ? '<span class="tv-ok">&#10003; Chosen</span>' : ''}</div>`; };
+  $('root').innerHTML = `<div class="tv-wrap"><div class="tv-top">${logo}<div><h1>${esc(qTitle(q))}</h1><span>${esc(q.room ? q.room.name : '')}</span></div></div>
+    ${brands.map(b=>`${b ? `<h2 class="tv-brand">${esc(noPart(b))}</h2>` : ''}<div class="tv-grid">${cs.filter(c=>(c.brand || '') === b).map(tile).join('')}</div>`).join('')}</div>`;
+}
+// office side: "Show on TV" on picture questions, and a bar while something is on the TV
+let TVNOW = null;   // { id, q } what this office sent last
+const tvAble = q=>!!(q && (q.photo || q.door || q.gdoor || q.id === 'gdcolor'));
+const tvBtn = q=>view === 'staff' && !PRESENT && tvAble(q) ? `<button type="button" class="btn sm tv-btn noprint ${TVNOW && TVNOW.q === q.id ? 'on' : ''}" data-tv-show="${esc(q.id)}">${TVNOW && TVNOW.q === q.id ? '&#10003; On the TV' : 'Show on TV'}</button>` : '';
+function tvBar(L){ if(!TVNOW || PRESENT || view !== 'staff' || !L || TVNOW.id !== L.id) return ''; const q = qById(TVNOW.q);
+  return `<div class="tv-bar noprint"><span>On the TV: <b>${esc(q ? qTitle(q) : '')}</b></span><button type="button" class="btn sm" data-tv-clear="1">Clear the TV</button></div>`; }
+async function tvSend(id, q){
+  try{ const r = await selApi({ action:'tvShow', id, q }); TVNOW = id ? { id, q } : null; render();
+    if(!r.setup) toast('No TV is set up yet: Settings → Showroom TV'); else toast(id ? 'On the TV now' : 'TV cleared'); }
+  catch(e){ toast('Couldn\'t reach the TV. Check the internet and try again.'); }
+}
+let tvLink = '';
+async function tvSetupCard(reset){
+  try{ const r = await selApi({ action:'tvSetup', reset: !!reset }); tvLink = pageUrl() + '?tv=' + encodeURIComponent(r.key); render(); }
+  catch(e){ toast('Couldn\'t make the TV link. Try again.'); }
+}
+function tvCard(){
+  return `<div class="card noprint tv-card"><h2>Showroom TV</h2>
+    ${tvLink ? `<ol class="tv-steps"><li>On the computer that is hooked up to the TV, open this link in Safari or Chrome. (Easiest: press <b>Email me the link</b> and open the email there.)</li>
+      <li>Make the window full screen. Leave it open: it shows the Alden logo until a rep presses <b>Show on TV</b>.</li>
+      <li><b>Mac with an Apple TV:</b> Control Center → Screen Mirroring → pick the TV → <b>Use As Separate Display</b>. Drag this window onto the TV, then full screen.</li></ol>
+      <div class="tv-linkrow"><input type="text" readonly value="${esc(tvLink)}" id="tvLinkBox"><button type="button" class="btn sm" id="tvCopy">Copy link</button><a class="btn sm" href="mailto:?subject=${encodeURIComponent('Alden Homes showroom TV link')}&body=${encodeURIComponent('Open this on the computer hooked up to the TV:\n\n' + tvLink)}">Email me the link</a></div>
+      <p class="muted" style="font-size:13px;margin-top:8px">Only open this link on the showroom TV. If it ever ends up somewhere else, <button type="button" class="linkbtn" id="tvReset">make a new link</button> (the old one stops working).</p>`
+    : `<p class="muted">Shows the picture choices (siding, faucets, doors…) big on the showroom TV while you talk. Set it up once.</p><button type="button" class="btn primary" id="tvGetLink" style="margin-top:8px">Set up the TV</button>`}</div>`;
+}
+
 async function boot(){
+  if(TVK){ tvBoot(); return; }
   const linkId = PRESENT || SHOW || QUOTE;
   if(linkId){
     document.body.classList.add('public');

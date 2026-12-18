@@ -1286,6 +1286,33 @@ exports.hubApi = onRequest({ cors: ALLOWED_ORIGINS, maxInstances: 10, ...(EMAIL_
 const ASSISTANT_ON = process.env.ENABLE_ASSISTANT === '1';
 const ANTHROPIC_API_KEY = ASSISTANT_ON ? defineSecret('ANTHROPIC_API_KEY') : null;
 const ASSISTANT_MODEL = 'claude-opus-5-5';
+/* WORKLOAD IDENTITY (owner, 2026-12-16, after the API key was switched off twice): instead of a stored sk-ant- key, the server proves who
+   it is with a Google-signed identity token (from the metadata server, audience api.anthropic.com, format=full so it carries the
+   service account's email) and the SDK swaps it for a short-lived Anthropic token (POST /v1/oauth/token, federation rule in the
+   Claude Console → Workload identity, matching the functions' service account by sub + email). Switched on by
+   ANTHROPIC_FEDERATION_RULE_ID + ANTHROPIC_ORGANIZATION_ID (+ optional ANTHROPIC_SERVICE_ACCOUNT_ID / ANTHROPIC_WORKSPACE_ID) in the
+   git-excluded functions/.env.alden-homes-hub; without them the ANTHROPIC_API_KEY secret is used as before. apiKey / authToken are
+   passed as null on purpose: the secret is also an environment variable, and a key would otherwise win over the federation. */
+const WIF = { rule:process.env.ANTHROPIC_FEDERATION_RULE_ID || '', org:process.env.ANTHROPIC_ORGANIZATION_ID || '',
+  sa:process.env.ANTHROPIC_SERVICE_ACCOUNT_ID || '', ws:process.env.ANTHROPIC_WORKSPACE_ID || '' };
+const GOOGLE_ID_TOKEN_URL = 'http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/identity?audience=https://api.anthropic.com&format=full';
+function aiClient(){
+  const sdk = require('@anthropic-ai/sdk');
+  const Anthropic = sdk.Anthropic || sdk.default || sdk;
+  if(WIF.rule && WIF.org){
+    const { oidcFederationProvider } = require('@anthropic-ai/sdk/lib/credentials/oidc-federation');
+    return new Anthropic({ apiKey:null, authToken:null, credentials:oidcFederationProvider({
+      identityTokenProvider: async ()=>{
+        const r = await fetch(GOOGLE_ID_TOKEN_URL, { headers:{ 'Metadata-Flavor':'Google' } });
+        if(!r.ok) throw new Error('Google identity token: ' + r.status);
+        return (await r.text()).trim();
+      },
+      federationRuleId:WIF.rule, organizationId:WIF.org,
+      ...(WIF.sa ? { serviceAccountId:WIF.sa } : {}), ...(WIF.ws ? { workspaceId:WIF.ws } : {}),
+      baseURL:'https://api.anthropic.com', fetch }) });
+  }
+  return new Anthropic({ apiKey:ANTHROPIC_API_KEY.value().trim() });
+}
 
 // Which home a service request is about — the same rules as service.html and house.html.
 function addrKey(a){
@@ -1686,7 +1713,7 @@ if(ASSISTANT_ON) exports.hubAssistant = onRequest({ cors: ALLOWED_ORIGINS, maxIn
 
     const sdk = require('@anthropic-ai/sdk');
     const Anthropic = sdk.Anthropic || sdk.default || sdk;
-    const client = new Anthropic({ apiKey: ANTHROPIC_API_KEY.value().trim() });
+    const client = aiClient();
     const request = {
       model: ASSISTANT_MODEL,
       max_tokens: 16000,
@@ -1948,6 +1975,21 @@ exports.selectionsApi = onRequest({ cors: ALLOWED_ORIGINS, maxInstances: 10 }, a
         res.json({ id: hit.id, k: hit.data().key });
         return;
       }
+      /* SHOWROOM TV (owner, 2026-12-18): one TV page set up once with a long key (settings/selections-tv.key, made in the hub's
+         Selections settings). It shows nothing until a rep presses "Show on TV" (staff action tvShow writes { sheetId, q, n, at }),
+         then that sheet's picture question; idle again after 4 hours or "Clear the TV". Public copy of the sheet only (selPublic). */
+      if(b.action === 'tvGet'){
+        const tv = (await db.collection('settings').doc('selections-tv').get()).data() || {};
+        if(!tv.key || typeof b.tv !== 'string' || b.tv !== tv.key){ res.status(404).json({ error: 'tv' }); return; }
+        const live = tv.sheetId && tv.at && (now - new Date(tv.at)) < 4 * 3600 * 1000;
+        if(!live){ res.json({ idle: true, n: tv.n || 0 }); return; }
+        const doc = await selRef(tv.sheetId).get();
+        if(!doc.exists){ res.json({ idle: true, n: tv.n || 0 }); return; }
+        const d = doc.data();
+        if(Number(b.n) === (tv.n || 0) && Number(b.rev) === (d.rev || 0)){ res.json({ same: true }); return; }
+        res.json({ n: tv.n || 0, rev: d.rev || 0, id: tv.sheetId, k: d.key, q: tv.q || '', sheet: selPublic(JSON.parse(d.sheet)) });
+        return;
+      }
       if(!id || typeof b.k !== 'string' || !b.k){ res.status(401).json({ error: 'sign-in' }); return; }
       const doc = await selRef(id).get();
       if(!doc.exists || doc.data().key !== b.k){ res.status(404).json({ error: 'missing' }); return; }
@@ -2012,6 +2054,21 @@ exports.selectionsApi = onRequest({ cors: ALLOWED_ORIGINS, maxInstances: 10 }, a
       const team = users.users.filter(u=>u.email && !u.disabled).map(u=>({ uid: u.uid, name: staffName(u) })).sort((x, y)=>x.name.localeCompare(y.name));
       const sheets = snap.docs.map(d=>({ id: d.id, key: d.data().key, rev: d.data().rev || 0, houseId: d.data().houseId || '', quoteSeen: d.data().quoteSeen || null, sheet: JSON.parse(d.data().sheet) }));
       res.json({ catalog: DEMO_CATALOG, styles: setup.styles || {}, allow: setup.allow || {}, ceil: setup.ceil || {}, prices: setup.prices || {}, over: setup.over || {}, bases: setup.bases || {}, sizes: setup.sizes || {}, doors: setup.doors || [], changed: setup.changed || {}, sheets, team });
+      return;
+    }
+    if(b.action === 'tvSetup'){
+      const ref = db.collection('settings').doc('selections-tv'), tv = (await ref.get()).data() || {};
+      let key = tv.key;
+      if(!key || b.reset){ key = newToken(); await ref.set({ key, keyAt: now.toISOString(), keyBy: who.email || '' }, { merge: true }); }
+      res.json({ key, showing: tv.sheetId && tv.at && (now - new Date(tv.at)) < 4 * 3600 * 1000 ? { id: tv.sheetId, q: tv.q || '' } : null });
+      return;
+    }
+    if(b.action === 'tvShow'){
+      // id '' = clear the TV
+      const ref = db.collection('settings').doc('selections-tv'), tv = (await ref.get()).data() || {};
+      const sid = typeof b.id === 'string' && /^L[a-z0-9]{4,16}$/.test(b.id) ? b.id : '';
+      await ref.set({ sheetId: sid, q: String(b.q || '').slice(0, 40), at: now.toISOString(), by: who.email || '', n: (tv.n || 0) + 1 }, { merge: true });
+      res.json({ ok: true, setup: !!tv.key });
       return;
     }
     if(b.action === 'stylesSet'){
@@ -2392,7 +2449,7 @@ const invLines = ls=>(Array.isArray(ls) ? ls : []).slice(0, 200).map(l=>{ const 
 async function invReadLines(inv){
   const sdk = require('@anthropic-ai/sdk');
   const Anthropic = sdk.Anthropic || sdk.default || sdk;
-  const client = new Anthropic({ apiKey: ANTHROPIC_API_KEY.value().trim() });
+  const client = aiClient();
   const [bytes] = await admin.storage().bucket().file(inv.path).download();
   const request = { model: INV_MODEL, max_tokens: 16000,
     output_config: { effort: 'low', format: { type: 'json_schema', schema: { type: 'object', additionalProperties: false, required: ['lines'], properties: { lines: INV_LINES_SCHEMA } } } },
@@ -2435,7 +2492,7 @@ async function invProcessBatch(batchId){
     const { PDFDocument } = require('pdf-lib');
     const sdk = require('@anthropic-ai/sdk');
     const Anthropic = sdk.Anthropic || sdk.default || sdk;
-    const client = new Anthropic({ apiKey: ANTHROPIC_API_KEY.value().trim() });
+    const client = aiClient();
     const bucket = admin.storage().bucket();
     const [bytes] = await bucket.file(batch.path).download();
     const src = await PDFDocument.load(bytes, { ignoreEncryption: true });
@@ -3397,7 +3454,7 @@ async function issueSortRun(by){
   let sorted = 0;
   const sdk = require('@anthropic-ai/sdk');
   const Anthropic = sdk.Anthropic || sdk.default || sdk;
-  const client = todo.length ? new Anthropic({ apiKey: ANTHROPIC_API_KEY.value().trim() }) : null;
+  const client = todo.length ? aiClient() : null;
   const ask = async (system, user, schema)=>{
     const msg = await client.messages.stream({ model: INV_MODEL, max_tokens: 16000, output_config: { effort: 'medium', format: { type: 'json_schema', schema } },
       system, messages: [{ role: 'user', content: user }] }).finalMessage();

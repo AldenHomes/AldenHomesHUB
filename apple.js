@@ -17,7 +17,7 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
   window.addEventListener('load', ()=>{ navigator.serviceWorker.register('sw.js').catch(()=>{}); });
 }
 (function(){
-  if(/[?&](present|quote|show)=/.test(location.search)) return;
+  if(/[?&](present|quote|show|tv)(=|&|$)/.test(location.search)) return;
   const root = document.documentElement;
   const phoneMQ = window.matchMedia('(max-width: 760px)');
   const page = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
