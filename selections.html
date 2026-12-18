@@ -585,6 +585,13 @@
   .tv-bar small{color:var(--ink-soft);margin-left:6px} .tv-bar-r{display:flex;gap:8px;align-items:center;flex-wrap:wrap} .tv-tour-n{color:var(--ink-soft);font-size:13px}
   .tv-bar-f{flex:1 1 100%} .tv-fins{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:13px;color:var(--ink-soft)}
   .tv-fins button{border:1px solid var(--line);background:#fff;border-radius:20px;padding:3px 11px;font-size:12.5px;font-weight:700;color:var(--ink)} .tv-fins button.on{background:var(--navy);border-color:var(--navy);color:#fff}
+  .tvj{margin-top:18px;padding-top:12px;border-top:1px solid var(--line)}
+  .tvj-h{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--ink-soft);margin:0 0 4px 4px}
+  .tvj-s{font-size:11.5px;color:var(--ink-soft);margin:8px 0 2px 4px}
+  .roomnav .tvj button{display:flex;gap:6px;align-items:baseline;width:100%;padding:4px 6px;margin:0;font-size:13.5px;border:none;background:none;text-align:left;color:var(--navy);border-radius:var(--radius)}
+  .roomnav .tvj button:hover{background:var(--paper-2)} .roomnav .tvj button.on{background:var(--navy);color:#fff}
+  .tvj-ok{flex:none;width:12px;color:#3f7a4e;font-weight:700} .roomnav .tvj button.on .tvj-ok{color:#fff}
+  @media (max-width:820px){ .tvj{display:none} }
   .tv-tour-start{display:flex;align-items:center;gap:12px;margin:8px 0 4px;font-size:13.5px;color:var(--ink-soft)}
   .tv-tile small{display:block;font-size:16px;color:#6b6f72;margin-top:2px} .tv-tile.dim{opacity:.45}
   .tv-card .tv-steps{margin:10px 0 0 20px;font-size:14.5px;line-height:1.55}.tv-linkrow{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}.tv-linkrow input{flex:1 1 320px;font-size:13px}
@@ -3076,7 +3083,7 @@ function sheetView(L, kind){
       </div>`;
   }
   return `${hasbar}<div class="rooms">
-    <div class="roomnav noprint">${nav}</div>
+    <div class="roomnav noprint">${nav}${tvJumpList(L, kind)}</div>
     <div>
       <div class="eyebrow">${pricing ? 'Pricing · first meeting' : 'Selections · the deep dive'} · section ${i+1} of ${list.length}</div>
       <div class="sec-h"><h2 style="font-size:22px;margin-top:4px">${esc(r.name)}</h2>
@@ -4021,6 +4028,7 @@ document.addEventListener('click', async e=>{
     const list = tvTourList(L0, tab), order = (tab === 'v1' ? PRICING : ROOMS).map(x=>x.id), here = order.indexOf(roomId);
     const first = list.find(x=>order.indexOf(x.r.id) >= here) || list[0]; if(first) tvTourGo(L0, first); return; }
   const tvst = t.closest('[data-tv-step]'); if(tvst && tvTour){ const L0 = lead(); if(!L0) return; const list = tvTourList(L0, tab), i = list.findIndex(x=>x.q.id === tvTour.q), nx = list[i + Number(tvst.dataset.tvStep)]; if(nx) tvTourGo(L0, nx); return; }
+  const tvj = t.closest('[data-tv-jump]'); if(tvj){ const L0 = lead(); if(!L0) return; const it = tvTourList(L0, tab).find(x=>x.q.id === tvj.dataset.tvJump); if(it){ if(!tvUsesOther()) tvOpenWin(); tvTourGo(L0, it); } return; }
   if(t.closest('[data-tv-tour-end]')){ tvTour = null; tvSend('', ''); return; }
   if(t.id === 'tvOther'){ try{ localStorage.setItem('alden.tvOther', t.checked ? '1' : '0'); } catch(e){} return; }
   if(t.closest('#tvGetLink')){ tvSetupCard(false); return; }
@@ -4512,6 +4520,16 @@ function tvTourGo(L, item){
   const qs = item.r.qs.filter(q=>shownFor(q, L, tab === 'full')); gIdx = Math.max(0, qs.findIndex(q=>q.id === item.q.id));
   tvSend(L.id, item.q.id); render(); qScrollTo(item.q.id);
 }
+/* PICTURE LIST (owner, 2026-12-18: "a small list on the left side they could jump to each question that images are important on when they
+   get to them in conversation"): under the sections, every picture question of this meeting grouped by section; tapping one opens it and
+   puts it on the TV (same as the tour). ✓ = something chosen. */
+function tvJumpList(L, k){ if(view !== 'staff' || PRESENT || custView()) return '';
+  const list = tvTourList(L, k); if(!list.length) return '';
+  const nowQ = tvTour && tvTour.lead === L.id && tvTour.tab === k ? tvTour.q : TVNOW && TVNOW.id === L.id ? TVNOW.q : '';
+  let last = '';
+  return `<div class="tvj"><div class="tvj-h">Pictures for the TV</div>${list.map(x=>{ const grp = x.r.id !== last ? `<div class="tvj-s">${esc(x.r.name)}</div>` : ''; last = x.r.id;
+    const done = qAns(x.q, L).ch;
+    return grp + `<button type="button" class="${nowQ === x.q.id ? 'on' : ''}" data-tv-jump="${esc(x.q.id)}" title="Open it and show it on the TV">${done ? '<span class="tvj-ok">&#10003;</span>' : '<span class="tvj-ok"></span>'}${esc(qTitle(x.q))}</button>`; }).join('')}</div>`; }
 function tvTourStart(L){ if(view !== 'staff' || PRESENT || !L || (tab !== 'v1' && tab !== 'full')) return '';
   const n = tvTourList(L, tab).length; if(!n || (tvTour && tvTour.lead === L.id && tvTour.tab === tab)) return '';
   return `<div class="tv-tour-start noprint"><button type="button" class="btn sm" data-tv-tour="1">Show the picture questions on the TV</button><span>${n} question${n === 1 ? '' : 's'} with pictures in ${tab === 'v1' ? 'Pricing' : 'Selections'}</span></div>`; }
