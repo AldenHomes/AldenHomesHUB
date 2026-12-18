@@ -531,8 +531,37 @@
   .g-nav .g-next span{font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
   .g-nav .g-back{background:transparent;border-color:transparent;color:var(--ink-soft)} .g-nav .g-back:hover{border-color:var(--line);color:var(--navy)}
   .g-std{font-size:13.5px;color:var(--ink-soft);margin-top:12px}
+  .sec-h{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.sec-h h2{flex:1 1 auto}
+  .pr-recap{margin-top:18px;border:1px solid var(--line,#ddd8cc);border-left:4px solid var(--sage-2,#8a9a7b);border-radius:var(--radius,3px);background:#faf9f5;padding:10px 14px}
+  .pr-h{display:flex;justify-content:space-between;gap:10px;align-items:baseline;margin-bottom:4px}.pr-h b{font-size:14px;color:var(--navy)}.pr-h span{font-size:12px;color:var(--ink-soft)}
+  .pr-ln{display:flex;justify-content:space-between;gap:12px;padding:5px 0;border-top:1px solid #ece9df;font-size:14px}.pr-ln:first-of-type{border-top:0}
+  .pr-ln small{display:block;font-size:12px;color:var(--ink-soft)}.pr-ln em{font-style:normal;white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--navy)}
+  .pr-none{font-size:13.5px;color:var(--ink-soft);padding:4px 0}
   body.present .guide .sel-h b{font-size:30px}
   body.present .guide .cho .ct{font-size:20px}
+  /* Selections circle sheet (owner, 2026-12-17): the old Word selection sheet's look */
+  .doc.cc{font:13px/1.3 Arial,Helvetica,sans-serif;color:#111}
+  .cc-top{font-family:"Times New Roman",Times,serif;font-size:14px}.cc-top>div{display:flex;gap:10px;align-items:flex-end;margin-bottom:8px}
+  .cc-top b{font-weight:400;white-space:nowrap}.cc-top span{flex:1;border-bottom:1px solid #111;min-height:17px;font-family:Arial,sans-serif;font-weight:700;font-size:13px;padding-left:4px}.cc-top span.sm{flex:.35}
+  .cc-h{font-family:"Times New Roman",Times,serif;text-align:center;font-size:19px;margin:12px 0 4px;line-height:1.2}.cc-h span{display:block;font-size:19px}
+  .cc-how{text-align:center;font-size:11px;color:#444;margin:0 0 12px}
+  /* tables, not boxes: rows never split across a page and the section name repeats at the top of a new page (owner, 2026-12-17: "not cut off") */
+  .cc-t{width:100%;border-collapse:collapse;margin:0 0 16px;table-layout:fixed}
+  .cc-t th{background:#adc77b;font-weight:700;font-size:15px;text-align:left;padding:5px 8px;border:1px solid #777;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .cc-t td{border:1px solid #777;padding:4px 8px;vertical-align:middle}
+  .cc-t tr{break-inside:avoid;page-break-inside:avoid}.cc-t thead{display:table-header-group}
+  .cc-t td.cc-l{width:230px;text-align:right}
+  .cc-l small{font-size:9px;font-style:italic;color:#333}
+  .cc-why{display:block;font-size:9px;font-weight:700;color:#7a5418;text-transform:uppercase;letter-spacing:.03em}
+  .cc-t td.cc-v{text-align:center}
+  .cc-t td.cc-v.many{text-align:left;font-size:11.5px;line-height:1.7}.cc-v i{font-style:normal;color:#555;margin:0 3px}
+  .cc-br{font-weight:700;font-size:11px}
+  .cc-on{display:inline-block;border:1.6px solid #111;border-radius:50%/60%;padding:0 7px;margin:1px}
+  .cc-t td.cc-n{height:16px}
+  .cc-t tr.cc-gap td{border:0;padding:0}
+  .cc-rec{columns:2;column-gap:24px;margin:0;padding:8px 10px 8px 26px;font-size:12px}.cc-rec li{break-inside:avoid;margin:0 0 3px}.cc-rec span{color:#555}
+  .cc-sig{display:flex;gap:16px;align-items:flex-end;margin-top:26px;font-size:13px}.cc-sig i{flex:1;border-bottom:1px solid #111;height:18px}
+  @media (max-width:640px){ .cc-t td.cc-l{width:120px} .cc-rec{columns:1} }
   @media print{ body.printdoc #root > :not(.docwrap){display:none!important} body.printdoc .doc, body.quote .doc{box-shadow:none;max-width:none;margin:0;padding:0;border-radius:0} body.quote{background:#fff} }
   @media print{ .top,.tabs,.totalbar,.noprint{display:none!important} body{background:#fff;padding:0} .card{box-shadow:none;border:1px solid #ccc} }
   /* new layout */
@@ -848,6 +877,7 @@ const FOLLOW_UPS = [
 ];
 const VESTA_COLORS = ['Warm Teak', 'Natural Oak', 'Smokey Ash', 'Amber Cherry', 'Gilded Grain', 'Autumn Thistle', 'Aged Walnut', 'Dark Espresso', 'Driftwood', 'Sand Dollar'];
 // Stone Veneer choices (owner's Drohan Brick sample wall, 2026-12-14): [brand, photo prefix, profile, colour]
+const STONE_READY = false;   // turn on when the office's stone photos are in
 const STONE_COLORS = [['Eldorado Stone', 'es', 'Stacked Stone', 'Alderwood'], ['Eldorado Stone', 'es', 'Stacked Stone', 'Daybreak'],
   ['Eldorado Stone', 'es', 'Mountain Ledge', 'Asheville'], ['Eldorado Stone', 'es', 'Mountain Ledge', 'Charleston'],
   ['Eldorado Stone', 'es', 'Cliffstone', 'Whitebark'], ['Eldorado Stone', 'es', 'Limestone', 'Grand Banks'],
@@ -1547,7 +1577,8 @@ function buildCatalog(cat){
      pictures = the makers' own photos (Westlake Royal ES_/SC_Profile… for Eldorado Stone and StoneCraft, the Shopify swatch from a Casa di Sassi
      retailer), centre-cropped 700px → selection-photos/stone/<es|sc|cds>-<slug>.jpg. Five "SS" samples (Boardwalk, DQ Elkwood, Special Gray
      w/ White, Shinnecock Dry Ledge / Cobble Ledge) aren't in yet — brand unknown, no photos online. $0 until priced in Every price. */
-  { const ext = SECTIONS.find(r=>r.qs.some(q=>q.id === 'caststone')), at = ext ? ext.qs.findIndex(q=>q.id === 'caststone') : -1;
+  // STONE_READY (owner, 2026-12-18): switched off until the office's own photos of the sample boards replace the makers' photos
+  if(STONE_READY){ const ext = SECTIONS.find(r=>r.qs.some(q=>q.id === 'caststone')), at = ext ? ext.qs.findIndex(q=>q.id === 'caststone') : -1;
     if(at >= 0) ext.qs.splice(at, 0, { id:'stone', bt:'', num:174, t:'Stone Veneer', cc:ext.qs[at].cc, line:'', room:ext, opt:1, type:'bt', v1:0, one:true, photo:true,
       c:[{ t:'No stone', p:0, unit:'', noimg:'No stone on this home' },
         ...STONE_COLORS.map(([brand, code, profile, n])=>({ t:brand + ' ' + profile + ' - ' + n, p:0, unit:'', brand:brand + ' ' + profile, note:'stone veneer', img:'selection-photos/stone/' + code + '-' + slugOf(n) + '.jpg' }))] }); }
@@ -1644,7 +1675,7 @@ const mmPorch = (q, L)=>q.bt === '182' && !!L && L.dev === 'MM' && (!q.line || q
    the only choice there is a typed credit for a plain concrete porch (MCC also keeps BT's L10 upgrade). Every other home: default "Standard
    concrete porch" (printed) with the upgrade-to-composite choices. Mountain Meadows (mmPorch) keeps its own L10 rule first. */
 const compPorch = (q, L)=>q.bt === '182' && !!L && !mmPorch(q, L) && (!q.line || q.line === L.line) && (L.line === 'MCC' || /^forge/i.test(L.model || ''));
-const stdOf = (q, L)=>mmPorch(q, L) ? { label:'L10 composite front porch', idx: q.c.findIndex(c=>/l10/i.test(c.t)), order:true, orderLabel:'L10 composite front porch (Mountain Meadows standard)' } : compPorch(q, L) ? { label:'Composite front porch', order:true } : q.bt === '182' ? { label:'Standard concrete porch', order:true } : q.bt === '160' ? { label:'No glass' } /* owner, 2026-12-02 */ : q.id === 'gdupg' ? { label:'Standard Haas door (style picked at selections)' } : q.id === 'gdwood' ? { label:'Standard colors (picked at selections)' } : q.bt === '134' || NONE_BT.includes(q.bt) || q.id === 'kadd' ? { label: NONE_LABEL[q.bt] || 'None' } /* owner, 2026-12-02: default None, not 'As per plan' */ : q.bt === '152' ? { label:'Therma-Tru S6021 man door', idx:0, order:true }
+const stdOf = (q, L)=>mmPorch(q, L) ? { label:'L10 composite front porch', idx: q.c.findIndex(c=>/l10/i.test(c.t)), order:true, orderLabel:'L10 composite front porch (Mountain Meadows standard)' } : compPorch(q, L) ? { label:'Composite front porch', order:true } : q.bt === '182' ? { label:'Standard concrete porch', order:true } : q.bt === '160' ? { label:'No glass' } /* owner, 2026-12-02 */ : DEF_ID[q.id] ? { label:DEF_ID[q.id] } : q.id === 'gdupg' ? { label:'Standard Haas door (style picked at selections)' } : q.id === 'gdwood' ? { label:'Standard colors (picked at selections)' } : q.bt === '134' || NONE_BT.includes(q.bt) || q.id === 'kadd' ? { label: NONE_LABEL[q.bt] || 'None' } /* owner, 2026-12-02: default None, not 'As per plan' */ : q.bt === '152' ? { label:'Therma-Tru S6021 man door', idx:0, order:true }
   : q.bt === '256' ? { label:'Standard shower', idx: q.c.findIndex(c=>c.t === 'Standard shower'), order:true }
   : ['300', '340'].includes(q.bt) ? { label:'Standard tub/shower', idx: q.c.findIndex(c=>c.t === 'Standard tub/shower'), order:true } : q.id === 'gdstyle' ? { label:q.c[gdList(L)[0]].t, idx:gdList(L)[0], order:true } : q.id === 'gdcolor' && gdWood(L) ? null : q.id === 'gdcolor' ? { label:GD_STD_COLOR, idx:q.c.findIndex(c=>c.t === GD_STD_COLOR), order:true } : q.ceil ? { label: ceilStd(L) + "' ceilings (standard height)", idx: q.c.findIndex(c=>c.h === ceilStd(L)) } : q.fin ? { label:'Chrome' }
   : q.one && /toilet/i.test(q.t) ? { label:'Standard toilet', idx: q.c.findIndex(c=>c.t === 'Standard toilet') }
@@ -1668,7 +1699,7 @@ const stdOf = (q, L)=>mmPorch(q, L) ? { label:'L10 composite front porch', idx: 
   : q.bt === '780' ? { label:'Interior paint - flat ceiling/flat walls' }
   : q.bt === '790' ? { label: floorL10(L) ? 'LVP Level 10 (standard for this home)' : 'Standard flooring (vinyl / carpet)', keep:true }
   : q.bt === '175' ? { label:'2 standard hose bibs', keep:true }
-  : q.bt === '170' ? { label:'Standard as per plan' } : null;
+  : DEF_LABEL[q.bt] && q.v1 ? { label:DEF_LABEL[q.bt] } : null;
 /* Flooring areas (owner, 2026-10-19): like the calculator's rows — each added area is a type + level with its sq ft; the form
    below adds another (the same type + level again adds to its sq ft). */
 /* TYPED BOXES (owner, 2026-12-03 selections meeting: a place to type the trim colour, the stair finish colours, the flooring colours…):
@@ -1913,7 +1944,7 @@ function prow(q, L, force){
   const got = shown.filter(c=>(L.answers[q.id + '#' + c.i] || {}).qty), sum = got.reduce((t, c)=>{ const a = L.answers[q.id + '#' + c.i]; return t + a.price * a.qty; }, 0);
   /* DEFAULT LINE (owner, 2026-11-23: "all standards show on the pricing question as a line that says default"): a pricing question with no
      named standard gets "Default: As per plan" (stores nothing). Questions with their own Default / Standard choice don't get a second one. */
-  const plainStd = q.v1 && !std && !q.gdoor && !q.door && !PLAN_SKIP.includes(q.bt) ? { label:'As per plan', plain:true } : null;
+  const plainStd = q.v1 && !std && !q.gdoor && !q.door && !PLAN_SKIP.includes(q.bt) ? { label:'Standard', plain:true } : null;
   const plainRow = isGdStdQ(q) && q.v1 && !selPlan ? gdStdRow(q, L, lock) : selPlan ? (std && !q.photo && !q.gdoor && !q.door ? '' : planRow) : plainStd ? stdRow(q, L, plainStd, !choicesOf(q, L).some(c=>!c.side && (L.answers[q.id + '#' + c.i] || {}).qty) && !L.custom.some(x=>x.q === q.id), lock)
     : q.v1 && q.photo && std && !String(rows).includes('stdon') ? stdRow(q, L, std, stdActive, lock) : '';   // e.g. shower faucet before a collection is picked
   const picked = selPlan && !got.length ? `<span class="picked">${planOn ? 'Kept as per plan' : 'To finalize'}</span>` : std && stdActive && !got.length ? `<span class="picked">Default: ${esc(pn(std.label))}</span>` : got.length ? `<span class="picked">${got.length === 1 ? esc(pn(got[0].t).length > 34 ? pn(got[0].t).slice(0, 32) + '…' : pn(got[0].t)) : got.length + ' chosen'}${sum && view !== 'customer' ? ' · ' + plus(sum) : ''}</span>` : '';
@@ -2208,7 +2239,7 @@ function shareSheetCard(L){
 /* ---------- screens ---------- */
 function render(){
   if(QUOTE){ document.body.classList.add('quote'); cur = QUOTE; view = 'customer'; $('totalbar').style.display = 'none'; $('root').innerHTML = quoteScreen(); return; }
-  document.body.classList.toggle('printdoc', tab === 'quote' || tab === 'summary' || tab === 'paper');
+  document.body.classList.toggle('printdoc', tab === 'quote' || tab === 'summary' || tab === 'paper' || tab === 'circle');
   document.body.classList.toggle('custview', view === 'customer');
   if(SHOW){ document.body.classList.add('show'); cur = SHOW; $('totalbar').style.display = 'none'; $('root').innerHTML = showScreen(); return; }
   document.querySelectorAll('#viewSw button').forEach(b=>b.classList.toggle('on', b.dataset.view === view));
@@ -2217,7 +2248,7 @@ function render(){
   const L = lead();
   // the page's title is the PDF's name when the sheet is saved from the browser or an iPad's Share menu (owner, 2026-12-02)
   if(!window.PAGE_TITLE0) window.PAGE_TITLE0 = document.title;
-  document.title = L && (tab === 'quote' || tab === 'summary' || tab === 'drafter' || tab === 'paper') ? docFileNow(L) : window.PAGE_TITLE0;
+  document.title = L && (tab === 'quote' || tab === 'summary' || tab === 'drafter' || tab === 'paper' || tab === 'circle') ? docFileNow(L) : window.PAGE_TITLE0;
   if(PRESENT && !L){
     $('totalbar').style.display = 'none';
     $('root').innerHTML = sync.state === 'missing' || sync.state === 'closed'
@@ -2631,11 +2662,11 @@ function nrHome(L){
     ${card(1, 'Pricing', pSub, lock || ok, `<button type="button" class="btn primary" data-nr-enter="v1">${lock || ok ? 'Open again' : n('v1') ? 'Keep going' : 'Start'} &rarr;</button>${ok || lock || (n('v1') && !custView()) ? '<button type="button" class="btn" data-tab="quote">See the pricing sheet</button>' : ''}`, open && !ok && !lock)}
     ${card(2, 'Selections', sSub, lock, open ? `<button type="button" class="btn primary" data-nr-enter="full">${lock ? 'Open again' : n('full') ? 'Keep going' : 'Start'} &rarr;</button>${n('full') || lock ? '<button type="button" class="btn" data-tab="summary">See the selection sheet</button>' : ''}` : '<button type="button" class="btn" disabled>Finish Pricing first</button>')}
     ${card(3, 'Sign', lock ? 'Signed ' + nice(L.signedOn) : canSign ? 'Ready when they are' : 'Opens once the sheet is confirmed', lock, canSign ? `<button type="button" class="btn ${lock ? '' : 'good'}" data-tab="sign">${lock ? 'Signed copy' : 'Review and sign'}</button>` : '<button type="button" class="btn" disabled>Not ready yet</button>')}
-    </div>${view === 'staff' ? `<div class="nr-tools"><span>Office:</span><button type="button" class="btn sm" data-add-home="${L.id}">+ Price another home</button><button type="button" class="btn sm" data-tab="quote">Pricing sheet</button><button type="button" class="btn sm" data-tab="summary">Selection sheet</button><button type="button" class="btn sm" data-tab="vendors">For vendors</button><button type="button" class="btn sm" data-tab="drafter">For the drafter</button><button type="button" class="btn sm" data-tab="codes">By cost code</button>${!locked(L) ? '<button type="button" class="btn sm nr-del" id="delLead">Delete this pricing</button>' : ''}</div>` : ''}</div>`;
+    </div>${view === 'staff' ? `<div class="nr-tools"><span>Office:</span><button type="button" class="btn sm" data-add-home="${L.id}">+ Price another home</button><button type="button" class="btn sm" data-tab="quote">Pricing sheet</button><button type="button" class="btn sm" data-tab="summary">Selection sheet</button><button type="button" class="btn sm" data-tab="vendors">For vendors</button><button type="button" class="btn sm" data-tab="drafter">For the drafter</button><button type="button" class="btn sm" data-tab="circle">Selections circle sheet</button><button type="button" class="btn sm" data-tab="codes">By cost code</button>${!locked(L) ? '<button type="button" class="btn sm nr-del" id="delLead">Delete this pricing</button>' : ''}</div>` : ''}</div>`;
 }
 function nrDoc(L){
-  const body = tab === 'quote' ? quoteTab(L) : tab === 'summary' ? summary(L) : tab === 'sign' ? sign(L) : tab === 'paper' ? paperForm(L) : tab === 'vendors' ? vendors(L) : tab === 'drafter' ? drafter(L) : codes(L);
-  const title = { paper:'Signing form', quote:'Pricing sheet', summary:'Selection sheet', sign:locked(L) ? 'Signed copy' : 'Sign', vendors:'For vendors', drafter:'For the drafter', codes:'By cost code' }[tab] || '';
+  const body = tab === 'quote' ? quoteTab(L) : tab === 'summary' ? summary(L) : tab === 'sign' ? sign(L) : tab === 'paper' ? paperForm(L) : tab === 'vendors' ? vendors(L) : tab === 'drafter' ? drafter(L) : tab === 'circle' ? circleSheet(L) : codes(L);
+  const title = { paper:'Signing form', quote:'Pricing sheet', summary:'Selection sheet', sign:locked(L) ? 'Signed copy' : 'Sign', vendors:'For vendors', drafter:'For the drafter', circle:'Selections circle sheet', codes:'By cost code' }[tab] || '';
   return (PRESENT ? '' : nrHead(L, title, '<button type="button" class="btn sm" data-tab="home">&larr; Back to this home</button>')) + body;
 }
 function leadScreen(L){
@@ -2656,7 +2687,7 @@ function leadScreenOld(L){
   const tabs = [['v1','Pricing'],['quote','Pricing sheet'],['full','Selections'],['summary','Selection sheet'],['sign', locked(L) ? 'Signed copy' : 'Sign']]
     .map(([id, label])=>`<button type="button" class="tab ${tab===id?'on':''}" data-tab="${id}">${label}${id==='full' && left && !locked(L) ? `<span class="n">${left} to choose</span>` : ''}${id==='quote' && waiting(L).length ? `<span class="n">${waiting(L).length} to price</span>` : ''}</button>`).join('')
     + (staff ? [['vendors','For vendors'],['codes','By cost code']].map(([id,label])=>`<button type="button" class="tab staff ${tab===id?'on':''}" data-tab="${id}">${label}</button>`).join('') : '');
-  const body = tab === 'home' ? nrHome(L) : tab === 'v1' ? sheetView(L, 'v1') : tab === 'full' ? sheetView(L, 'full') : tab === 'quote' ? quoteTab(L) : tab === 'summary' ? summary(L) : tab === 'sign' ? sign(L) : tab === 'paper' ? paperForm(L) : tab === 'vendors' ? vendors(L) : tab === 'drafter' ? drafter(L) : codes(L);
+  const body = tab === 'home' ? nrHome(L) : tab === 'v1' ? sheetView(L, 'v1') : tab === 'full' ? sheetView(L, 'full') : tab === 'quote' ? quoteTab(L) : tab === 'summary' ? summary(L) : tab === 'sign' ? sign(L) : tab === 'paper' ? paperForm(L) : tab === 'vendors' ? vendors(L) : tab === 'drafter' ? drafter(L) : tab === 'circle' ? circleSheet(L) : codes(L);
   return `
     <div style="margin-top:18px;display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap">
       <div style="flex:1 1 320px">${PRESENT ? '<div class="eyebrow">Your selections</div>' : '<a href="#" id="backLeads" class="muted noprint" style="font-size:13px;text-decoration:none">&larr; All leads</a>'}
@@ -2776,6 +2807,25 @@ const pickedOn = (q, L)=>choicesOf(q, L).some(c=>{ const a = L.answers[q.id + '#
    "Default: As per plan" line, or a named default like "Standard as per plan") is asked again on the Selections side, where the default is
    NOT preset: they pick a choice or press "Keep as per plan" (answers['plan:<id>']), and Confirm selections waits until they have. */
 const NONE_BT = ['146', '164', '168', '176', '178', '179', '183', '185', '190', '228', '258', '301', '341', '386', '422', '432', '464', '466', '467', '482', '508', '524', '528', '564', '604', '613', '614', '645', '662', '674', '678', '686', '766'];   // moved add-ons: default None (owner, 2026-12-17)
+/* NO "AS PER PLAN" (owner, 2026-12-17: "there isn't a real as per plan option, everything should have a default"): each pricing line's own
+   default (not printed; nothing to order). Lines not listed here fall back to "Standard". Front door (231) and stair railing (724) still have
+   two standards with no preset until the office says which one is the default. */
+const DEF_LABEL = { '130':'Standard concrete foundation', '136':'Unfinished basement', '138':'No basement bathroom', '147':'None', '153':'None',
+  '154':'Standard garage size', '156':'No laundry tub', '170':'Siding only (no stone or metal)', '180':'Standard front porch', '181':'Standard concrete walkway',
+  '184':'Standard shingle roof', '188':'Electric dryer hookup', '193':'None', '194':'Standard shelving', '196':'None', '200':'Standard interior doors',
+  '206':'None', '207':'None', '208':'None', '220':'White trim', '224':'None', '236':'None', '246':'Standard flat ceilings', '248':'Standard footprint',
+  '274':'Standard toilet seat', '314':'Standard toilet seat', '354':'Standard toilet seat', '380':'Standard toilet seat', '280':'None', '320':'None', '360':'None',
+  '278':'Standard faucet (style picked at selections)', '318':'Standard faucet (style picked at selections)', '358':'Standard faucet (style picked at selections)',
+  '384':'Standard faucet (style picked at selections)', '520':'Standard faucet (style picked at selections)',
+  '282':'Standard hardware set (style picked at selections)', '322':'Standard hardware set (style picked at selections)', '362':'Standard hardware set (style picked at selections)',
+  '388':'Standard hardware set (style picked at selections)', '420':'Standard lighting', '424':'None', '426':'None', '446':'None', '450':'Energy Star (standard)',
+  '480':'Standard water heater', '500':'Standard cabinets and countertops', '514':'None', '516':'Electric range (no gas line)', '523':'No tile backsplash',
+  '550':'No fireplace', '552':'None', '553':'None', '554':'None', '556':'None', '558':'None', '560':'None', '600':'Standard patio', '606':'Plain concrete',
+  '610':'None', '612':'None', '616':"Standard 6' sliding patio door", '618':'None', '620':'None', '622':'None', '640':'None', '642':'None', '644':'Flat ceiling',
+  '660':'None', '664':'Standard screened walls', '666':'Flat ceiling', '672':'None', '676':'Flat ceiling', '684':'None', '688':'Standard walls', '690':'Flat ceiling',
+  '700':'Standard windows', '702':'None', '704':'None', '722':'Carpet landing', '726':'None', '740':'None', '744':'None', '760':'None', '762':'None',
+  '764':'Unfinished', '768':'None' };
+const DEF_ID = { door_mbath:'No shower door (curtain rod)', door_bath2:'No shower door (curtain rod)', door_bath3:'No shower door (curtain rod)', gdglass:'Single pane glass' };
 const NONE_LABEL = { '528':'Ice maker line (standard)', '301':'Tub/shower stays', '341':'Tub/shower stays', '645':'Standard patio/deck' };   // credit lines: the default is keeping it
 const PLAN_SKIP = ['126', '164', '231', '724'];
 /* OFF (owner, 2026-12-02, later the same day: 'questions on pricing they left blank… don't need to come to selection, that means we didn't want it';
@@ -2814,6 +2864,23 @@ const modeOf = ()=>PRESENT && followGuide !== null ? (followGuide ? 'guide' : 'l
 // where the office is, for the customer's screen to follow: the section, and in one-at-a-time view which selection
 const navRoom = ()=>roomId + ((tab === 'v1' || tab === 'full') && modeOf() === 'guide' ? '~' + gIdx : '');
 function setNavRoom(str){ const p = String(str || '').split('~'); if(p[0]) roomId = p[0]; if(p.length > 1){ gIdx = Number(p[1]) || 0; followGuide = true; } else followGuide = false; }
+
+/* PRICING ↔ SELECTIONS (owner, 2026-12-18): in Selections each section has "Change pricing for <section>" (jumps to the same section on
+   the Pricing side; `backSel` remembers where they were so a "Back to Selections" button returns there), and a "Chosen at pricing" box
+   under the questions with that section's pricing picks (the two meetings can be months apart). Faucet style lines are left out (they
+   are picked at Selections). Customer screens: no prices, no jump button. */
+let backSel = null;
+const hasPricing = rid=>PRICING.some(x=>x.id === rid);
+function selRecap(L, r){
+  if(!hasPricing(r.id)) return '';
+  const ls = lines(L).filter(l=>l.q.room.id === r.id && l.q.v1 && !l.q.fauc && !/^q?note:/.test(l.key) && !isLotPrem(l.q));
+  const cu = L.custom.filter(c=>c.room === r.id && !c.pending && (!c.q || (ALL_QS.find(q=>q.id === c.q) || {}).v1));
+  const money0 = p=>custView() ? '' : `<em>${p ? (p < 0 ? '− ' + money(-p) : '+ ' + money(p)) : 'no charge'}</em>`;
+  const rows = ls.map(l=>`<div class="pr-ln"><span>${esc(pn(l.label))}<small>${esc(l.title || qTitle(l.q))}${l.std ? ' · standard' : ''}</small></span>${l.std ? '' : money0(l.price || 0)}</div>`).join('')
+    + cu.map(c=>`<div class="pr-ln"><span>${esc(c.desc)}<small>Custom item</small></span>${money0(c.price)}</div>`).join('');
+  return `<div class="pr-recap"><div class="pr-h"><b>Chosen at pricing · ${esc(r.name)}</b>${L.quoteOk && !custView() ? `<span>confirmed ${esc(nice(L.quoteOk))}</span>` : ''}</div>
+    ${rows || '<div class="pr-none">Nothing was changed here at pricing. It all stays standard.</div>'}</div>`;
+}
 
 // One meeting's worth of sections, with the list down the side. kind 'v1' = Pricing (the lines on the paper pricing sheet),
 // 'full' = Selections (everything). Same answers either way. Each can be worked one selection at a time or as a whole section.
@@ -2870,8 +2937,11 @@ function sheetView(L, kind){
     <div class="roomnav noprint">${nav}</div>
     <div>
       <div class="eyebrow">${pricing ? 'Pricing · first meeting' : 'Selections · the deep dive'} · section ${i+1} of ${list.length}</div>
-      <h2 style="font-size:22px;margin-top:4px">${esc(r.name)}</h2>
+      <div class="sec-h"><h2 style="font-size:22px;margin-top:4px">${esc(r.name)}</h2>
+        ${!pricing && !PRESENT && !custView() && !lock && hasPricing(r.id) ? `<button type="button" class="btn sm noprint" data-to-pricing="${esc(r.id)}" title="Opens ${esc(r.name)} on the Pricing side. A change there un-confirms the price until it is confirmed again.">Change pricing for ${esc(r.name)}</button>` : ''}
+        ${pricing && backSel && !PRESENT ? `<button type="button" class="btn sm primary noprint" data-back-sel="1">&larr; Back to Selections · ${esc((ROOMS.find(x=>x.id === backSel.room) || {}).name || '')}</button>` : ''}</div>
       ${body}
+      ${pricing ? '' : selRecap(L, r)}
     </div></div>`;
 }
 
@@ -3021,9 +3091,9 @@ function quoteTab(L){
 /* PDF names (owner, 2026-11-23): "Robert Pitrovich - Avonlea - Pricing Sheet.pdf". The browser's Print → Save as PDF uses the same name. */
 const docFileBase = (L, kind, extra)=>[L.name, L.model, kind, extra].filter(Boolean).join(' - ').replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim();
 const docFileName = (L, kind, extra)=>docFileBase(L, kind, extra) + '.pdf';
-const docFileNow = L=>{ const v = viewVer >= 0 && (L.versions || [])[viewVer]; return tab === 'paper' ? docFileBase(L, 'Signing Form') : tab === 'drafter' ? docFileBase(L, 'Drafter Colors') : tab === 'summary' ? docFileBase(L, 'Selection Sheet' + (sumPhotos ? ' with photos' : '')) : docFileBase(L, 'Pricing Sheet', v ? v.at.slice(0, 10) : ''); };
+const docFileNow = L=>{ const v = viewVer >= 0 && (L.versions || [])[viewVer]; return tab === 'circle' ? docFileBase(L, 'Selections Circle Sheet') : tab === 'paper' ? docFileBase(L, 'Signing Form') : tab === 'drafter' ? docFileBase(L, 'Drafter Colors') : tab === 'summary' ? docFileBase(L, 'Selection Sheet' + (sumPhotos ? ' with photos' : '')) : docFileBase(L, 'Pricing Sheet', v ? v.at.slice(0, 10) : ''); };
 let titleBeforePrint = '';
-window.addEventListener('beforeprint', ()=>{ const L = lead(); if(!L) return; titleBeforePrint = document.title; document.title = QUOTE ? docFileName(L, 'Pricing Sheet').slice(0, -4) : tab === 'summary' || tab === 'drafter' || tab === 'paper' ? docFileNow(L) : docFileBase(L, 'Pricing Sheet'); });
+window.addEventListener('beforeprint', ()=>{ const L = lead(); if(!L) return; titleBeforePrint = document.title; document.title = QUOTE ? docFileName(L, 'Pricing Sheet').slice(0, -4) : tab === 'summary' || tab === 'drafter' || tab === 'paper' || tab === 'circle' ? docFileNow(L) : docFileBase(L, 'Pricing Sheet'); });
 window.addEventListener('afterprint', ()=>{ if(titleBeforePrint){ document.title = titleBeforePrint; titleBeforePrint = ''; } });
 async function docPdf(btn, name){
   btn.disabled = true; const was = btn.textContent; btn.textContent = 'Making the PDF…';
@@ -3045,10 +3115,12 @@ async function docPdf(btn, name){
     for(const b of [...el.querySelectorAll('.doc-head, .doc-facts, h3, tr, .doc-total, .co-policy, .doc-fine')]){
       let top = topOf(b), bottom = bottomOf(b);
       if(b.tagName === 'H3'){ const first = b.nextElementSibling && b.nextElementSibling.querySelector('tr'); if(first) bottom = bottomOf(first); top -= 14; }
+      if(b.tagName === 'TR' && b.parentNode.tagName === 'THEAD'){ const first = b.closest('table').querySelector('tbody tr'); if(first) bottom = bottomOf(first); }   // a section name never sits alone at the bottom of a page
       const page = Math.floor(top / pageH);
       if(Math.floor((bottom - 1) / pageH) === page || bottom - top >= pageH) continue;
       const gap = (page + 1) * pageH - top;
-      if(b.tagName === 'TR') [...b.cells].forEach(td=>{ td.style.paddingTop = (parseFloat(getComputedStyle(td).paddingTop) + gap) + 'px'; });   // (an extra row would upset the column widths)
+      if(b.tagName === 'TR' && b.closest('.cc')){ if(b.parentNode.tagName === 'THEAD'){ const t = b.closest('table'), sp = document.createElement('div'); sp.style.height = gap + 'px'; t.parentNode.insertBefore(sp, t); continue; } const g = document.createElement('tr'); g.className = 'cc-gap'; g.innerHTML = `<td colspan="2" style="height:${gap}px"></td>`; b.parentNode.insertBefore(g, b); }
+      else if(b.tagName === 'TR') [...b.cells].forEach(td=>{ td.style.paddingTop = (parseFloat(getComputedStyle(td).paddingTop) + gap) + 'px'; });   // (an extra row would upset the column widths)
       else { const sp = document.createElement('div'); sp.style.height = gap + 'px'; b.parentNode.insertBefore(sp, b); }
     }
     try{
@@ -3329,6 +3401,53 @@ function drafter(L){
     <div class="doc-fine">Every color and finish picked for this home, with a link to the maker's page for matching it in the rendering. Lines marked (standard) were left at the home's standard. Colors on screen and in print can differ slightly from the real product.</div>
   </div></div>`;
 }
+/* SELECTIONS CIRCLE SHEET (owner, 2026-12-17: "can it auto fill what we already know from pricing"): the paper sheet for the selections meeting,
+   in the look of the office's old Word selection sheet, printed for THIS home: buyer details filled in, only the questions this home is asked on
+   the Selections side (follow-ups appear only when their pricing line was picked), anything already chosen is circled, the standard underlined,
+   and a box of what was decided at pricing. No prices, no part numbers (it sits in front of the buyer). */
+function circleSheet(L){
+  const dname = (DEVS.find(d=>d.code === L.dev) || {}).name || '';
+  const all = lines(L), chosenAt = l=>l.q.v1 && !l.std;
+  const recap = all.filter(chosenAt).map(l=>`<li><span>${esc(noPart(qTitle(l.q)))}${l.q.room && l.q.room.name && !/bath|powder/i.test(qTitle(l.q)) && /bath|powder/i.test(l.q.room.name) ? ' · ' + esc(l.q.room.name) : ''}:</span> ${esc(noPart(l.label).replace(/\s*\((style|layout|color) picked at selections\)/i, ''))}</li>`);
+  L.custom.filter(c=>!c.pending).forEach(c=>recap.push(`<li><span>Custom:</span> ${esc(c.desc || '')}</li>`));
+  const brandOf = t=>{ const m = /^(.+?) - (.+)$/.exec(t); return m ? [m[1], m[2]] : ['', t]; };
+  const secs = sectionsFor(L, ROOMS).map(r=>{
+    const rows = r.qs.filter(q=>askedFor(q, L, true) && !isLotPrem(q)
+        && !(q.v1 && !q.fauc && !SEL_ALWAYS.includes(q.bt))                                  // decided at pricing: it's in the box at the top
+        && !(q.c.length === 1 && /^(custom|misc)/i.test(q.c[0].t + ' ' + q.t) && !q.v1)).map(q=>{   // BuilderTrend's blank custom lines: the NOTES rows cover them
+      const so = stdOf(q, L) || {};
+      let chs = choicesOf(q, L).filter(c=>!/^(none|no stone)$/i.test(c.t));
+      if(q.id === 'gdstyle'){ const lst = gdList(L); chs = chs.filter(c=>lst.includes(c.i)); }   // only the door family bought at pricing
+      if(q.id === 'gdcolor'){ const wd = gdWood(L), ra3 = gdUpg(L) === 'ra360'; chs = chs.filter(c=>(L.answers[q.id + '#' + c.i] || {}).qty || (!c.hide && (c.wood ? wd : /RA 360/.test(c.t) ? ra3 : !wd))); }
+      const picked = c=>{ const a = L.answers[q.id + '#' + c.i]; return a && (a.qty || a.label); };
+      const anyPick = chs.some(picked);
+      const isStd = c=>!anyPick && (so.idx === c.i || (so.label && noPart(c.t).toLowerCase() === noPart(so.label).toLowerCase()));
+      const word = c=>{ const a = L.answers[q.id + '#' + c.i] || {}; let t = brandOf(noPart(c.show || c.t))[1];
+        if(c.txt) t = noPart(c.t).replace(/:?\s*$/, '') + ': ' + (a.label ? a.label : '__________');
+        else if(a.qty > 1) t += ' × ' + a.qty;
+        return picked(c) ? `<b class="cc-on">${esc(t)}</b>` : isStd(c) ? `<u>${esc(t)}</u>` : esc(t); };
+      const groups = []; chs.forEach(c=>{ const b = brandOf(noPart(c.show || c.t))[0]; let g = groups.find(x=>x.b === b); if(!g){ g = { b, cs:[] }; groups.push(g); } g.cs.push(c); });
+      const many = chs.length > 7;
+      let val = groups.map(g=>(g.b ? `<span class="cc-br">${esc(g.b)}:</span> ` : '') + g.cs.map(word).join(many ? ' <i>·</i> ' : ' <i>or</i> ')).join(many ? '<br>' : ' <i>or</i> ');
+      if(chs.length === 1 && !chs[0].txt && !so.label) val = picked(chs[0]) ? '<b class="cc-on">Y</b> <i>or</i> N' : 'Y <i>or</i> <u>N</u>';
+      else if(so.label && !chs.some(c=>so.idx === c.i || noPart(c.t).toLowerCase() === noPart(so.label).toLowerCase()) && !/^none$/i.test(so.label))
+        val = (anyPick ? esc(noPart(so.label)) : `<u>${esc(noPart(so.label))}</u>`) + ' <i>or</i> ' + val;
+      const from = q.after || KADD_BT.includes(q.bt) ? '<span class="cc-why">goes with a pricing pick</span>' : '';
+      return `<tr><td class="cc-l">${q.bt && /^\d+$/.test(q.bt) ? `<small>${q.bt}</small> ` : ''}<em>${esc(noPart(qTitle(q)))}:</em>${from}</td><td class="cc-v${many ? ' many' : ''}">${val}</td></tr>`;
+    }).join('');
+    return rows ? `<table class="cc-t"><thead><tr><th colspan="2">${esc(r.name)}</th></tr></thead><tbody>${rows}<tr><td colspan="2" class="cc-n"><b>NOTES:</b></td></tr><tr><td colspan="2" class="cc-n">&nbsp;</td></tr></tbody></table>` : '';
+  }).join('');
+  return `<div class="docbar noprint"><div class="grow"></div><button type="button" class="btn" id="docPrint">Print</button><button type="button" class="btn" id="docPdf">Download PDF</button></div>
+    <div class="docwrap"><div class="doc cc" id="quoteDoc">
+    <div class="cc-top"><div><b>Name:</b><span>${esc([L.name, L.name2].filter(Boolean).join(' & '))}</span><b>Address:</b><span>${esc(L.address || '')}</span><b>Lot #:</b><span class="sm">${esc(L.lot || '')}</span></div>
+      <div><b>Floorplan:</b><span>${esc(L.model || '')}</span><b>Community:</b><span>${esc(dname)}</span><b>Date:</b><span class="sm"></span></div></div>
+    <h1 class="cc-h">Alden Homes<span>ALDEN COLLECTION HOMES · SELECTIONS</span></h1>
+    <p class="cc-how">Circle what the buyer picks. Underlined = the standard. Bold and circled = already chosen (change it if the buyer does).</p>
+    ${recap.length ? `<table class="cc-t"><thead><tr><th>Decided at the pricing meeting</th></tr></thead><tbody><tr><td><ul class="cc-rec">${recap.join('')}</ul></td></tr></tbody></table>` : ''}
+    ${secs || '<p class="muted">Nothing to choose at selections for this home yet.</p>'}
+    <div class="cc-sig"><span>Customer Signature:</span><i></i><i></i></div>
+  </div></div>`;
+}
 function vendors(L){
   const by = {};
   lines(L).forEach(l=>{ const v = l.q.vendor || ((CODE_NAMES[l.q.cc] || 'Other') + ' (trade)'); (by[v] = by[v] || []).push(l); });
@@ -3587,6 +3706,8 @@ document.addEventListener('click', async e=>{
   const nj = t.closest('[data-nr-jump]'); if(nj){ const [rid, qid] = nj.dataset.nrJump.split('|'), r = nrList(L, tab).find(x=>x.id === rid); if(r){ roomId = rid; const qs = r.qs.filter(q=>shownFor(q, L, tab === 'full')), i = qid ? qs.findIndex(q=>q.id === qid) : 0; gIdx = Math.max(0, i); render(); window.scrollTo(0, 0); } return; }
   const nl = t.closest('[data-nr-leave]'); if(nl){ if(nl.dataset.nrLeave === '1' && tab === 'v1' && L.quoteOk && !locked(L)){ if(!L.v1Snap) L.v1Snap = snapAll(L); if(L.stage !== 'v2'){ L.stage = 'v2'; L.updated = iso(new Date()); } } tab = 'home'; viewVer = -1; render(); syncTick(); window.scrollTo(0, 0); return; }
   const tb = t.closest('[data-tab]'); if(tb){ viewVer = -1; tab = tb.dataset.tab; if(tab === 'v1' && !PRICING.some(x=>x.id === roomId)) roomId = PRICING[0].id; if(tab === 'full' && !ROOMS.some(x=>x.id === roomId)) roomId = ROOMS[0].id; render(); window.scrollTo(0, 0); return; }
+  const tp = t.closest('[data-to-pricing]'); if(tp){ backSel = { room:roomId, g:gIdx }; viewVer = -1; tab = 'v1'; roomId = tp.dataset.toPricing; gIdx = 0; render(); window.scrollTo(0, 0); return; }
+  const bs = t.closest('[data-back-sel]'); if(bs && backSel){ tab = 'full'; roomId = backSel.room; gIdx = backSel.g; backSel = null; render(); window.scrollTo(0, 0); return; }
   const rm = t.closest('[data-room]'); if(rm){ gIdx = 0; roomId = rm.dataset.room; if(tab !== 'v1' && tab !== 'full') tab = 'full'; render(); window.scrollTo(0, 0); return; }
   const jump = t.closest('[data-jump]'); if(jump){ e.preventDefault(); roomId = jump.dataset.jump; tab = 'full'; render(); window.scrollTo(0, 0); return; }
   if(t.closest('#printBtn')){ window.print(); return; }
