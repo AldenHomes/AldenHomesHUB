@@ -517,6 +517,16 @@
   .hasbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:16px;font-size:13.5px;color:var(--ink-soft)}
   .hasbar button{border:2px solid var(--line);background:#fff;border-radius:20px;padding:5px 12px;font-size:13px;font-weight:700;color:var(--ink-soft)}
   .hasbar button.on{border-color:var(--sage-2);background:var(--sage-soft);color:var(--sage-2)}
+  .hasbar .ftag{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--sage-2);background:var(--sage-soft);color:var(--sage-2);border-radius:20px;padding:3px 4px 3px 12px;font-weight:700;font-size:13px}
+  .hasbar .ftag button{border:none;background:none;padding:0 6px;font-size:17px;line-height:1;color:var(--sage-2);border-radius:20px}
+  .hasbar .ftag button:hover{background:#fff}
+  .hasbar .addhome-btn{border:1px solid var(--navy);color:var(--navy);background:#fff;border-radius:20px;padding:5px 14px;font-size:13px}
+  .ah-ov{position:fixed;inset:0;background:rgba(30,32,34,.38);z-index:60;display:flex;align-items:flex-start;justify-content:center;padding:70px 16px;overflow:auto}
+  .ah-box{background:var(--paper-2);border-radius:var(--radius);box-shadow:var(--shadow);width:min(560px,100%);padding:18px 20px}
+  .ah-h{display:flex;align-items:center;justify-content:space-between;gap:10px} .ah-h b{font-size:19px;color:var(--navy)}
+  .ah-sub{color:var(--ink-soft);font-size:14px;margin:6px 0 10px}
+  .ah-row{display:flex;align-items:center;gap:14px;padding:12px 0;border-top:1px solid var(--line-soft)}
+  .ah-row span{flex:1} .ah-row b{display:block;font-size:15.5px;color:var(--ink)} .ah-row small{display:block;color:var(--ink-soft);font-size:13.5px;margin-top:2px}
   .hasbar button:disabled{cursor:default;opacity:.7}
   .sty-row{display:flex;gap:10px 14px;align-items:center;flex-wrap:wrap;padding:10px 0;border-top:1px solid var(--line-soft)}
   .sty-row .t{flex:1 1 260px;font-size:14.5px}
@@ -2711,7 +2721,7 @@ function nrHead(L, title, btn){
 function nrRoom(L, k){
   const sv = sheetView(L, k); if(!PRESENT) nrMark(L, k, roomId);
   const head = PRESENT ? `<div class="nr-head noprint"><div class="nr-title" style="text-align:left">${k === 'v1' ? 'Your home' : 'Your selections'}</div></div>` : nrHead(L, k === 'v1' ? 'Pricing' : 'Selections', '<button type="button" class="btn sm" data-nr-leave="0">Save &amp; leave</button>');
-  return `${head}${tvBar(L)}${scanCard(L, k === 'v1' ? 'P' : 'S')}<div class="nr-grid"><div class="nr-main">${sv}</div>${nrSide(L, k)}</div>`;
+  return `${head}${tvBar(L)}${scanCard(L, k === 'v1' ? 'P' : 'S')}<div class="nr-grid"><div class="nr-main">${sv}</div>${nrSide(L, k)}</div>${addHomeHtml(L)}`;
 }
 function nrHome(L){
   const n = k=>nrLines(L, k).length, lock = locked(L), open = nrOpen(L), ok = !!L.quoteOk;
@@ -2973,6 +2983,17 @@ function qAns(q, L){
   if(q.v1 && !PLAN_SKIP.includes(q.bt)) return { t:'Standard' };
   return { t:q.v1 ? 'Not picked yet' : 'Not chosen yet', todo:!q.v1 };
 }
+const FEAT_DESC = { bsmt:'A basement under the home, finished or unfinished, with its stairs, windows and bathroom.', bath3:'A third full bathroom: vanity, toilet, shower or tub and its finishes.',
+  powder:'A half bath: vanity, toilet, mirror and fixture finish.', fire:'A fireplace with its surround, mantel and accessories.', deck:'A patio or deck out back, its size, decking and railing.',
+  porch:'A screened porch, sunroom or three-season room.', attic:'A finished room in the attic.', second:'Finishable or finished space on the second floor.' };
+let addHomeOpen = false;
+function addHomeHtml(L){
+  if(!addHomeOpen || PRESENT || custView()) return '';
+  const off = FEATURES.filter(f=>!hasFeat(L, f));
+  return `<div class="ah-ov noprint" data-add-close="1"><div class="ah-box" role="dialog" aria-label="Add to this home"><div class="ah-h"><b>Add to this home</b><button type="button" class="btn sm" data-add-close="1">Close</button></div>
+    <p class="ah-sub">Adding one puts its questions on the sheet. Nothing is charged until something is picked in it.</p>
+    ${off.length ? off.map(f=>`<div class="ah-row"><span><b>${esc(f.name)}</b><small>${esc(FEAT_DESC[f.id] || '')}</small></span><button type="button" class="btn primary sm" data-has="${f.id}" data-add-go="1">Add it</button></div>`).join('') : '<p class="muted">Everything on the list is already on this home.</p>'}</div></div>`;
+}
 function quietRow(q, L, r, k, seen, lock){
   const open = qIsOpen(q, r, k), a = qAns(q, L), cv = custView();
   const isSeen = seen.has(q.id) || a.ch || !!L.answers[qNoteKey(q)];
@@ -3004,8 +3025,11 @@ function sheetView(L, kind){
   const qs = r.qs.filter(q=>shownFor(q, L, !pricing));
   const nk = noteKey(r), note = L.answers[nk];
   const guide = modeOf() === 'guide';
-  const hasbar = PRESENT || custView() ? '' : `<div class="hasbar noprint"><span>This home has:</span>${FEATURES.map(f=>{ const on = hasFeat(L, f), n = featCount(L, f);
-      return `<button type="button" class="${on ? 'on' : ''}" data-has="${f.id}" ${lock ? 'disabled' : ''} title="${on ? 'Its selections are on the sheet' : 'Its selections are left off the sheet'}">${on ? '&#10003; ' : ''}${esc(f.name)}${n ? ' · ' + n : ''}</button>`; }).join('')}
+  // + ADD TO THIS HOME (owner, 2026-12-18, like the mock-up): the parts this home has are small tags (× takes one off); the button opens
+  // the list of the rest (addHomeHtml). Same answers as before (has:<feature>), so nothing changes on existing sheets.
+  const onF = FEATURES.filter(f=>hasFeat(L, f));
+  const hasbar = PRESENT || custView() ? '' : `<div class="hasbar noprint"><span>On this home:</span>${onF.length ? onF.map(f=>`<span class="ftag">${esc(f.name)}${lock ? '' : `<button type="button" data-has="${f.id}" title="Take ${esc(f.name.toLowerCase())} off this home" aria-label="Take ${esc(f.name)} off">&times;</button>`}</span>`).join('') : '<span class="muted">nothing extra yet</span>'}
+      ${lock || onF.length === FEATURES.length ? '' : '<button type="button" class="btn sm addhome-btn" data-add-open="1">+ Add to this home</button>'}
       <div class="grow"></div><div class="modesw"><button type="button" class="${guide ? 'on' : ''}" data-mode="guide">One at a time</button><button type="button" class="${guide ? '' : 'on'}" data-mode="list">Whole section</button></div></div>`;
   const notes = custView() ? '' : `<div class="sel"><div class="sel-h" style="cursor:default"><b style="font-size:15.5px;font-family:inherit">Notes for ${esc(r.name)}</b></div><textarea data-note="${esc(nk)}" maxlength="600" style="margin-top:8px;min-height:54px;resize:vertical" ${lock ? 'disabled' : ''}>${esc(note ? note.label : '')}</textarea></div>`;
   const finish = false ? `<div class="card noprint" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
@@ -3898,13 +3922,19 @@ document.addEventListener('click', async e=>{
     }
     render(); centerQ(); return;   // each new question is centred on screen (owner, 2026-12-03; replaces "starts at the top")
   }
+  if(t.closest('[data-add-open]')){ addHomeOpen = true; render(); return; }
+  if(t.closest('button[data-add-close]') || (t.classList && t.classList.contains('ah-ov'))){ addHomeOpen = false; render(); return; }
   const hb = t.closest('[data-has]');
   if(hb && !locked(L)){
     const f = FEATURES.find(x=>x.id === hb.dataset.has), on = hasFeat(L, f), count = featCount(L, f);
     // switching something off would silently drop what's been chosen in it, so that has to be cleared first
     if(on && count){ toast(f.name + ' has ' + count + ' choice' + (count === 1 ? '' : 's') + ' on this sheet. Take ' + (count === 1 ? 'it' : 'them') + ' off first.'); return; }
+    if(on && !confirm('Take ' + f.name.toLowerCase() + ' off this home? Its questions leave the sheet.')) return;
     L.answers['has:' + f.id] = { qty: on ? -1 : 1, price:0 };
-    gIdx = 0; touch(L); render(); toast(f.name + (on ? ' left off the sheet' : ' added to the sheet')); return;
+    if(hb.dataset.addGo){ addHomeOpen = false;   // go to where its questions are
+      const fq = ALL_QS.find(q=>(q.num >= f.from && q.num <= f.to || f.heads.includes(q.num)) && asked(q, L) && (tab === 'v1' ? q.v1 : true));
+      if(fq && (tab === 'v1' || tab === 'full') && (tab === 'v1' ? PRICING : ROOMS).some(x=>x.id === fq.room.id)){ roomId = fq.room.id; qOpen = { lead:cur, tab, room:roomId, id:fq.id }; } }
+    gIdx = 0; touch(L); render(); if(hb.dataset.addGo) qScrollTo(qOpen && qOpen.id); toast(f.name + (on ? ' taken off this home' : ' added to this home')); return;
   }
   // quiet list: open / close a row, keeping the tapped row where it was on screen
   const qrh = t.closest('[data-qr]');
