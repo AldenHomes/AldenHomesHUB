@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#ffffff">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Alden Hub">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<title>Live View Map · Alden Homes Hub</title>
+<!-- LIVE VIEW MAP (owner, 2026-12-19): the Cliffs in 3D. Every home is drawn at the stage its build schedule's DATES say, with the day's
+     crews driving in, working and leaving. Reads jobs, build-schedules and subs; stores nothing. The drawing is livemap/scene.js. -->
+<style>
+  :root{
+    --navy:#4B4F54; --navy-2:#33363a; --steel-line:#d4d2c8; --paper:#f5f4ef; --paper-2:#ffffff;
+    --ink:#33363a; --ink-soft:#6b6f72; --rust:#A3AA83; --rust-2:#6B7355; --amber:#c98a2b; --good:#3f7a4e; --danger:#b3452f;
+    --shadow:0 1px 2px rgba(30,32,34,.08), 0 4px 14px rgba(30,32,34,.06); --radius:3px;
+    --left:16px; --foot:0px;
+  }
+  *{box-sizing:border-box;}
+  html, body{margin:0; height:100%; overflow:hidden; overscroll-behavior:none;}
+  body{background:#cfd6cf; color:var(--ink); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Helvetica Neue",Arial,sans-serif;}
+  html.apple.pg-livemap body{padding:0; background:#cfd6cf;}
+  html.apple.desk{--left:84px;}
+  html.apple.phone{--foot:calc(62px + env(safe-area-inset-bottom));}
+  .titlebar{display:none !important;}
+  button{font:inherit; color:inherit; cursor:pointer;}
+  #gl{position:fixed; inset:0; display:block; width:100%; height:100%; touch-action:none;}
+  .card{background:rgba(255,255,255,.95); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); border-radius:12px; box-shadow:0 6px 24px rgba(40,45,50,.16);}
+  #top{position:fixed; z-index:20; left:var(--left); top:16px; width:312px; max-height:calc(100% - 140px); display:flex; flex-direction:column; overflow:hidden;}
+  #head{padding:12px 16px; border-bottom:1px solid #dcdad0;}
+  #head a{display:inline-block; color:var(--ink-soft); font-size:13px; font-weight:600; text-decoration:none; padding:4px 0 8px;}
+  #head h1{margin:0; font-size:19px;}
+  #when{font-size:14px; color:var(--ink-soft); margin-top:3px; font-variant-numeric:tabular-nums;}
+  #more{display:none;}
+  #list{overflow:auto; padding:6px 8px 10px; -webkit-overflow-scrolling:touch;}
+  #list h2{font-size:12.5px; font-weight:600; color:var(--ink-soft); margin:10px 8px 4px;}
+  .site{display:block; width:100%; text-align:left; background:none; border:0; border-radius:8px; padding:8px;}
+  .site:hover, .site.on{background:#f0efe8;}
+  .site b{font-size:14.5px;}
+  .site .j{display:block; font-size:13px; margin-top:2px; line-height:1.35;}
+  .site .v{color:var(--ink-soft);}
+  .none{padding:8px; font-size:13.5px; color:var(--ink-soft); line-height:1.45;}
+  #bar{position:fixed; z-index:20; left:50%; bottom:16px; transform:translateX(-50%); width:min(880px,calc(100% - 200px)); padding:12px 16px; display:flex; align-items:center; gap:14px;}
+  .b{background:#fff; border:1px solid #dcdad0; border-radius:8px; height:40px; padding:0 13px; font-size:13.5px; font-weight:600; white-space:nowrap;}
+  .b.on{background:var(--navy); border-color:var(--navy); color:#fff;}
+  .b.sq{width:40px; padding:0; font-size:17px;}
+  #mid{flex:1; min-width:120px;}
+  #mid input{width:100%; accent-color:var(--rust-2); margin:0; display:block; height:22px;}
+  #ticks{display:flex; justify-content:space-between; font-size:11.5px; color:var(--ink-soft);}
+  #tags{position:fixed; inset:0; pointer-events:none; overflow:hidden;}
+  .tag{position:absolute; left:0; top:0; pointer-events:auto; border:0; background:rgba(255,255,255,.95); border-radius:8px; padding:5px 9px; font-size:12px; line-height:1.3; text-align:left; box-shadow:0 2px 8px rgba(40,45,50,.22); white-space:nowrap; will-change:transform;}
+  .tag b{font-size:12.5px;} .tag span{display:block; color:var(--ink-soft);}
+  .tag.work{background:var(--navy); color:#fff;} .tag.work span{color:#dfe2d2;}
+  .tag.quiet{padding:3px 8px;} .tag.quiet span{display:none;}
+  #info{position:fixed; z-index:30; right:16px; top:16px; width:326px; max-height:calc(100% - 140px); overflow:auto; padding:16px; display:none; -webkit-overflow-scrolling:touch;}
+  #info h3{margin:0 34px 2px 0; font-size:18px;}
+  #info .s{color:var(--ink-soft); font-size:13.5px; line-height:1.4;}
+  #info .x{position:sticky; float:right; margin:-10px -10px 0 0; top:-10px; border:0; background:#fff; border-radius:22px; width:44px; height:44px; font-size:22px; color:var(--ink-soft);}
+  #info .stage{margin:10px 0 0; font-size:15px;}
+  #info .go{display:flex; align-items:center; justify-content:center; height:44px; margin-top:12px; border-radius:8px; background:var(--navy); color:#fff; font-size:15px; font-weight:600; text-decoration:none;}
+  #info .go:hover{background:var(--navy-2);}
+  .pb{height:8px; background:#e6e4db; border-radius:4px; margin:14px 0 5px; overflow:hidden;} .pb i{display:block; height:100%; background:var(--rust-2);}
+  #info h4{margin:15px 0 5px; font-size:12.5px; font-weight:600; color:var(--ink-soft);}
+  .tk{display:flex; gap:10px; font-size:13.5px; padding:6px 0; border-top:1px solid #eceae2;}
+  .tk span:first-child{flex:1;} .tk em{font-style:normal; color:var(--ink-soft); text-align:right;}
+  .tk small{display:block; color:var(--ink-soft); font-size:12px;}
+  #credit{position:fixed; right:8px; bottom:2px; font-size:10px; color:#4d5458;}
+  #load{position:fixed; z-index:15; inset:0; display:grid; place-items:center; padding:24px; text-align:center; background:var(--paper); color:var(--ink-soft); font-size:15px; line-height:1.5;}
+  .auth-gate{position:fixed; inset:0; background:var(--paper); z-index:200; display:flex; align-items:center; justify-content:center; padding:20px;}
+  .auth-gate.hidden{display:none;}
+  .auth-card{width:100%; max-width:400px; background:#fff; border-radius:12px; box-shadow:var(--shadow); padding:28px;}
+  .auth-card img{height:40px; display:block; margin-bottom:14px;} .auth-card h2{margin:0 0 6px; font-size:19px;} .auth-card p{margin:0 0 18px; font-size:13.5px; color:var(--ink-soft);}
+  .auth-card label{display:block; font-size:13px; font-weight:600; color:var(--ink-soft); margin:0 0 5px;}
+  .auth-card input{width:100%; height:44px; border:1px solid var(--steel-line); border-radius:8px; padding:0 12px; font:inherit; font-size:16px; margin-bottom:14px;}
+  .auth-error{color:var(--danger); font-size:13.5px; margin-bottom:12px;}
+  .auth-card .b{width:100%; height:44px; background:var(--navy); color:#fff; border-color:var(--navy); font-size:15px;}
+  @media(max-width:1100px) and (min-width:761px){ #bar{width:calc(100% - var(--left) - 32px); left:calc(var(--left) + 8px); transform:none; gap:8px;} #top{width:270px;} #info{width:300px;} body.picked #top{display:none;} }
+  @media(max-width:760px){
+    #top{left:10px; right:10px; top:calc(10px + env(safe-area-inset-top)); width:auto; max-height:62%;}
+    #head{padding:10px 14px; border:0; display:grid; grid-template-columns:1fr auto; cursor:pointer;}
+    #head a{display:none;} html:not(.apple) #head a{display:block; grid-column:1 / -1; padding:0 0 4px;}
+    #head h1{font-size:16px;} #when{font-size:13px; grid-column:1;}
+    #more{display:block; grid-column:2; grid-row:1 / span 2; align-self:center; font-size:13.5px; font-weight:600; color:var(--rust-2); pointer-events:none;}
+    #list{display:none; border-top:1px solid #dcdad0;} #top.open #list{display:block;}
+    .site{padding:10px 8px;}
+    #bar{left:10px; right:10px; width:auto; transform:none; bottom:calc(var(--foot) + 10px); flex-wrap:wrap; gap:8px; padding:10px 12px;}
+    #mid{order:-1; flex:0 0 100%;} #mid input{height:30px;}
+    .b{height:44px; padding:0 2px; flex:1 1 0; min-width:0; font-size:13px;} #live{flex:.8 1 0;} .b.sq{flex:0 0 40px; width:40px;} #bar{gap:6px !important;}
+    #info{left:10px; right:10px; top:auto; bottom:calc(var(--foot) + 10px); width:auto; max-height:48%;}
+    body.picked #bar, body.picked #list{display:none;} body.picked #more{display:none;}
+    #credit{right:auto; left:12px; bottom:calc(var(--foot) + 134px);} body.picked #credit{display:none;}
+  }
+  @media(max-width:950px) and (max-height:480px){ #top{width:250px; max-height:calc(100% - 100px); top:8px;} #info{top:8px; max-height:calc(100% - 100px); width:290px;} #bar{bottom:8px; padding:8px 12px;} #ticks{display:none;} }
+</style>
+<link rel="stylesheet" href="apple.css?v=33">
+<script src="apple.js?v=13"></script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head>
+<body>
+<div class="auth-gate hidden" id="loginGate"><div class="auth-card">
+  <img src="icons/logo.png" alt="Alden Homes"><h2>Live View Map</h2><p>Sign in with the account your team set up for you.</p>
+  <div class="auth-error" id="loginError" role="alert"></div>
+  <label for="loginEmail">Email</label><input type="email" id="loginEmail" autocomplete="username">
+  <label for="loginPassword">Password</label><input type="password" id="loginPassword" autocomplete="current-password">
+  <button class="b" id="loginSubmitBtn">Sign in</button>
+</div></div>
+<div class="titlebar"><div class="titlebar-account"></div></div>
+
+<canvas id="gl" aria-label="3D map of the Cliffs"></canvas><div id="tags"></div>
+<div id="top" class="card"><div id="head"><a href="index.html">&lsaquo; Back to the hub</a><h1>The Cliffs</h1><div id="when"></div><span id="more">Who's on site</span></div><div id="list"></div></div>
+<div id="info" class="card"></div>
+<div id="bar" class="card"><button class="b" id="live">Today</button><button class="b" id="play">Play the build</button><button class="b" id="tour">Tour the sites</button>
+  <div id="mid"><input id="sl" type="range" min="0" step="1" aria-label="Day"><div id="ticks"></div></div>
+  <button class="b sq" id="prev" aria-label="Day before">&lsaquo;</button><button class="b sq" id="next" aria-label="Next day">&rsaquo;</button></div>
+<div id="credit">Ground heights: USGS · Roads: © OpenStreetMap contributors</div>
+<div id="load">Building the Cliffs…</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="livemap/map.js?v=1"></script>
+<script>
+const firebaseConfig = { apiKey:"AIzaSyDgANXWyuPfVq9OK_v-a-8rGgesCB-wzz4", authDomain:"alden-homes-hub.firebaseapp.com", projectId:"alden-homes-hub",
+  storageBucket:"alden-homes-hub.firebasestorage.app", messagingSenderId:"70316619103", appId:"1:70316619103:web:8843743409eca22faab2ea", measurementId:"G-RT6T7EEBL0" };
+(function(){
+  const el = id=>document.getElementById(id);
+  const say = html=>{ const l = el('load'); if(l) l.innerHTML = html; };
+  firebase.initializeApp(firebaseConfig);
+  if(firebase.firestore && !window.hubNoPersist) firebase.firestore().enablePersistence({ synchronizeTabs: true }).catch(()=>{});
+  const db = firebase.firestore();
+  const DEV = 'CL';                 // the only development with a 3D map so far
+  const day = s=>/^\d{4}-\d\d-\d\d$/.test(s || '');
+  let jobs = null, scheds = null, subs = null, started = false, last = '', soon = 0;
+
+  /* hub records → what the map draws. One home per lot; a home with a schedule wins if a lot is in twice */
+  function homes(){
+    const by = {}, now = new Date(), today = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+    jobs.filter(j=>j.community === DEV).forEach(j=>{
+      const lot = parseInt(String(j.lot || '').replace(/\D/g, ''), 10); if(!window.CLIFFS.lots[lot]) return;
+      const b = scheds[j.id];
+      const tasks = ((b && b.tasks) || []).filter(t=>t && t.title && day(t.start) && day(t.end)).map(t=>({ t:String(t.title), s:t.start, e:t.end < t.start ? t.start : t.end, d:!!t.done,
+        v:(t.subIds || []).map(x=>subs[x]).filter(Boolean) }));
+      const h = { id:j.id, lot, model:String(j.model || '').trim(), addr:j.address || '', client:j.client || '', settle:day(j.settle) ? j.settle : '', walk:j.walk || '', move:j.move || '', tasks };
+      h.built = !tasks.length && !!h.settle && h.settle < today;
+      if(!by[lot] || (!by[lot].tasks.length && tasks.length)) by[lot] = h;
+    });
+    return Object.values(by);
+  }
+  function refresh(){
+    if(!jobs || !scheds || !subs) return;
+    clearTimeout(soon); soon = setTimeout(()=>{
+      const h = homes(), key = JSON.stringify(h); if(key === last) return;
+      const lots = x=>x.map(a=>a.lot + (a.tasks.length ? 's' : a.built ? 'b' : '')).sort().join();
+      if(!started){
+        if(!h.length){ last = ''; return say('No Cliffs homes found yet.'); }
+        started = true; last = key; window.CLIFFS.homes = h; window._lots = lots(h);
+        import('./livemap/scene.js?v=1').catch(err=>{ console.error('live map', err);
+          say('The 3D map could not open on this device.<br>Check the connection and reopen the page. An older iPhone or iPad may need an iOS update.<br><br><a href="index.html">Back to the hub</a>'); });
+      } else if(window.liveMap){
+        last = key;
+        if(lots(h) !== window._lots) location.reload(); else window.liveMap.update(h);
+      } else refresh();
+    }, started ? 900 : 60);
+  }
+  const bad = what=>err=>{ console.error(what, err); if(!started) say('The schedules could not be loaded. Check the connection and reopen the page.'); };
+  function start(){
+    db.collection('jobs').onSnapshot(s=>{ if(s.empty && s.metadata.fromCache) return; jobs = s.docs.map(d=>({ ...d.data(), id:d.id })); refresh(); }, bad('jobs'));
+    db.collection('build-schedules').onSnapshot(s=>{ if(s.empty && s.metadata.fromCache) return; scheds = {}; s.forEach(d=>{ scheds[d.id] = d.data(); }); refresh(); }, bad('build-schedules'));
+    db.collection('subs').onSnapshot(s=>{ if(s.empty && s.metadata.fromCache) return; subs = {}; s.forEach(d=>{ const x = d.data(); subs[d.id] = x.name || x.company || ''; }); refresh(); }, bad('subs'));
+  }
+  function login(){
+    const e = el('loginEmail').value.trim(), p = el('loginPassword').value, box = el('loginError'); box.textContent = '';
+    if(!e || !p){ box.textContent = 'Enter both an email and a password.'; return; }
+    firebase.auth().signInWithEmailAndPassword(e, p).catch(err=>{ box.textContent = ['auth/invalid-credential','auth/wrong-password','auth/user-not-found'].includes(err.code) ? 'Email or password is incorrect.' : 'Sign-in failed: ' + err.message; });
+  }
+  el('loginSubmitBtn').addEventListener('click', login);
+  el('loginPassword').addEventListener('keydown', e=>{ if(e.key === 'Enter') login(); });
+  let on = false;
+  window.startLiveMap = start;
+  firebase.auth().onAuthStateChanged(u=>{ const ok = u && !u.isAnonymous; el('loginGate').classList.toggle('hidden', !!ok); if(ok && !on){ on = true; start(); } });
+})();
+</script>
+<script src="chat.js"></script>
+</body>
+</html>
