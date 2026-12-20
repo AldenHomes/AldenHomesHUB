@@ -133,7 +133,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="livemap/map.js?v=2"></script>
-<script src="livemap/around.js?v=1"></script>
+<script src="livemap/around.js?v=2"></script>
 <script>
 const firebaseConfig = { apiKey:"AIzaSyDgANXWyuPfVq9OK_v-a-8rGgesCB-wzz4", authDomain:"alden-homes-hub.firebaseapp.com", projectId:"alden-homes-hub",
   storageBucket:"alden-homes-hub.firebasestorage.app", messagingSenderId:"70316619103", appId:"1:70316619103:web:8843743409eca22faab2ea", measurementId:"G-RT6T7EEBL0" };
@@ -169,7 +169,7 @@ const firebaseConfig = { apiKey:"AIzaSyDgANXWyuPfVq9OK_v-a-8rGgesCB-wzz4", authD
       if(!started){
         if(!h.length){ last = ''; return say('No Cliffs homes found yet.'); }
         started = true; last = key; window.CLIFFS.homes = h; window._lots = lots(h);
-        import('./livemap/scene.js?v=6').catch(err=>{ console.error('live map', err);
+        import('./livemap/scene.js?v=7').catch(err=>{ console.error('live map', err);
           say('The 3D map could not open on this device.<br>Check the connection and reopen the page. An older iPhone or iPad may need an iOS update.<br><br><a href="index.html">Back to the hub</a>'); });
       } else if(window.liveMap){
         last = key;
