@@ -168,7 +168,7 @@ const firebaseConfig = { apiKey:"AIzaSyDgANXWyuPfVq9OK_v-a-8rGgesCB-wzz4", authD
       if(!started){
         if(!h.length){ last = ''; return say('No Cliffs homes found yet.'); }
         started = true; last = key; window.CLIFFS.homes = h; window._lots = lots(h);
-        import('./livemap/scene.js?v=4').catch(err=>{ console.error('live map', err);
+        import('./livemap/scene.js?v=5').catch(err=>{ console.error('live map', err);
           say('The 3D map could not open on this device.<br>Check the connection and reopen the page. An older iPhone or iPad may need an iOS update.<br><br><a href="index.html">Back to the hub</a>'); });
       } else if(window.liveMap){
         last = key;
