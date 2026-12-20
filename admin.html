@@ -201,6 +201,16 @@ html, body{max-width:100%; overflow-x:clip;}
       <div class="note" id="lookNote" style="margin-top:8px;"></div>
     </div>
 
+    <!-- ===================== LIVE VIEW MAP (this device) ===================== -->
+    <div class="section" id="mapLook">
+      <h2>Live View Map</h2>
+      <p class="lead">If the map feels slow or choppy on this phone or computer, turn on low graphics. It switches off shadows, haze and soft shading on this device only. The same switch is at the bottom of the list on the map.</p>
+      <label style="display:flex; align-items:center; gap:10px; font-size:15px; text-transform:none; letter-spacing:0; font-weight:600; color:var(--ink); cursor:pointer; margin-top:10px;">
+        <input type="checkbox" id="mapLow" style="width:20px; height:20px; accent-color:var(--navy);"> Low graphics on this device
+      </label>
+      <script>(function(){ var b=document.getElementById('mapLow'); try{ b.checked=localStorage.getItem('liveMapLow')==='1'; }catch(e){} b.onchange=function(){ try{ localStorage.setItem('liveMapLow',b.checked?'1':''); }catch(e){} }; })();</script>
+    </div>
+
     <!-- ===================== THIS DEVICE (reset) ===================== -->
     <div class="section">
       <h2>Something not loading on this device?</h2>
