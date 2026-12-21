@@ -1,6 +1,6 @@
 /* Lot maps in the sales packets (owner, 2026-12-21).
    The Cliffs map editor (first built as a Claude artifact) now lives in the hub. A packet can carry a lot map:
-   sales-packets/{id}.lotMap = { map, dev, page, fills:[{m,x,y}], sold:[lot], chart, builtAt, by }.
+   sales-packets/{id}.lotMap = { map, dev, page, fills:[{m,x,y}], sold:[lot], chart (JSON text: Firestore cannot hold nested rows), builtAt, by }.
    - fills: lots recoloured by hand (yellow / green), x,y in the base picture's own pixels
    - sold: lots with a red circle. Signing a selection sheet adds the lot here by itself (LotMap.markSold, from selections.html)
    - page: which page of the packet PDF is the map; saving rebuilds the packet PDF with that page redrawn.
@@ -12,11 +12,11 @@ const MAPS = {
   cliffs: {
     name: 'The Cliffs', dev: 'CL', base: 'lotmaps/cliffs-base.png', chart: true,
     lots: {"1":[3398,1153],"2":[3557,1170],"3":[3555,1395],"4":[3398,1789],"5":[3250,2164],"6":[3188,2309],"7":[3122,2442],"8":[3003,2562],"9":[2874,2669],"10":[2739,2552],"11":[2552,2415],"12":[2288,2533],"13":[2132,2548],"14":[1996,2477],"15":[1892,2305],"16":[1684,2243],"17":[1521,2388],"18":[1557,2574],"19":[1713,2751],"20":[1845,2852],"21":[2038,2938],"22":[2242,2951],"23":[2380,2859],"24":[2643,2842],"25":[2510,2934],"26":[2377,3035],"27":[2228,3156],"28":[2104,3296],"92":[2437,3498],"93":[2544,3392],"94":[2670,3298],"95":[2801,3201],"96":[2934,3109],"97":[3064,3005],"98":[3207,2905],"99":[3339,2778],"100":[3418,2575],"101":[3577,2599],"102":[3728,2738],"103":[3990,2687],"104":[4054,2403],"105":[3889,2234],"106":[3721,2224],"107":[3584,2173],"108":[3745,2048],"109":[3808,1857],"110":[3851,1698],"111":[3915,1547],"112":[3993,1386],"113":[3894,1102],"114":[3705,1004],"115":[4208,877],"116":[4030,1097]},
-    // where the map stood in the artifact editor on 2026-12-07 (its fills were saved on a 4400 px layout: x 1.25 here)
+    // matches the owner's "The Cliffs Lot Map 17x11 12-7.pdf" (chart rows 19, 23, 111 from that PDF); fills from the artifact editor (its fills were saved on a 4400 px layout: x 1.25 here)
     init: {
       sold: [1, 5, 7, 28, 109],
       fills: [{"m":"green","x":2565,"y":3351},{"m":"green","x":2505,"y":3384},{"m":"green","x":3113,"y":2631},{"m":"green","x":2988,"y":2609},{"m":"green","x":2923,"y":3159},{"m":"yellow","x":1765,"y":2764},{"m":"yellow","x":1688,"y":2718}],
-      chart: {"note":true,"rev":2,"tables":[{"title":"PHASE 1 PARCEL CHART","rows":[["4","2.16","94198.54"],["10","0.36","15627.31"],["11","3.65","158937.19"],["15","1.78","77645.69"],["16","0.50","21832.61"],["19","",""],["23","0.35","15400.00"],["24","0.37","16210.63"],["25","0.35","15400.00"],["26","0.37","16240.82"],["27","0.39","16897.10"],["92","0.35","15191.06"]]},{"title":"PHASE 1 PARCEL CHART","rows":[["97","0.64","27733.71"],["98","0.82","35519.25"],["100","0.54","23579.58"],["101","0.61","26691.21"],["102","1.13","49181.14"],["110","0.64","27805.82"],["111","0.51","22274.24"],["113","0.61","26710.35"],["114","1.12","48981.23"],["116","0.55","24168.49"]]}],"models":{"show":true,"title":"AVAILABLE MODEL HOMES","rows":[["Rexmont","404 Cannon Way","113"],["Artisan","422 Cannon Way","98"],["Rivet","105 Charcoal Way","102"]]}}
+      chart: {"note":true,"rev":2,"tables":[{"title":"PHASE 1 PARCEL CHART","rows":[["4","2.16","94198.54"],["10","0.36","15627.31"],["11","3.65","158937.19"],["15","1.78","77645.69"],["16","0.50","21832.61"],["19","0.35","15400.00"],["23","0.50","21278.00"],["24","0.37","16210.63"],["25","0.35","15400.00"],["26","0.37","16240.82"],["27","0.39","16897.10"],["92","0.35","15191.06"]]},{"title":"PHASE 1 PARCEL CHART","rows":[["97","0.64","27733.71"],["98","0.82","35519.25"],["100","0.54","23579.58"],["101","0.61","26691.21"],["102","1.13","49181.14"],["110","0.64","27805.82"],["111","0.51","25232.00"],["113","0.61","26710.35"],["114","1.12","48981.23"],["116","0.55","24168.49"]]}],"models":{"show":true,"title":"AVAILABLE MODEL HOMES","rows":[["Rexmont","404 Cannon Way","113"],["Artisan","422 Cannon Way","98"],["Rivet","105 Charcoal Way","102"]]}}
     }
   }
 };
@@ -175,7 +175,7 @@ function paint(R, state){
 }
 function stateOf(p){
   const lm = p && p.lotMap; if(!lm || !MAPS[lm.map]) return null;
-  return { map: lm.map, dev: lm.dev || MAPS[lm.map].dev, page: lm.page || 1, fills: lm.fills || [], sold: lm.sold || [], chart: lm.chart || null };
+  return { map: lm.map, dev: lm.dev || MAPS[lm.map].dev, page: lm.page || 1, fills: lm.fills || [], sold: lm.sold || [], chart: typeof lm.chart === 'string' ? JSON.parse(lm.chart) : (lm.chart || null) };
 }
 function fresh(mapId){ const cfg = MAPS[mapId]; return { map: mapId, dev: cfg.dev, page: 1, ...clone(cfg.init || { fills:[], sold:[], chart:null }) }; }
 
@@ -219,7 +219,7 @@ async function rebuild(p, state, opt){
   const ref = storage.ref().child(`sales-packets/${p.id}/${p.fileName || 'packet.pdf'}`);
   await ref.put(new Blob([await doc.save()], { type:'application/pdf' }));
   const url = await ref.getDownloadURL(), now = new Date().toISOString();
-  const lotMap = { map: state.map, dev: state.dev, page: idx + 1, fills: state.fills, sold: state.sold.map(String), chart: state.chart, builtAt: now, by: by || '' };
+  const lotMap = { map: state.map, dev: state.dev, page: idx + 1, fills: state.fills, sold: state.sold.map(String), chart: state.chart ? JSON.stringify(state.chart) : null, builtAt: now, by: by || '' };
   await db.collection('sales-packets').doc(p.id).update({ fileUrl: url, uploadedAt: now, lotMap });
   return lotMap;
 }
@@ -244,7 +244,7 @@ async function markSold(dev, lot, by){
 
 /* ---------- the editor (Sales Packets app) ---------- */
 const CSS = `
-#lmEd{position:fixed;inset:0;z-index:80;background:#e9ebe7;display:flex;flex-direction:column;font:14px/1.4 -apple-system,"Segoe UI","Helvetica Neue",Arial,sans-serif;color:#33363a}
+#lmEd{position:fixed;inset:0;z-index:2147483000;background:#e9ebe7;display:flex;flex-direction:column;font:14px/1.4 -apple-system,"Segoe UI","Helvetica Neue",Arial,sans-serif;color:#33363a}
 #lmEd header{background:#fff;border-bottom:1px solid #d4d2c8;padding:10px 14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 #lmEd h2{font-size:16px;margin:0 12px 0 0;color:#4B4F54}
 #lmEd .g{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
