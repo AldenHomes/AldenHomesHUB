@@ -200,6 +200,15 @@
   /* ---- schedule item popup ---- */
   .tk-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin-bottom:20px;}
   @media (max-width:520px){ .tk-grid{grid-template-columns:1fr;} }
+  .tk-edit{border:1px solid var(--steel-line); border-radius:var(--radius, 3px); padding:12px 14px; margin-bottom:18px; background:#fbfaf6;}
+  .tk-edit label{margin-top:10px;}
+  .tk-edit label:first-child{margin-top:0;}
+  .tk-edit input[type=text], .tk-edit select{width:100%; box-sizing:border-box; padding:9px 10px; border:1px solid var(--steel-line); border-radius:var(--radius); font-size:14px; font-family:inherit; color:var(--ink); background:#fff;}
+  .tk-edit-row{display:grid; grid-template-columns:2fr 1fr; gap:8px; margin-top:6px;}
+  .tk-vendors{display:flex; flex-wrap:wrap; gap:6px; align-items:center;}
+  .tk-vendors select{flex:1; min-width:180px; width:auto;}
+  .tk-del{color:var(--danger, #b3452f);}
+  @media (max-width:520px){ .tk-edit-row{grid-template-columns:1fr;} }
   .tk-grid .v{font-size:15px; padding:9px 0;}
   .tk-grid input{width:100%; padding:9px 10px; border:1px solid var(--steel-line); border-radius:var(--radius); font-size:14px; font-family:inherit; color:var(--ink); background:#fff;}
   .tk-grid input:focus{outline:2px solid var(--amber); outline-offset:0; border-color:var(--amber);}
@@ -437,6 +446,7 @@ html, body{max-width:100%; overflow-x:clip;}
             <button type="button" class="icon-btn" id="calNext" title="Next month"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M9 18l6-6-6-6"/></svg></button>
           </div>
           <div class="grow"></div>
+          <button class="btn btn-ghost" id="addJobCalBtn" type="button">+ Add a job</button>
           <div class="cal-legend" id="calLegend"></div>
         </div>
 
@@ -619,7 +629,7 @@ html, body{max-width:100%; overflow-x:clip;}
       <button class="modal-close" data-close="taskOverlay">&times;</button>
     </div>
     <div class="modal-body" id="tkBody"></div>
-    <div class="modal-foot"><button class="btn btn-ghost" data-close="taskOverlay">Close</button></div>
+    <div class="modal-foot"><button class="btn btn-ghost tk-del" id="tkDelete" type="button">Remove this job</button><div style="flex:1"></div><button class="btn btn-ghost" data-close="taskOverlay">Close</button></div>
   </div>
 </div>
 
@@ -1569,6 +1579,7 @@ function renderHouseDetail(){
   $('calView').style.display = isCal ? 'block' : 'none';
   $('calNav').style.display = isCal ? 'flex' : 'none';
   $('calLegend').style.display = isCal ? 'flex' : 'none';
+  $('addJobCalBtn').style.display = isCal ? '' : 'none';
   $('listView').style.display = isCal ? 'none' : 'block';
   if(isCal) renderCalendar(sched, laid);
   else $('scheduleBody').innerHTML = laid.tasks.map((t,i)=>taskRowHtml(t, i, 'schedule', laid.span)).join('');
@@ -1732,8 +1743,34 @@ function renderTaskModal(sched, laid, h){
     </div>`;
   }).join('');
 
-  body.innerHTML = `
-    <div class="muted small" style="margin-bottom:14px;"><span class="phase-dot" style="background:${barColor(t)};"></span>${esc(t.phase || 'No phase')}</div>
+  // Edit the job itself (owner, 2026-12-21: after a template is used Chase needs to rename, re-assign, add and remove jobs)
+  const others = laid.tasks.filter(x=>x.id !== t.id);
+  const afterId = t.anchor && t.link && t.link.type === 'finish' ? t.link.to : '';
+  const libOpts = [...taskLib].sort((a,b)=>(a.order||0)-(b.order||0))
+    .map(x=>`<option value="${esc(x.id)}">${esc(x.title || 'Untitled')}</option>`).join('');
+  const vendorChips = (t.subIds||[]).map(id=>`<span class="chip${subName(id)?'':' missing'}">${esc(subName(id) || 'Removed sub')}<button type="button" data-tk-rmsub="${esc(id)}" title="Take this vendor off the job">&times;</button></span>`).join('');
+  const vendorAdd = `<select id="tkAddSub" aria-label="Add a vendor"><option value="">${(t.subIds||[]).length ? '+ Add another vendor…' : '+ Assign a vendor…'}</option>${
+    subs.filter(s=>!(t.subIds||[]).includes(s.id)).sort((a,b)=>(a.name||'').localeCompare(b.name||'', 'en', { sensitivity:'base' }))
+      .map(s=>`<option value="${esc(s.id)}">${esc(s.name || 'Unnamed')}</option>`).join('')}</select>`;
+  const editBox = `
+    <div class="tk-edit">
+      <label for="tkName">Job name</label>
+      <input type="text" id="tkName" value="${esc(t.title || '')}" placeholder="Type a name, or pick one below">
+      <div class="tk-edit-row">
+        <select id="tkLib" aria-label="Pick from the task list"><option value="">Or pick a job from the task list…</option>${libOpts}</select>
+        <select id="tkPhase" aria-label="Phase"><option value="">Phase…</option>${PHASES.map(p=>`<option${p===t.phase?' selected':''}>${esc(p)}</option>`).join('')}</select>
+      </div>
+      <label>Vendor</label>
+      <div class="tk-vendors">${vendorChips}${vendorAdd}</div>
+      <label for="tkAfter">Starts after</label>
+      <select id="tkAfter">
+        <option value="">${afterId ? 'Take its turn in the list instead' : (t.anchor ? 'Linked: ' + esc(describeLink(t)) : 'Its turn in the list (after the job above it)')}</option>
+        ${others.map(x=>`<option value="${esc(x.id)}"${x.id===afterId?' selected':''}>${esc(x.title || 'Untitled')}${x.end ? ' (ends ' + fmtDate(x.end) + ')' : ''}</option>`).join('')}
+      </select>
+      <div class="hint" style="margin:4px 0 0;">Picking a job here starts this one the working day after that job finishes. It doesn't push the jobs below it later.</div>
+    </div>`;
+
+  body.innerHTML = editBox + `
     <div class="tk-grid">
       <div><label for="tkStart">Start date</label><input type="date" id="tkStart" value="${esc(t.start)}"></div>
       <div><label for="tkDays">Work days</label><input type="number" id="tkDays" min="1" step="1" value="${esc(t.duration)}"></div>
@@ -1743,7 +1780,7 @@ function renderTaskModal(sched, laid, h){
     ${(t.subIds||[]).length
       ? `<div class="confirm-summary"><span class="c-yes">✓ ${c.confirmed} approved</span><span class="c-no">✕ ${c.declined} declined</span><span class="c-wait">… ${c.pending} pending</span></div>${subRows}
          <div class="hint">Subs approve or decline from their own link. You can also set it by hand when they answer by phone or text. If the dates change afterwards it goes back to Pending. A vendor you swap in starts as Pending and is emailed about the job right away, as long as emails to subs are switched on.</div>`
-      : `<div class="muted" style="font-size:13.5px;">Nobody is assigned to this task. Assign a vendor in the List view.</div>`}
+      : `<div class="muted" style="font-size:13.5px;">Nobody is assigned to this job yet. Pick a vendor at the top.</div>`}
     <label class="check-label" style="margin-top:20px; font-size:14px; color:var(--ink);">
       <input type="checkbox" id="tkDone" ${t.done ? 'checked' : ''}> This task is finished
       ${t.done && t.doneAt ? `<span class="muted small" style="font-weight:400;">— marked ${esc(new Date(t.doneAt).toLocaleDateString())}${t.doneBy ? ' by ' + esc(subName(t.doneBy) || 'the sub') : ''}</span>` : ''}
@@ -2189,6 +2226,39 @@ $('tkBody').addEventListener('change', e=>{
     ctx.tasks[idx].doneAt = e.target.checked ? new Date().toISOString() : '';
     ctx.tasks[idx].doneBy = '';
   }
+  else if(e.target.id === 'tkName'){ ctx.tasks[idx].title = e.target.value.trim(); }
+  else if(e.target.id === 'tkPhase'){ ctx.tasks[idx].phase = e.target.value; }
+  else if(e.target.id === 'tkLib'){
+    // a job from the task list brings its usual name, phase, days and vendor
+    const lib = libTask(e.target.value);
+    if(!lib) return;
+    const t = ctx.tasks[idx];
+    t.taskId = lib.id; t.title = lib.title || t.title; t.phase = lib.phase || t.phase;
+    t.duration = Math.max(1, parseInt(lib.duration, 10) || 1);
+    if(Array.isArray(lib.subIds) && lib.subIds.length){
+      const added = lib.subIds.filter(id=>!(t.subIds||[]).includes(id));
+      t.subIds = [...lib.subIds];
+      const open = openSchedule();
+      if(open && open.sentAt && added.length) open.askNow = { at: new Date().toISOString(), subIds: added };
+    }
+  }
+  else if(e.target.id === 'tkAddSub'){
+    const t = ctx.tasks[idx], id = e.target.value;
+    if(!id || (t.subIds||[]).includes(id)) return;
+    t.subIds = [...(t.subIds||[]), id];
+    t.confirm = { ...(t.confirm||{}), [id]: 'pending' };
+    const open = openSchedule();
+    if(open && open.sentAt) open.askNow = { at: new Date().toISOString(), subIds: [id] };
+  }
+  else if(e.target.id === 'tkAfter'){
+    const t = ctx.tasks[idx], to = e.target.value;
+    if(to){
+      t.link = { to, type: 'finish', lag: 0 }; t.lag = 0;
+      // sit just below that job in the list too, so the list reads in order
+      const from = ctx.tasks.findIndex(x=>x.id===t.id), at = ctx.tasks.findIndex(x=>x.id===to);
+      if(from !== -1 && at !== -1) moveTask(ctx.tasks, from, from < at ? at : at + 1);
+    } else { t.link = null; t.lag = 0; }
+  }
   else if(e.target.dataset.replaceSub){
     // swap the sub who declined for the vendor just picked; the new one starts as Pending
     const t = ctx.tasks[idx], oldId = e.target.dataset.replaceSub, pickedId = e.target.value;
@@ -2205,6 +2275,19 @@ $('tkBody').addEventListener('change', e=>{
   ctx.commit(ctx.tasks);
 });
 $('tkBody').addEventListener('click', e=>{
+  const rm = e.target.closest('button[data-tk-rmsub]');
+  if(rm){
+    const ctx = scheduleCtx();
+    const t = ctx && ctx.tasks.find(x=>x.id===openTaskId);
+    if(!t) return;
+    const id = rm.dataset.tkRmsub;
+    if(!confirm(`Take ${subName(id) || 'this vendor'} off "${t.title || 'this job'}"?`)) return;
+    t.subIds = (t.subIds||[]).filter(x=>x !== id);
+    if(t.confirm) delete t.confirm[id];
+    if(t.confirmNote) delete t.confirmNote[id];
+    ctx.commit(ctx.tasks);
+    return;
+  }
   const btn = e.target.closest('button[data-confirm]');
   if(!btn) return;
   const ctx = scheduleCtx();
@@ -2216,7 +2299,32 @@ $('tkBody').addEventListener('click', e=>{
   ctx.commit(ctx.tasks);
 });
 
-$('addScheduleTaskBtn').addEventListener('click', ()=>addBlankTask(scheduleCtx()));
+$('tkDelete').addEventListener('click', ()=>{
+  const ctx = scheduleCtx();
+  const idx = ctx ? ctx.tasks.findIndex(t=>t.id===openTaskId) : -1;
+  if(idx === -1) return;
+  const t = ctx.tasks[idx];
+  if(!confirm(`Remove "${t.title || 'this job'}" from this house's schedule?`)) return;
+  // a job tied to this one takes its turn in the list instead, so it isn't lost
+  ctx.tasks.forEach(x=>{ if(x.link && x.link.to === t.id){ x.link = null; x.lag = 0; } });
+  ctx.tasks.splice(idx, 1);
+  closeOverlay('taskOverlay');
+  openTaskId = null;
+  ctx.commit(ctx.tasks);
+});
+// + Add a job: a blank job at the end of the list, opened straight away so it can be named, assigned and placed
+function addScheduleJob(){
+  const ctx = scheduleCtx();
+  if(!ctx) return;
+  const id = newId();
+  ctx.tasks.push({ id, title:'', phase:'', duration:1, subIds:[], notes:'', lag:0, link:null, status:'draft' });
+  openTaskId = id;
+  $('taskOverlay').classList.add('show');
+  ctx.commit(ctx.tasks);
+  setTimeout(()=>{ const n = $('tkName'); if(n) n.focus(); }, 50);
+}
+$('addScheduleTaskBtn').addEventListener('click', addScheduleJob);
+$('addJobCalBtn').addEventListener('click', addScheduleJob);
 $('tplAddSelect').addEventListener('change', e=>{
   const ctx = templateCtx();
   const taskId = e.target.value;
