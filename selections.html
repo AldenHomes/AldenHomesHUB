@@ -713,6 +713,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-storage-compat.js"></script>
+<script src="lotmap.js?v=1"></script>
 <script>
 /* ============================================================
    Alden Homes — Selections (the real one, moved over from demo/selections.html on 2026-10-19)
@@ -4681,6 +4682,15 @@ async function addOrderRow(L){
     await col.add({ community: dev, lot: String(L.lot), name: [L.name, L.name2].filter(Boolean).join(' & '), address: L.address || '', walkthru: '', items: {}, completed: false, source: 'selections' });
   } catch(err){ console.error('Could not add the Material Orders row', err); }
 }
+/* Signed → the lot gets its red Sold dot on the development's lot map, and the sales packet's map page is redrawn (lotmap.js).
+   Runs in the background; the map can also be fixed by hand in Sales Packets → Lot Map. */
+function markLotSold(L){
+  if(!window.LotMap || !L.dev || !L.lot) return;
+  const u = firebase.auth().currentUser;
+  LotMap.markSold(L.dev, L.lot, u ? (u.displayName || u.email || '') : '')
+    .then(n=>{ if(n) toast('Lot ' + L.lot + ' is marked sold on the sales packet map'); })
+    .catch(err=>console.error('Could not mark the lot sold on the map', err));
+}
 async function makeHome(L){
   if(!(await flush())){ toast('Still saving. Try "Add the home" again in a moment.'); render(); return; }
   const saleLines = [...(Number(L.lotPrice) ? [{ bt:'', title:'House price', choice:L.model || '', price:houseOf(L) }, { bt:'', title:'Lot price', choice:L.lot ? 'Lot ' + L.lot : '', price:Number(L.lotPrice) }]
@@ -4697,6 +4707,7 @@ async function makeHome(L){
     await savePicks(L);
     await saveBudget(L);
     await fileSignedCopy(L);
+    markLotSold(L);
     askHomeLink(L, r.houseId);
   } catch(err){ console.error(err); toast('The sheet is signed, but the home couldn\'t be added yet. Press "Add the home" to try again.'); }
   render();
