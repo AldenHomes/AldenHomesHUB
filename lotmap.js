@@ -18,6 +18,13 @@ const MAPS = {
       fills: [{"m":"green","x":2565,"y":3351},{"m":"green","x":2505,"y":3384},{"m":"green","x":3113,"y":2631},{"m":"green","x":2988,"y":2609},{"m":"green","x":2923,"y":3159},{"m":"yellow","x":1765,"y":2764},{"m":"yellow","x":1688,"y":2718}],
       chart: {"note":true,"rev":2,"tables":[{"title":"PHASE 1 PARCEL CHART","rows":[["4","2.16","94198.54"],["10","0.36","15627.31"],["11","3.65","158937.19"],["15","1.78","77645.69"],["16","0.50","21832.61"],["19","0.35","15400.00"],["23","0.50","21278.00"],["24","0.37","16210.63"],["25","0.35","15400.00"],["26","0.37","16240.82"],["27","0.39","16897.10"],["92","0.35","15191.06"]]},{"title":"PHASE 1 PARCEL CHART","rows":[["97","0.64","27733.71"],["98","0.82","35519.25"],["100","0.54","23579.58"],["101","0.61","26691.21"],["102","1.13","49181.14"],["110","0.64","27805.82"],["111","0.51","25232.00"],["113","0.61","26710.35"],["114","1.12","48981.23"],["116","0.55","24168.49"]]}],"models":{"show":true,"title":"AVAILABLE MODEL HOMES","rows":[["Rexmont","404 Cannon Way","113"],["Artisan","422 Cannon Way","98"],["Rivet","105 Charcoal Way","102"]]}}
     }
+  },
+  // Alden on 6 (Womelsdorf; owner, 2026-12-21): Pioneer's 8-14-26 plan with the new logo top-left (typed title, line and township line
+  // taken off). No development code yet: set `dev` once there is one, then signing marks lots sold here too. No parcel chart (sq ft is on the lots).
+  on6: {
+    name: 'Alden on 6', dev: '', base: 'lotmaps/alden-on-6-base.png', chart: false, circle: [250,242,234],
+    lots: {"1":[689,2466],"2":[713,2304],"3":[746,2162],"4":[774,2025],"5":[1221,1859],"6":[1376,1798],"7":[1510,1738],"8":[1672,1701],"9":[1826,1667],"10":[1977,1633],"11":[2128,1598],"12":[2285,1557],"13":[2432,1516],"14":[2570,1472],"15":[2729,1422],"16":[2898,1382],"17":[3061,1382],"18":[3278,1388],"19":[3324,1595],"20":[3388,1761],"21":[3344,1930],"22":[3353,2066],"23":[3032,2434],"24":[2903,2476],"25":[2776,2519],"26":[2648,2568],"27":[2527,2602],"28":[2400,2637],"29":[2268,2673],"30":[2149,2708],"31":[2022,2736],"32":[1900,2772],"33":[1773,2808],"34":[1641,2838],"35":[1116,2475],"36":[1242,2521],"37":[1385,2500],"38":[1528,2464],"39":[1654,2429],"40":[1809,2391],"41":[1944,2333],"42":[2087,2293],"43":[2264,2245],"44":[2436,2193],"45":[2576,2160],"46":[2745,2108],"47":[2861,2062],"48":[2951,1970],"49":[2922,1807],"50":[2774,1830],"51":[2622,1849],"52":[2474,1899],"53":[2308,1955],"54":[2135,1993],"55":[1990,2039],"56":[1849,2074],"57":[1707,2099],"58":[1574,2158],"59":[1437,2204],"60":[1308,2245],"61":[1163,2309]},
+    init: { sold: [], fills: [], chart: null }
   }
 };
 
@@ -58,7 +65,7 @@ function blocked(R, q){
 const lum = (r,g,b)=>r+g+b;
 /* flood fill from (px,py) in canvas pixels; same rules as the artifact editor */
 function fill(R, px, py, m){
-  const { W, H, K, ctx } = R, d = R.img.data, target = COLORS[m], circle = !!CIRCLE[m];
+  const { W, H, K, ctx } = R, d = R.img.data, target = (m === 'white' && R.cfg.circle) || COLORS[m], circle = !!CIRCLE[m];
   px = Math.round(px); py = Math.round(py);
   if(px<0 || py<0 || px>=W || py>=H) return { ok:false, msg:'That spot is off the map.' };
   const i0 = (py*W+px)*4, src = [d[i0], d[i0+1], d[i0+2]];
@@ -250,6 +257,7 @@ const CSS = `
 #lmEd .g{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 #lmEd .sep{width:1px;height:26px;background:#d4d2c8;margin:0 4px}
 #lmEd button,#lmEd select{font:inherit;font-size:13px;border:1px solid #d4d2c8;background:#fff;border-radius:3px;padding:6px 11px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;color:#33363a}
+#lmEd [hidden]{display:none!important}
 #lmEd button:disabled{opacity:.45;cursor:default}
 #lmEd button.mode[aria-pressed="true"]{border-color:#4B4F54;box-shadow:inset 0 0 0 1px #4B4F54;background:#f5f4ef}
 #lmEd button.pri{background:#4B4F54;border-color:#4B4F54;color:#fff;font-weight:600}
@@ -289,7 +297,7 @@ function edit(p, opt){
       <button class="mode" data-mode="red" aria-pressed="false"><span class="sw dot" style="background:#e11e1e"></span>Mark sold</button>
       <button class="mode" data-mode="white" aria-pressed="false"><span class="sw dot" style="background:#fff"></span>Unmark sold</button>
     </div><span class="sep"></span>
-    <div class="g"><button data-a="undo" disabled>Undo</button><button data-a="chart">Edit chart</button><button data-a="signed" title="Mark every lot whose selection sheet is signed">Mark signed homes sold</button>
+    <div class="g"><button data-a="undo" disabled>Undo</button><button data-a="chart" ${cfg.chart ? "" : "hidden"}>Edit chart</button><button data-a="signed" ${st.dev ? '' : 'hidden'} title="Mark every lot whose selection sheet is signed">Mark signed homes sold</button>
       <button data-a="out" aria-label="Zoom out">−</button><button data-a="fit">Fit</button><button data-a="in" aria-label="Zoom in">+</button></div>
     <span class="sep"></span>
     <div class="g"><select data-a="size" aria-label="Page size for the map download">
