@@ -141,6 +141,31 @@
   .dl-toast{position:absolute; left:50%; bottom:18px; transform:translateX(-50%); background:rgba(30,32,34,.85); color:#fff; padding:9px 16px;
     border-radius:18px; font-size:14px; z-index:7; pointer-events:none; opacity:0; transition:opacity .3s; white-space:nowrap;}
   .dl-toast.on{opacity:1;}
+  /* magazine spread (page-flip library) */
+  #mag{position:absolute; inset:0; display:none; align-items:center; justify-content:center; z-index:1; pointer-events:none;}
+  #mag .mag-tilt{pointer-events:auto;}
+  .catalog-nav-btn{z-index:4;}
+  .magmode:not(.closeup) #mag{display:flex;}
+  .magmode:not(.closeup) #book, .magmode:not(.closeup) .fullscreen-hint{display:none;}
+  .mag-tilt{transform:rotate(-1.2deg);}
+  .mag-book .pg{background:#fff; overflow:hidden;}
+  .mag-book .pg canvas{width:100%; height:100%; display:block; max-width:none; max-height:none; box-shadow:none; border-radius:0;}
+  .mag-book .pg .gut{position:absolute; top:0; bottom:0; width:12%; pointer-events:none;}
+  .mag-book .pg.R .gut{left:0; background:linear-gradient(90deg, rgba(0,0,0,.26), rgba(0,0,0,.07) 30%, rgba(0,0,0,0));}
+  .mag-book .pg.L .gut{right:0; background:linear-gradient(270deg, rgba(0,0,0,.26), rgba(0,0,0,.07) 30%, rgba(0,0,0,0));}
+  .mag-book .pg.R{box-shadow:1px 1px 0 #f2f0ea, 2px 2px 0 #d8d5cb, 4px 3px 0 #f2f0ea, 5px 4px 0 #d3d0c6, 7px 5px 0 #f2f0ea, 8px 6px 0 #cfccc2, 10px 18px 30px rgba(0,0,0,.38);}
+  .mag-book .pg.L{box-shadow:-1px 1px 0 #f2f0ea, -2px 2px 0 #d8d5cb, -4px 3px 0 #f2f0ea, -5px 4px 0 #d3d0c6, -7px 5px 0 #f2f0ea, -8px 6px 0 #cfccc2, -10px 18px 30px rgba(0,0,0,.38);}
+  .mag-tearbox{position:fixed; z-index:600; pointer-events:none;}
+  .mag-tearbox canvas{position:absolute; inset:0; width:100%; height:100%; display:block;}
+  .mag-piece{filter:drop-shadow(0 14px 22px rgba(0,0,0,.35));}
+  #magBar, #closeBar{display:none; align-items:center; justify-content:center; gap:10px; flex-wrap:wrap;}
+  .magmode:not(.closeup) #magBar{display:flex;}
+  #pageBar{display:inline-flex; align-items:center; gap:14px; flex-wrap:wrap; justify-content:center;}
+  .magmode:not(.closeup) #pageBar{display:none;}
+  #mag, #mag *{-webkit-user-select:none; user-select:none; -webkit-touch-callout:none;}
+  .closeup #closeBar{display:inline-flex;}
+  #magDl{display:inline-flex; gap:8px; flex-wrap:wrap; justify-content:center;}
+  .mag-hint{opacity:.7; font-size:12.5px; width:100%; text-align:center;}
 </style>
 </head>
 <body>
@@ -164,6 +189,7 @@
     <div class="catalog-stage" id="catalogStage">
       <div class="catalog-loading" id="catalogLoading">Loading catalog…</div>
       <div class="book" id="book"><div class="stack s3"></div><div class="stack s2"></div><div class="stack s1"></div><canvas id="catalogCanvas" style="display:none;"></canvas><div class="spine"></div></div>
+      <div id="mag"></div>
       <div class="dl-toast" id="dlToast"></div>
       <button class="catalog-nav-btn prev" id="catalogPrev" title="Previous page">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M15 18l-6-6 6-6"/></svg>
@@ -177,11 +203,16 @@
       </button>
     </div>
     <div class="catalog-bottombar" id="catalogBottombar" style="display:none;">
-      <span>Page <span id="catalogPageCurrent">1</span> of <span id="catalogPageCount">—</span></span>
+      <span id="magBar"><span id="magLabel"></span><span id="magDl"></span>
+        <button class="page-dl" id="magZoom" type="button" title="Look closer at a page">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="11" cy="11" r="7"/><path d="M21 21l-5-5M11 8v6M8 11h6"/></svg>Zoom in</button>
+        <span class="mag-hint">Drag a page corner or use the arrows to turn. Double-tap a page to look closer.</span></span>
+      <span id="pageBar"><span>Page <span id="catalogPageCurrent">1</span> of <span id="catalogPageCount">—</span></span>
+      <span id="closeBar"><button class="page-dl" id="magBack" type="button">Back to the magazine</button></span>
       <button class="page-dl" id="pageDl" type="button" title="Tear this page out and save it as a PDF">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 3v12M6 11l6 6 6-6M4 21h16"/></svg>
         Download this page
-      </button>
+      </button></span>
     </div>
   </div>
 
@@ -343,6 +374,7 @@ async function openCatalog(url, name){
     canvas.style.display = 'block';
     bottombar.style.display = 'flex';
     renderPage(currentPage);
+    buildMag(1);
   } catch(err){
     console.error('PDF load failed:', err.name, err.message, err);
     loadingEl.textContent = "Couldn't load the catalog viewer — opening the PDF directly instead.";
@@ -393,6 +425,7 @@ function updateNavButtons(){
 
 function goToPage(num){
   if(!pdfDoc) return;
+  if(magOn && !closeup){ magGo(num > currentPage ? 1 : -1); return; }
   num = Math.max(1, Math.min(pdfDoc.numPages, num));
   if(num === currentPage) return;
   turnTo(num);
@@ -407,9 +440,11 @@ function enterFullscreenFromInline(){
   wasInlineBeforeFullscreen = true;
   overlay.classList.remove('inline-mode');
   renderPage(currentPage);
+  relayoutMag();
 }
 document.getElementById('fullscreenHint').addEventListener('click', enterFullscreenFromInline);
 document.getElementById('catalogCanvas').addEventListener('click', ()=>{
+  if(closeup) return;
   if(document.getElementById('catalogOverlay').classList.contains('inline-mode')) enterFullscreenFromInline();
 });
 
@@ -418,6 +453,7 @@ function closeCatalog(){
   if(wasInlineBeforeFullscreen){
     overlay.classList.add('inline-mode');
     renderPage(currentPage);
+    relayoutMag();
     return;
   }
   overlay.classList.remove('show');
@@ -489,6 +525,7 @@ let panStart = null;
 let lastTapTime = 0;
 
 stage.addEventListener('touchstart', e=>{
+  if(magOn && !closeup) return; 
   if(e.touches.length === 2){
     gestureStartDist = dist(e.touches[0], e.touches[1]);
     gestureStartScale = zoomScale;
@@ -511,6 +548,7 @@ stage.addEventListener('touchstart', e=>{
 });
 
 stage.addEventListener('touchmove', e=>{
+  if(magOn && !closeup) return; 
   if(e.touches.length === 2 && gestureStartDist > 0){
     e.preventDefault();
     const newDist = dist(e.touches[0], e.touches[1]);
@@ -525,6 +563,7 @@ stage.addEventListener('touchmove', e=>{
 }, {passive:false});
 
 stage.addEventListener('touchend', e=>{
+  if(magOn && !closeup) return; 
   if(e.touches.length === 0){
     if(touchStartX !== null && zoomScale <= 1.02){
       const dx = e.changedTouches[0].clientX - touchStartX;
@@ -536,11 +575,12 @@ stage.addEventListener('touchend', e=>{
   }
 });
 
-stage.addEventListener('dblclick', e=>{ toggleZoomAtPoint(e.clientX, e.clientY); });
+stage.addEventListener('dblclick', e=>{ if(magOn && !closeup) return; toggleZoomAtPoint(e.clientX, e.clientY); });
 
 // Desktop: Ctrl+scroll (or trackpad pinch, which browsers report as ctrlKey wheel events) to zoom.
 // Plain scrolling is left alone so it still scrolls the page normally.
 stage.addEventListener('wheel', e=>{
+  if(magOn && !closeup) return; 
   if(!e.ctrlKey) return;
   e.preventDefault();
   const oldScale = zoomScale;
@@ -558,6 +598,7 @@ stage.addEventListener('wheel', e=>{
 
 // Desktop: click-and-drag to pan once zoomed in.
 stage.addEventListener('mousedown', e=>{
+  if(magOn && !closeup) return; 
   if(zoomScale <= 1.02) return;
   mouseDragStart = { x: e.clientX, y: e.clientY, panX, panY };
   document.getElementById('catalogCanvas').style.cursor = 'grabbing';
@@ -576,7 +617,7 @@ document.addEventListener('mouseup', ()=>{
   canvas.style.cursor = zoomScale > 1.02 ? 'grab' : '';
 });
 
-window.addEventListener('resize', ()=>{ if(pdfDoc){ resetZoom(); renderPage(currentPage); } });
+window.addEventListener('resize', ()=>{ if(pdfDoc && (!magOn || closeup)){ resetZoom(); renderPage(currentPage); } });
 
 /* ============================================================
    MAGAZINE: page turns, the stack of pages behind, tear-out download (owner, 2026-12-21)
@@ -761,6 +802,176 @@ async function tearOut(){
   btn.disabled = false; flipping = false;
 }
 document.getElementById('pageDl').addEventListener('click', tearOut);
+
+/* ============================================================
+   MAGAZINE SPREAD (owner, 2026-12-21: "the page disappearing kind of kills the effect… like a page center fold")
+   page-flip 2.0.7 (StPageFlip, MIT, jsdelivr): cover alone on the right, then two-page spreads with a centre fold; pages curl over the
+   fold (drag a corner or use the arrows). Phones / upright iPad: one page at a time, same curl. Double-tap / double-click a page, or
+   "Zoom in", = the single-page close-up viewer above (pinch zoom). If the library can't load, the single-page viewer is used.
+   ============================================================ */
+let pf = null, magOn = false, closeup = false, magRatio = 1.294, magPages = [], magW = 0, magSpread = false, magBuilding = false;
+const overlayEl = ()=>document.getElementById('catalogOverlay');
+function loadSt(){
+  if(window.St) return Promise.resolve();
+  return new Promise((ok, no)=>{ const t = document.createElement('script'); t.src = 'https://cdn.jsdelivr.net/npm/page-flip@2.0.7/dist/js/page-flip.browser.js'; t.onload = ok; t.onerror = no; document.head.appendChild(t); });
+}
+function magSize(){
+  const r = document.getElementById('catalogStage').getBoundingClientRect();
+  const wS = Math.min(r.width * 0.9 / 2, r.height * 0.86 / magRatio), w1 = Math.min(r.width * 0.84, r.height * 0.86 / magRatio);
+  const spread = r.width > 700 && wS >= w1 * 0.72;
+  return { w: Math.floor(spread ? wS : w1), spread };
+}
+async function buildMag(keepPage){
+  if(!pdfDoc) return false;
+  magBuilding = true;
+  try{
+    await loadSt();
+    const n = pdfDoc.numPages;
+    const ref = await pdfDoc.getPage(n > 1 ? 2 : 1), vp = ref.getViewport({ scale:1 });
+    magRatio = vp.height / vp.width;
+    const { w, spread } = magSize(); magW = w; magSpread = spread;
+    const h = Math.round(w * magRatio);
+    if(pf){ try{ pf.destroy(); }catch(e){} pf = null; }
+    const host = document.getElementById('mag'); host.innerHTML = '';
+    const tilt = document.createElement('div'); tilt.className = 'mag-tilt'; host.appendChild(tilt);
+    const el = document.createElement('div'); el.className = 'mag-book'; el.style.width = (spread ? w * 2 : w) + 'px'; el.style.height = h + 'px'; tilt.appendChild(el);
+    magPages = [];
+    for(let i = 0; i < n; i++){
+      const d = document.createElement('div'); d.className = 'pg'; d.dataset.i = i;
+      d.innerHTML = '<canvas></canvas><div class="gut"></div>';
+      magPages.push(d); el.appendChild(d);
+    }
+    pf = new St.PageFlip(el, { width:w, height:h, size:'fixed', showCover:true, usePortrait:true, mobileScrollSupport:false,
+      maxShadowOpacity:0.5, flippingTime:900, drawShadow:true, autoSize:false, showPageCorners:true, startPage: Math.max(0, (keepPage || 1) - 1), swipeDistance:20 });
+    pf.loadFromHTML(magPages);
+    pf.on('flip', ()=>magChanged());
+    pf.on('changeOrientation', ()=>magChanged());
+    magOn = true; overlayEl().classList.add('magmode');
+    magChanged();
+    return true;
+  }catch(e){ console.error('magazine view failed', e); magOn = false; overlayEl().classList.remove('magmode'); return false; }
+  finally{ magBuilding = false; }
+}
+function magVisible(){
+  if(!pf) return [];
+  const i = pf.getCurrentPageIndex(), n = magPages.length;
+  if(pf.getOrientation() !== 'landscape' || i === 0) return [i];
+  const left = i % 2 ? i : i - 1;
+  return [left, left + 1].filter(x=>x >= 0 && x < n);
+}
+const rendered = {};
+async function magRender(i){
+  const d = magPages[i]; if(!d) return;
+  const dpr = Math.min(2.5, window.devicePixelRatio || 1), W = Math.round(magW * dpr * 1.25), H = Math.round(W * magRatio);
+  const key = W + 'x' + H; if(d.dataset.r === key) return; d.dataset.r = key;
+  const page = await pdfDoc.getPage(i + 1), base = page.getViewport({ scale:1 });
+  const s = Math.min(W / base.width, H / base.height), vp = page.getViewport({ scale:s });
+  const tmp = document.createElement('canvas'); tmp.width = Math.round(vp.width); tmp.height = Math.round(vp.height);
+  await page.render({ canvasContext: tmp.getContext('2d'), viewport: vp }).promise;
+  const c = d.querySelector('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H);
+  g.drawImage(tmp, Math.round((W - tmp.width) / 2), Math.round((H - tmp.height) / 2));
+}
+function magChanged(){
+  if(!pf) return;
+  const land = pf.getOrientation() === 'landscape', n = magPages.length;
+  // centre fold shading: in a spread, odd pages are on the left, even ones (after the cover) on the right; one at a time = bound on the left
+  magPages.forEach((d, i)=>{ const left = land && i > 0 && i % 2 === 1; d.classList.toggle('L', left); d.classList.toggle('R', !left); });
+  const vis = magVisible();
+  currentPage = vis[0] + 1;
+  const lab = vis.length > 1 ? 'Pages ' + (vis[0] + 1) + '–' + (vis[1] + 1) : 'Page ' + (vis[0] + 1);
+  document.getElementById('magLabel').textContent = lab + ' of ' + n;
+  document.getElementById('catalogPrev').disabled = vis[0] <= 0;
+  document.getElementById('catalogNext').disabled = vis[vis.length - 1] >= n - 1;
+  document.getElementById('magDl').innerHTML = vis.map(i=>`<button class="page-dl" type="button" data-dl="${i + 1}" title="Tear this page out and save it as a PDF">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 3v12M6 11l6 6 6-6M4 21h16"/></svg>
+      Download page ${i + 1}</button>`).join('');
+  // draw what's open and the next few, in order
+  const want = [...vis]; for(let k = 1; k <= 3; k++){ want.push(vis[vis.length - 1] + k, vis[0] - k); }
+  (async ()=>{ for(const i of want) if(i >= 0 && i < n) await magRender(i); })();
+}
+function magGo(dir){ if(!pf) return; dir > 0 ? pf.flipNext() : pf.flipPrev(); }
+
+/* close-up: the single-page viewer (pinch / double-tap zoom) on one page */
+function openCloseup(num){
+  closeup = true; overlayEl().classList.add('closeup');
+  currentPage = num; resetZoom(); renderPage(num);
+}
+function closeCloseup(){
+  closeup = false; overlayEl().classList.remove('closeup'); resetZoom();
+  if(pf){ try{ pf.turnToPage(currentPage - 1); }catch(e){} magChanged(); }
+}
+document.getElementById('mag').addEventListener('dblclick', e=>{
+  const d = e.target.closest('.pg'); if(d) openCloseup(+d.dataset.i + 1);
+});
+let magTap = 0;
+document.getElementById('mag').addEventListener('touchend', e=>{
+  const d = e.target.closest('.pg'); if(!d || e.changedTouches.length !== 1) return;
+  const now = Date.now(); if(now - magTap < 320){ magTap = 0; openCloseup(+d.dataset.i + 1); } else magTap = now;
+});
+document.getElementById('magZoom').addEventListener('click', ()=>openCloseup(magVisible()[0] + 1));
+document.getElementById('magBack').addEventListener('click', closeCloseup);
+
+/* tear a page out of the magazine (ragged at the fold) */
+async function tearMag(num){
+  if(magBuilding || flipping) return;
+  const d = magPages[num - 1], c = d && d.querySelector('canvas'); if(!c) return;
+  flipping = true;
+  const making = onePagePdf(num);
+  try{
+    if(!calm()){
+      const r = c.getBoundingClientRect(), W = r.width, H = r.height, k = c.width / W, left = d.classList.contains('L');
+      const x0 = left ? W - 14 : 14, edge = tornEdge(H, x0, num * 77 + 13);
+      const piece = document.createElement('canvas'), stub = document.createElement('canvas');
+      piece.width = stub.width = c.width; piece.height = stub.height = c.height;
+      // keepAway: the part away from the fold flies off; the strip at the fold stays
+      const cut = (ctx, away)=>{ ctx.save(); ctx.scale(k, k); ctx.beginPath();
+        const far = (left ? !away : away) ? W : 0;
+        ctx.moveTo(far, 0); edge.forEach(([x, y])=>ctx.lineTo(x, y)); ctx.lineTo(far, H); ctx.closePath(); ctx.clip();
+        ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(c, 0, 0); ctx.restore();
+        ctx.save(); ctx.scale(k, k); ctx.beginPath(); edge.forEach(([x, y], i)=>i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+        ctx.strokeStyle = 'rgba(250,248,240,.95)'; ctx.lineWidth = 2.2; ctx.stroke(); ctx.restore(); };
+      cut(piece.getContext('2d'), true); cut(stub.getContext('2d'), false);
+      const box = document.createElement('div'); box.className = 'mag-tearbox';
+      box.style.cssText = `left:${r.left}px;top:${r.top}px;width:${W}px;height:${H}px;`;
+      const st = snapImg(stub), tp = snapImg(piece); st.className = 'mag-stub'; tp.className = 'mag-piece';
+      box.append(st, tp); document.body.appendChild(box);
+      c.style.visibility = 'hidden';
+      const sx = left ? -1 : 1;
+      tp.style.transformOrigin = left ? '100% 0%' : '0% 0%';
+      await tp.animate([
+        { transform:'translate(0,0) rotate(0deg)' },
+        { transform:`translate(${2 * sx}px,-3px) rotate(${-.6 * sx}deg)`, offset:.18 },
+        { transform:`translate(${4 * sx}px,2px) rotate(${.4 * sx}deg)`, offset:.32 },
+        { transform:`translate(${10 * sx}px,-8px) rotate(${-1.2 * sx}deg)`, offset:.45 },
+        { transform:`translate(${W * .9 * sx}px,${-H * .55}px) rotate(${14 * sx}deg)`, opacity:.95, offset:.85 },
+        { transform:`translate(${W * 1.25 * sx}px,${-H * .8}px) rotate(${22 * sx}deg)`, opacity:0 }],
+        { duration:1300, easing:'cubic-bezier(.5,0,.6,1)' }).finished;
+      toast('Page ' + num + ' is downloading. It stays in the packet too.');
+      await wait(900);
+      c.style.visibility = ''; c.animate([{ opacity:0 }, { opacity:1 }], { duration:450 });
+      await wait(450); box.remove();
+    }
+    const blob = await making;
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+    a.download = (packetName || 'Sales Packet').replace(/[\\/:*?"<>|]/g, '') + ' - page ' + num + '.pdf';
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href), 30000);
+  }catch(e){
+    console.error(e); c.style.visibility = ''; document.querySelectorAll('.mag-tearbox').forEach(x=>x.remove());
+    toast("Couldn't make that page. Use the download link below for the whole packet.", 4000);
+  }
+  flipping = false;
+}
+document.getElementById('magDl').addEventListener('click', e=>{ const b = e.target.closest('[data-dl]'); if(b) tearMag(+b.dataset.dl); });
+
+let magResizeT = null;
+function relayoutMag(){
+  if(!magOn) return;
+  clearTimeout(magResizeT);
+  magResizeT = setTimeout(()=>{ const { w, spread } = magSize(); if(Math.abs(w - magW) > 4 || spread !== magSpread) buildMag(currentPage); }, 200);
+}
+window.addEventListener('resize', relayoutMag);
+
 </script>
 </body>
 </html>
