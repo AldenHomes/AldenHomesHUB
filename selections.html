@@ -1498,7 +1498,11 @@ function doorsScreen(){
 }
 const photoChoices = bt=>{ const set = PHOTO_SETS[bt]; if(!set) return null;
   return [...(set.none ? [{ t:'None', p:0, unit:'', noimg:set.none }] : []), ...set.groups.flatMap(g=>g.names.map(n=>({ t: (g.prefix || g.brand) + ' - ' + n, p: 0, unit: '', brand: g.brand, ...(g.prefix ? { show:n } : {}), note: g.note || '', img: g.photos && !(g.noPhoto || []).includes(n) ? `selection-photos/${set.dir}/${g.code}-${slugOf(n)}.jpg${g.ver ? '?v=' + g.ver : ''}` : '' })))]; };
-const splitChoices = (bt, list)=>(bt === '522' ? [{ t:'Stainless single bowl sink (AmeriSink AS130)', p:0, unit:'', img:MISC + 'sink-as130.jpg' }, { t:'Stainless double bowl sink (AmeriSink AS326)', p:0, unit:'', img:MISC + 'sink-as326.jpg' }] : null) || (KITCHEN_KIND[bt] ? kitchenChoices(KITCHEN_KIND[bt]) : null) || (FAUCET_KIND[bt] ? faucetChoices(FAUCET_KIND[bt]) : null) || photoChoices(bt) || patioChoices(bt, list) || (bt === '526' ? list.map(c=>/garbage disposal credit/i.test(c.t) ? { ...c, t:'No garbage disposal' } : c) : bt === '518' ? [{ t:'Added shelves (per linear ft)', k:'pantry-lf', p:null, unit:'ft' },
+const splitChoices = (bt, list)=>(bt === '522' ? [{ t:'Stainless single bowl sink (AmeriSink AS130)', p:0, unit:'', img:MISC + 'sink-as130.jpg' }, { t:'Stainless double bowl sink (AmeriSink AS326)', p:0, unit:'', img:MISC + 'sink-as326.jpg' },
+  // Ruvati (owner, 2026-12-21: "rvh7400 or 7401 so add both"; photos from Ruvati / The Sink Boutique), $0 until priced in Every price
+  { t:'Ruvati 32" single bowl sink (RVH7400)', p:0, unit:'', img:MISC + 'sink-rvh7400.jpg' }, { t:'Ruvati 32" double bowl sink, 50/50 (RVH7401)', p:0, unit:'', img:MISC + 'sink-rvh7401.jpg' }] : null)
+  || (bt === '534' ? kitchenChoices('air').concat([{ t:'Air switch color', p:0, unit:'', txt:true, side:true, ph:'Type the color' }]) : null)   // owner, 2026-12-21: a typed color when it's added
+  || (KITCHEN_KIND[bt] ? kitchenChoices(KITCHEN_KIND[bt]) : null) || (FAUCET_KIND[bt] ? faucetChoices(FAUCET_KIND[bt]) : null) || photoChoices(bt) || patioChoices(bt, list) || (bt === '526' ? list.map(c=>/garbage disposal credit/i.test(c.t) ? { ...c, t:'No garbage disposal' } : c) : bt === '518' ? [{ t:'Added shelves (per linear ft)', k:'pantry-lf', p:null, unit:'ft' },
     ...list.filter(c=>!PANTRY_DROP.test(String(c.t).trim())).map(c=>/appliance/i.test(c.t) ? c : { ...c, t: /\/\s*lf/i.test(c.t) ? c.t : c.t + ' (per linear ft)', unit:'ft' })] :list.flatMap(c=>{ const to = (SPLIT[bt] || {})[String(c.t).trim().toLowerCase()]; return to ? to.map(x=>({ ...c, ...x })) : [c]; }));
 /* The master bath sets the other bathrooms (owner, 2026-10-14: people often make the bathrooms the same). A line in the main, third
    or powder bath with the same name as a master bath line (`tw`) copies the master's choice, at its own price, marked auto. Touching
@@ -2040,7 +2044,10 @@ function openDefault(list){ const key = cur + '|' + tab + '|' + roomId; if(openF
 const mixOpen = {};
 const wanted0 = (q, L)=>!!(L.answers['want:' + q.id] || {}).label || q.c.some((c, i)=>(L.answers[q.id + '#' + i] || {}).qty);
 const wanted = (q, L)=>kaddOn(q.bt, L) || !!(L.answers['want:' + q.id] || {}).label || q.c.some((c, i)=>(L.answers[q.id + '#' + i] || {}).qty);
-function photoGrid(q, L, lock){
+/* typed boxes on a photo question (e.g. BT 534 "Air switch color") show under the tiles once something is picked */
+function photoGrid(q, L, lock){ const tx = q.c.some(c=>c.txt) && q.c.some((c, i)=>!c.txt && (L.answers[q.id + '#' + i] || {}).qty) ? choicesOf(q, L).filter(c=>c.txt).map(c=>txtRow(q, c, L, lock)).join('') : '';
+  return photoGrid0(q, L, lock) + (tx ? '<div style="margin-top:10px">' + tx + '</div>' : ''); }
+function photoGrid0(q, L, lock){
   if(q.want && !wanted(q, L)) return `<div class="cho"><span class="ct">${esc(WANT_FIRST[q.bt])}?</span><button type="button" class="tog" data-want="${esc(q.id)}" ${lock ? 'disabled' : ''}>Yes, add one</button></div>`;
   if(q.want && kaddOn(q.bt, L)) return photoGridInner(q, L, lock) + '<div class="q-sub" style="margin-top:10px">Added on the pricing sheet. To take it off, change it on the Pricing side.</div>';
   if(q.want) return photoGridInner(q, L, lock) + `<div style="margin-top:10px"><button type="button" class="btn sm" data-unwant="${esc(q.id)}" ${lock ? 'disabled' : ''}>No thanks, take it off</button></div>`;
@@ -2058,7 +2065,7 @@ function photoGrid(q, L, lock){
 }
 function photoGridInner(q, L, lock, head, only){
   const std0 = stdOf(q, L), stdOn = std0 && !choicesOf(q, L).some(c=>!c.side && (L.answers[q.id + '#' + c.i] || {}).qty);
-  const cs = choicesOf(q, L).filter(only || (()=>true)), brands = [...new Set(cs.map(c=>c.brand || ''))];
+  const cs = choicesOf(q, L).filter(c=>!c.txt).filter(only || (()=>true)), brands = [...new Set(cs.map(c=>c.brand || ''))];
   const fin = q.col ? (()=>{ const fq = ALL_QS.find(x=>x.id === 'fin_' + q.room.id); if(!fq) return ''; const i = fq.c.findIndex((c, j)=>(L.answers[fq.id + '#' + j] || {}).qty); return i >= 0 ? FIN_CODE[fq.c[i].t] : ''; })() : '';
   // groups sit side by side, each as wide as its tiles (owner, 2026-10-27: one-tile collections were "one large list")
   return '<div class="ph-groups">' + brands.map(b=>`<div class="ph-group ${q.id === 'idstyle' || q.bt === '152' ? 'ph-door' : (q.fauc || q.col || q.hwq ? 'ph-product' : '')}" style="--n:${cs.filter(c=>(c.brand || '') === b).length}">${b || head ? `<div class="ph-brand">${head ? esc(head) + (b ? ' · ' + esc(b) : '') : esc(b)}${(cs.find(c=>c.brand === b) || {}).note ? ` <span class="ph-note">· ${esc(pn(cs.find(c=>c.brand === b).note))}</span>` : ''}</div>` : ''}<div class="ph-grid">${cs.filter(c=>(c.brand || '') === b).map(c=>{
@@ -2793,6 +2800,7 @@ function nrChecks(L, k){
   nrLines(L, k).forEach(l=>{ if(l.tbd) must.push({ t:qTitle(l.q) + ': price to come', room:l.q.room.id, q:l.q.id }); else if(String(l.key).startsWith('want:')) must.push({ t:qTitle(l.q) + ': style still to pick', room:l.q.room.id, q:l.q.id }); });
   if(k === 'v1') SECTIONS.forEach(r=>r.qs.forEach(q=>{ if(isGdStdQ(q) && asked(q, L) && !gdStdOf(q, L)) must.push({ t:qTitle(q) + ': choose the standard size (16 x 7 or 16 x 8)', room:r.id, q:q.id }); }));
   if(k === 'full') SECTIONS.forEach(r=>r.qs.forEach(q=>{ if(q.want && kaddOn(q.bt, L) && pickedIdx(q, L) < 0) must.push({ t:qTitle(q) + ': style still to pick', room:r.id, q:q.id });
+    if(q.bt === '534' && q.c.some((c, i)=>!c.txt && (L.answers[q.id + '#' + i] || {}).qty) && q.c.every((c, i)=>!c.txt || !((L.answers[q.id + '#' + i] || {}).label || '').trim())) must.push({ t:'Air switch: type the color', room:r.id, q:q.id });
     if(q.id === 'gdcolor' && gdWood(L) && !q.c.some((c, i)=>c.wood && (L.answers[q.id + '#' + i] || {}).qty)) must.push({ t:'Garage door color: pick the wood look', room:r.id, q:q.id }); }));
   if(k === 'full') SECTIONS.forEach(r=>r.qs.forEach(q=>{ if(perPlan(q, L) && askedFor(q, L, true) && !planOk(q, L) && !pickedOn(q, L)) must.push({ t:qTitle(q) + ': keep as per plan or pick one', room:r.id, q:q.id }); }));
   const seen = nrSeen(L, k); nrList(L, k).forEach(x=>{ if(!seen.includes(x.id)) soft.push({ t:x.name + ' not looked at yet', room:x.id, q:'' }); });
