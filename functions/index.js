@@ -3271,15 +3271,19 @@ async function askSwappedIn(houseId, sched, askNow){
   const settings = await notifySettings();
   if(settings.paused) return;
   const ids = (Array.isArray(askNow.subIds) ? askNow.subIds : []).filter(x=>typeof x === 'string' && x).slice(0, 10);
+  // "Email this job to them again" (construction.html): just those jobs, even if already asked or answered
+  const force = askNow.force === true;
+  const onlyTasks = Array.isArray(askNow.taskIds) ? askNow.taskIds.filter(x=>typeof x === 'string' && x).slice(0, 20) : null;
   const today = todayIso();
   const bySub = {};
   (sched.tasks || []).forEach(t=>{
-    if(!t.id || !t.start || t.done || t.end < today) return;
+    if(!t.id || !t.start || t.done || (!force && t.end < today)) return;
+    if(onlyTasks && !onlyTasks.includes(t.id)) return;
     (t.subIds || []).forEach(subId=>{
       if(!ids.includes(subId)) return;
-      if(((t.confirm && t.confirm[subId]) || 'pending') !== 'pending') return;
+      if(!force && ((t.confirm && t.confirm[subId]) || 'pending') !== 'pending') return;
       const asked = t.asked && t.asked[subId];
-      if(asked && asked.start === t.start && asked.end === t.end) return; // already asked about these dates
+      if(!force && asked && asked.start === t.start && asked.end === t.end) return; // already asked about these dates
       (bySub[subId] = bySub[subId] || []).push({ houseId, sched, t, was: movedFrom(t, subId) });
     });
   });

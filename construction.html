@@ -204,6 +204,8 @@
   .tk-edit label{margin-top:10px;}
   .tk-pen{display:inline-flex; align-items:center; gap:6px; margin-left:auto; margin-right:8px; padding:7px 12px; border:1px solid var(--steel-line); border-radius:var(--radius, 3px); background:#fff; color:var(--navy, #2f3b4c); font:inherit; font-size:13px; font-weight:700; cursor:pointer; align-self:flex-start;}
   .tk-pen:hover{background:#f5f4ef;}
+  .tk-resend{margin-top:6px; padding:5px 10px; border:1px solid var(--steel-line); border-radius:var(--radius, 3px); background:#fff; color:var(--navy, #2f3b4c); font:inherit; font-size:12.5px; font-weight:700; cursor:pointer;}
+  .tk-resend:disabled{opacity:.6; cursor:default;}
   .tk-pen.on{background:var(--navy, #2f3b4c); border-color:var(--navy, #2f3b4c); color:#fff;}
   .tk-edit label:first-child{margin-top:0;}
   .tk-edit input[type=text], .tk-edit select{width:100%; box-sizing:border-box; padding:9px 10px; border:1px solid var(--steel-line); border-radius:var(--radius); font-size:14px; font-family:inherit; color:var(--ink); background:#fff;}
@@ -1751,8 +1753,11 @@ function renderTaskModal(sched, laid, h){
       : !asked ? '<div class="muted small">Not emailed yet</div>'
       : asked.start !== t.start || asked.end !== t.end ? `<div class="muted small">Emailed ${esc(askedDay)} with the old dates — the new dates go out at 7:00 tomorrow</div>`
       : `<div class="small" style="color:#3f7d4e;">&#10003; Emailed ${esc(askedDay)}</div>`;
+    // email just this vendor about just this job again (owner, 2026-12-21: an email bounced, the address was fixed)
+    const resend = sched.sentAt && s && !t.done && String(s.email || '').trim()
+      ? `<button type="button" class="tk-resend" data-tk-resend="${esc(id)}">Email this job to them again</button>` : '';
     return `<div class="confirm-row">
-      <div><div class="who">${esc(s ? s.name : 'Removed sub')}</div>${contact ? `<div class="muted small">${esc(contact)}</div>` : ''}${emailed}</div>
+      <div><div class="who">${esc(s ? s.name : 'Removed sub')}</div>${contact ? `<div class="muted small">${esc(contact)}</div>` : ''}${emailed}${resend}</div>
       <div class="confirm-btns">${Object.keys(CONFIRM_LABELS).map(k=>
         `<button type="button" data-confirm="${k}" data-sub="${esc(id)}" class="${k===status ? 'on-'+k : ''}">${CONFIRM_LABELS[k]}</button>`).join('')}</div>
       ${swap}
@@ -2291,6 +2296,18 @@ $('tkBody').addEventListener('change', e=>{
   ctx.commit(ctx.tasks);
 });
 $('tkBody').addEventListener('click', e=>{
+  const rs = e.target.closest('button[data-tk-resend]');
+  if(rs){
+    const ctx = scheduleCtx(), open = openSchedule();
+    const t = ctx && ctx.tasks.find(x=>x.id===openTaskId);
+    const s = subs.find(x=>x.id===rs.dataset.tkResend);
+    if(!t || !open || !s) return;
+    if(!confirm(`Email ${s.name || 'this vendor'} about "${t.title || 'this job'}" now?\n\nIt goes to: ${s.email}`)) return;
+    open.askNow = { at: new Date().toISOString(), subIds: [s.id], taskIds: [t.id], force: true };
+    rs.disabled = true; rs.textContent = 'Sending…';
+    ctx.commit(ctx.tasks);
+    return;
+  }
   const rm = e.target.closest('button[data-tk-rmsub]');
   if(rm){
     const ctx = scheduleCtx();
