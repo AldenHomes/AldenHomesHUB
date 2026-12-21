@@ -1936,6 +1936,8 @@ const asked = (q, L)=>{
   /* no shower seat with a tub (owner, 2026-12-21): BT 263 / 303 / 343 aren't asked when that bath's Shower Options pick is a tub
      (tub/shower or TO-3660), or nothing is picked and its default is the standard tub/shower (main / third bath). */
   if(['263', '303', '343'].includes(q.bt) && bathTub(L, q.room.id)) return false;
+  // no curtain rod once a shower door is picked for that bath (owner, 2026-12-21)
+  if(['268', '308', '348'].includes(q.bt)){ const d = qById('door_' + q.room.id); if(d && d.c.some((c, i)=>(L.answers[d.id + '#' + i] || {}).qty)) return false; }
   // composite decking is only asked for a deck: a patio-only home doesn't see it
   if(q.bt === '608' && !q.c.some((c, i)=>(L.answers[q.id + '#' + i] || {}).qty)){ const pick = bt=>{ const p = ALL_QS.find(x=>x.bt === bt); return p ? p.c.filter((c, i)=>(L.answers[p.id + '#' + i] || {}).qty).map(c=>c.t).join(' ') : ''; }, got = pick('600') + ' ' + pick('640'); if(/patio/i.test(got) && !/deck/i.test(got)) return false; }
   if(q.after && !q.after.some(id=>{ const p = qById(id); return p && (((mmPorch(p, L) || compPorch(p, L)) && !p.c.some((c, i)=>c.credit && (L.answers[id + '#' + i] || {}).qty)) || p.c.some((c, i)=>!c.credit && (L.answers[id + '#' + i] || {}).qty && (!q.afterRe || q.afterRe.test(c.t)))); })) return false;
