@@ -714,7 +714,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-storage-compat.js"></script>
-<script src="lotmap.js?v=6"></script>
+<script src="lotmap.js?v=7"></script>
 <script>
 /* ============================================================
    Alden Homes — Selections (the real one, moved over from demo/selections.html on 2026-10-19)
@@ -761,7 +761,7 @@ const ago = s=>{ if(!s) return 'a while ago'; const [y,m,d]=s.split('-').map(Num
 function toast(m){ const t=$('toast'); t.textContent=m; t.classList.add('show'); clearTimeout(toast.t); toast.t=setTimeout(()=>t.classList.remove('show'),2400); }
 
 /* ---------- what's for sale ---------- */
-const DEVS = [{code:'AP',name:'Alden Place'},{code:'CL',name:'Cliffs'},{code:'MM',name:'Mountain Meadows'},{code:'ML',name:'Maple Lane'}];
+const DEVS = [{code:'AP',name:'Alden Place'},{code:'CL',name:'Cliffs'},{code:'MM',name:'Mountain Meadows'},{code:'ML',name:'Maple Lane'},{code:'A6',name:'Alden on 6'},{code:'AW',name:'Alden West'}];
 let LOTS = [];   // from Available Lots (loadLots)
 // (a home's base price is typed on the lead: BuilderTrend's "Contract Price" line has no figure in it)
 const CODE_NAMES = {2:'Site Improvements',16:'Concrete',36:'Roofing',40:'Siding',55:'Energy Star',57:'Specialty Stairs',59:'Shelves / Mirrors',60:'Painting',14:'Footer / Foundation',32:'Doors / Windows',34:'Framing',41:'Railing',50:'Plumbing',54:'Electrical',56:'Drywall',58:'Trim',70:'Kitchens / Vanities',71:'Fireplace',72:'Floor Covering',90:'Misc.'};

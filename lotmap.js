@@ -27,10 +27,10 @@ const MAPS = {
     init: { sold: [], fills: [], chart: null }
   },
   // Alden West (owner, 2026-12-21): Pioneer's plan (scan was upside down) turned, cleaned to flat colours, title block off,
-  // Alden West logo on the right + Alden Homes logo bottom right. 48 lots. No development code yet: set dev when the owner picks one
-  // (then signing a home there marks its lot sold). No parcel chart (sq ft is on the lots).
+  // Alden West logo on the right + Alden Homes logo bottom right. 48 lots. Development code AW (owner, 2026-12-21)
+  // Signing an AW home marks its lot sold. No parcel chart (sq ft is on the lots).
   west: {
-    name: 'Alden West', dev: '', base: 'lotmaps/alden-west-base.png', chart: false,
+    name: 'Alden West', dev: 'AW', base: 'lotmaps/alden-west-base.png', chart: false,
     lots: {"1":[1614,1624],"2":[1853,1517],"3":[1999,1531],"4":[2072,1559],"5":[2202,1568],"6":[2308,1588],"7":[2416,1605],"8":[2526,1611],"9":[2642,1616],"10":[2751,1620],"11":[2881,1622],"12":[3063,1662],"13":[3201,1755],"14":[3239,2050],"15":[3214,2167],"16":[2962,2359],"17":[2796,2381],"18":[2703,2357],"19":[2595,2332],"20":[2488,2312],"21":[2375,2314],"22":[2226,2304],"23":[2129,2283],"24":[2022,2256],"25":[1912,2236],"26":[1798,2223],"27":[1670,2213],"28":[1519,1995],"29":[1807,3266],"30":[1740,3351],"31":[1833,3587],"32":[1610,3447],"33":[1506,3438],"34":[1367,3432],"35":[1274,3438],"36":[1013,3591],"37":[949,3729],"38":[958,4037],"39":[1108,4120],"40":[1291,4232],"41":[1445,4191],"42":[1555,4177],"43":[1646,4169],"44":[1874,4122],"45":[2029,4078],"46":[2129,3942],"47":[2255,3881],"48":[2313,3783]},
     init: { sold: [], fills: [], chart: null }
   }
