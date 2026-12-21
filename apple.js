@@ -33,6 +33,7 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
     ['livemap.html', 'Live View Map', '#5E7F73', '<path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/>'],
     ['punch.html', 'Punch List', '#6B7355', '<path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/>'],
     ['service.html', 'Service Center', '#5B7083', '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18v3h3l6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/>'],
+    ['leads.html', 'Leads', '#8C6F6F', '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 010 7M18.5 14.8c1.6.8 2.6 2.5 3 5.2"/>'],
     ['selections.html', 'Selections', '#7A6A80', '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="8" r="1.3"/><circle cx="8" cy="13" r="1.3"/><circle cx="16" cy="13" r="1.3"/>'],
     ['invoices.html', 'Invoices', '#9C5B4A', '<path d="M7 3h8l4 4v14H7z"/><path d="M10 12h6M10 16h4"/>'],
     ['permits.html', 'Permits', '#8C9470', '<path d="M6 3h9l3 3v15H6z"/><path d="M9 13l2 2 4-4"/>'],

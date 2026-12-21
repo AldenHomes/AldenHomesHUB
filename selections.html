@@ -690,8 +690,8 @@
   @media (max-width:820px){ .nr-main .rooms{grid-template-columns:1fr}.nr-who{display:none}.nr-title{text-align:left} }
 .nr-sched{background:#3f7a4e;border-color:#3f7a4e;color:#fff} .nr-sched.on{background:#eef4ef;color:#3f7a4e;text-decoration:none}
 </style>
-<link rel="stylesheet" href="apple.css?v=33">
-<script src="apple.js?v=13"></script>
+<link rel="stylesheet" href="apple.css?v=34">
+<script src="apple.js?v=14"></script>
 </head>
 <body>
 
@@ -2626,7 +2626,7 @@ function leadsScreen(){
       <div class="muted" style="font-size:12.5px">Added ${esc(ago(L.created || L.updated))}</div>
       <div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="btn sm primary" data-contact-start="${L.id}">Start pricing</button><button type="button" class="btn sm" data-contact-edit="${L.id}">Edit</button><button type="button" class="btn sm" data-contact-del="${L.id}">Remove</button></div></div>`; }).join('');
   const lf = leadForm, lfFrom = lf && lf.id ? leads.find(x=>x.id === lf.id) : null, contactOnly = !!lf && lf.mode === 'contact';
-  const formTitle = !lf ? '' : lf.mode === 'home' ? 'Another home for ' + buyerNames(lfFrom || {}) : lf.mode === 'start' ? 'Start pricing for ' + buyerNames(lfFrom || {}) : lfFrom ? 'Edit contact' : 'New contact';
+  const formTitle = !lf ? '' : lf.mode === 'lead' ? 'Price a home for ' + esc(lf.name || '') : lf.mode === 'home' ? 'Another home for ' + buyerNames(lfFrom || {}) : lf.mode === 'start' ? 'Start pricing for ' + buyerNames(lfFrom || {}) : lfFrom ? 'Edit contact' : 'New contact';
   const devOpts = DEVS.map(d=>`<option value="${d.code}">${d.code} — ${d.name}</option>`).join('');
   return `
     <div style="margin-top:22px"><div class="eyebrow">Selections</div><h1>Leads &amp; selection sheets</h1>
@@ -3912,6 +3912,7 @@ document.addEventListener('click', async e=>{
     if(lf && lf.mode === 'start' && from){ Object.assign(from, n, { id:from.id, created:from.created, notes:from.notes, follow:from.follow }); n.id = from.id; }
     else { if(lf && lf.mode === 'home' && from) n.family = familyOf(from); leads.push(n); }
     leadForm = null;
+    linkLead(n, lf, from);
     cur = n.id; tab = 'v1'; roomId = 'lot'; gIdx = 0; newOpen = false; render(); window.scrollTo(0, 0); toast('Lead saved'); return;
   }
   // a lead whose pricing is confirmed: straight to its pricing sheet from the leads list (owner, 2026-11-23)
@@ -4460,6 +4461,8 @@ async function bootOffice(){
   const want = new URLSearchParams(location.search).get('open');
   if(want && leads.some(l=>l.id === want)){ cur = want; tab = 'home'; roomId = 'lot'; }
   start();
+  const fromLead = new URLSearchParams(location.search).get('lead');
+  if(fromLead) priceFromLead(fromLead);
   // the hub's search button and voice assistant, as on every staff page
   ['hubsearch.js', 'chat.js', 'assistant.js'].forEach(f=>{ const sc = document.createElement('script'); sc.src = f; document.body.appendChild(sc); });
 }
@@ -4736,6 +4739,42 @@ async function toSchedule(L){
   } catch(err){ console.error(err); toast('Couldn\'t add it. Check the connection and try again.'); }
   render();
 }
+/* LEADS APP (owner, 2026-12-21): buyers live in leads/{id} (leads.html). "Price a home" there opens selections.html?lead=<id>: the new-lead
+   form comes up filled from the lead; saving the sheet adds its id to the lead's `sheets` and moves it to Pricing. A lead made here with
+   "+ New lead" (or a contact started, or another home) is added to / linked in the Leads app too, and signing marks the lead Signed. */
+const leadDb = ()=>firebase.firestore().collection('leads');
+const meRef = ()=>{ const u = firebase.auth().currentUser; if(!u) return { uid:'', name:'' }; const t = (TEAM || []).find(x=>x.uid === u.uid); return { uid:u.uid, name:(t && t.name) || (u.email || '').split('@')[0] }; };
+async function priceFromLead(id){
+  try{
+    const d = await leadDb().doc(id).get(); if(!d.exists){ toast('That lead wasn\'t found'); return; }
+    const x = d.data();
+    openLeadForm({ mode:'lead', leadId:id, name:x.name || '' });
+    const set = (k, v)=>{ const el = $(k); if(el && v) el.value = v; };
+    set('nName', x.name); set('nName2', x.name2); set('nPhone', x.phone); set('nEmail', x.email);
+    if(x.dev && $('nDev') && [...$('nDev').options].some(o=>o.value === x.dev)){ $('nDev').value = x.dev; $('nDev').dispatchEvent(new Event('change', { bubbles:true })); }
+    history.replaceState(null, '', location.pathname);
+  } catch(err){ console.error(err); toast('Couldn\'t open that lead. Check the connection.'); }
+}
+async function linkLead(n, lf, from){
+  try{
+    const FV = firebase.firestore.FieldValue, at = new Date().toISOString(), by = meRef();
+    const note = { text:'Pricing started in Selections' + (n.model ? ' · ' + n.model : '') + (n.dev ? ' · ' + n.dev + (n.lot ? ' lot ' + n.lot : '') : '') + '.', at, by };
+    if(lf && lf.mode === 'lead' && lf.leadId){
+      await leadDb().doc(lf.leadId).set({ sheets:FV.arrayUnion(n.id), status:'pricing', notes:FV.arrayUnion(note), updatedAt:at }, { merge:true }); return;
+    }
+    const linked = from ? await leadDb().where('sheets', 'array-contains', familyOf(from)).limit(1).get() : null;
+    if(linked && !linked.empty){ await linked.docs[0].ref.set({ sheets:FV.arrayUnion(n.id), notes:FV.arrayUnion(note), updatedAt:at }, { merge:true }); return; }
+    await leadDb().doc('ld' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6)).set({ name:n.name || '', name2:n.name2 || '', phone:n.phone || '', email:n.email || '',
+      dev:n.dev || '', style:n.model || '', source:'', status:'pricing', handler:by, agentId:'', notes:[note], follow:null, sheets:[n.id], createdAt:at, createdBy:by, updatedAt:at, from:'selections' });
+  } catch(err){ console.warn('Leads app link', err); }
+}
+async function leadSigned(L, houseId){
+  try{
+    const q = await leadDb().where('sheets', 'array-contains', L.id).get(), at = new Date().toISOString();
+    await Promise.all(q.docs.map(d=>d.ref.set({ status:'signed', houseId:houseId || '', follow:null, updatedAt:at,
+      notes:firebase.firestore.FieldValue.arrayUnion({ text:'Signed' + (L.dev ? ' · ' + L.dev + (L.lot ? ' lot ' + L.lot : '') : '') + (L.model ? ' · ' + L.model : '') + '.', at, by:meRef() }) }, { merge:true })));
+  } catch(err){ console.warn('Leads app signed', err); }
+}
 async function makeHome(L){
   if(!(await flush())){ toast('Still saving. Try "Add the home" again in a moment.'); render(); return; }
   const saleLines = [...(Number(L.lotPrice) ? [{ bt:'', title:'House price', choice:L.model || '', price:houseOf(L) }, { bt:'', title:'Lot price', choice:L.lot ? 'Lot ' + L.lot : '', price:Number(L.lotPrice) }]
@@ -4753,6 +4792,7 @@ async function makeHome(L){
     await saveBudget(L);
     await fileSignedCopy(L);
     markLotSold(L);
+    leadSigned(L, r.houseId);
     askHomeLink(L, r.houseId);
   } catch(err){ console.error(err); toast('The sheet is signed, but the home couldn\'t be added yet. Press "Add the home" to try again.'); }
   render();
