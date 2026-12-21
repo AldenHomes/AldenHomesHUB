@@ -4409,7 +4409,7 @@ async function loadLots(){
   } catch(err){ console.warn('lots', err); }
   try{
     const snap = await firebase.firestore().collection('jobs').get();
-    HOME_IDS = snap.docs.map(d=>({ id:d.id, dev:String(d.data().community || '').toUpperCase(), lot:String(d.data().lot || '') })).filter(h=>h.lot);
+    HOME_IDS = snap.docs.map(d=>({ id:d.id, dev:String(d.data().community || '').toUpperCase(), lot:String(d.data().lot || ''), moved: !!(d.data().verbal || d.data().selectionSheet) })).filter(h=>h.lot);
     HOME_ADDR = snap.docs.map(d=>d.data()).filter(j=>j.lot && j.address).map(j=>({ dev:String(j.community || '').toUpperCase(), lot:String(j.lot), addr:j.address, settled: !!(j.settle && j.settle < new Date().toISOString().slice(0, 10)) }));
     LOTS.forEach(l=>{ if(!l.addr) l.addr = addrFor(l.dev, l.lot); });
   } catch(err){ console.warn('home addresses', err); }
@@ -4418,7 +4418,7 @@ async function loadLots(){
    then a home already in the hub (one not yet settled wins); with no development, only when one place has that lot number */
 let HOME_ADDR = [], HOME_IDS = [];
 /* the home already in the hub for this sheet's development + lot (Production Schedule), or '' */
-function schedHome(L){ const k = lotKey(L.lot), dev = String(L.dev || '').toUpperCase(); if(L.houseId) return L.houseId; if(!k || !dev) return ''; const h = HOME_IDS.find(x=>x.dev === dev && lotKey(x.lot) === k); return h ? h.id : ''; }
+function schedHome(L){ const k = lotKey(L.lot), dev = String(L.dev || '').toUpperCase(); if(L.houseId) return L.houseId; if(!k || !dev) return ''; const h = HOME_IDS.find(x=>x.dev === dev && lotKey(x.lot) === k && x.moved); return h ? h.id : ''; }
 const lotKey = v=>String(v || '').toLowerCase().replace(/^\s*(lot|#)\s*/, '').replace(/^#/, '').replace(/^0+(?=\d)/, '').trim();
 function addrFor(dev, lot){
   const k = lotKey(lot); if(!k) return '';
@@ -4717,8 +4717,18 @@ async function toSchedule(L){
       id = ref.id;
       await addOrderRow(L);
       toast('On the Job Production Schedule now, marked Verbal');
-    } else toast('This lot is already on the Production Schedule');
-    HOME_IDS.push({ id, dev, lot: String(L.lot) });
+    } else {
+      /* the lot already has a home record (e.g. started in Permits, or from BuilderTrend): fill in what it's missing and mark it verbal */
+      const j = hit.data(), u = firebase.auth().currentUser, now = new Date().toISOString(), cut = (s, n)=>String(s == null ? '' : s).slice(0, n), up = {};
+      const client = [L.name, L.name2].filter(Boolean).join(' & ');
+      if(!j.client && client) up.client = cut(client, 120); if(!j.model && L.model) up.model = cut(L.model, 60); if(!j.address && L.address) up.address = cut(L.address, 160);
+      if(!j.phone && L.phone) up.phone = cut(L.phone, 40); if(!j.email && L.email) up.email = cut(L.email, 120);
+      if(!j.selectionSheet) Object.assign(up, { verbal: true, verbalAt: now, verbalBy: u ? (u.displayName || u.email || '') : '', verbalSheet: L.id });
+      await col.doc(id).set(up, { merge: true });
+      await addOrderRow(L);
+      toast('This lot was already in the hub: filled in and marked Verbal on the Production Schedule');
+    }
+    HOME_IDS = HOME_IDS.filter(h=>h.id !== id).concat([{ id, dev, lot: String(L.lot), moved: true }]);
   } catch(err){ console.error(err); toast('Couldn\'t add it. Check the connection and try again.'); }
   render();
 }
