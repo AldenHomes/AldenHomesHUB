@@ -1047,6 +1047,7 @@ const tileFinOf = (q, c, L)=>{ const k = q.id + '#' + c.i; if(tileFin[k] && c.fi
    finish it was photographed in — 90 Degree and Voss in chrome, Align in chrome and matte black; other finishes / collections show
    Moen's picture of the main part. The parts list stays in the name. */
 const tileImg = (q, c, L)=>{ if(c.kit && c.kitm && !c.model) return '';
+  if(q.id === 'idstyle' && isForge(L) && idPrimedImg(c.t)) return idPrimedImg(c.t);
   if(c.hw) return hwImg(c.model, tileFinOf(q, c, L));
   if(c.hwFin){ const st = L && hwStyleOf(L); return hwImg(st && st.fins.includes(c.code) ? st.model : HW_STYLES.find(x=>x.fins.includes(c.code)).model, c.code); }
   if(c.disp){ const d = c.disp[tileFinOf(q, c, L)]; if(d) return 'selection-photos/faucets/' + d + '.jpg'; }
@@ -1825,13 +1826,18 @@ const id8Count = L=>{ const q = ALL_QS.find(x=>x.bt === '200'); if(!q) return 0;
 /* The Forge always has 8' interior doors (owner, 2026-12-21): default "8' interior doors (standard on the Forge)" on BT 200 (printed),
    the paid "Add 8' interior door" choice hidden there, and every door is the primed stile & rail twin. */
 const isForge = L=>!!L && /^forge/i.test(L.model || '');
+/* Pictures of the primed doors (owner, 2026-12-21: "add the primed door pictures… if they look different"): Reeb's own drawings from its
+   primed stile & rail catalog, selection-photos/misc/door-int-<pr>.jpg. A Forge shows them on the style tiles and the selection sheet;
+   other homes with 8' doors see the picked style's primed door in the note. */
+const idPrimedImg = t=>ID_PRIMED[t] ? MISC + 'door-int-' + ID_PRIMED[t].toLowerCase() + '.jpg' : '';
 const idLabel = (c, L)=>{ const pr = ID_PRIMED[c.t]; if(!pr) return c.t;
   if(isForge(L)) return c.t + " — all doors 8' (Forge standard): Reeb primed stile & rail " + pr + ' (1-3/8")';
   const n = id8Count(L); return n ? c.t + " — 8' doors (" + n + '): Reeb primed stile & rail ' + pr + ' (1-3/8")' : c.t; };
 const idNote = L=>{
   if(isForge(L)) return "<div class=\"ff-note\"><b>The Forge comes with 8' interior doors.</b> They come as the primed stile &amp; rail version of the style picked here.</div>";
   const n = id8Count(L); if(!n) return '';
-  return `<div class="ff-note"><b>${n} interior door${n === 1 ? ' is' : 's are'} 8' tall</b> (picked at Pricing). The 8' door${n === 1 ? ' comes' : 's come'} as the primed stile &amp; rail version of the style picked here.</div>`; };
+  const q = qById('idstyle'), i = q ? q.c.findIndex((c, j)=>(L.answers['idstyle#' + j] || {}).qty) : -1, c = i >= 0 ? q.c[i] : null, pic = c && idPrimedImg(c.t);
+  return `<div class="ff-note" style="display:flex;gap:12px;align-items:center">${pic ? `<img src="${esc(pic)}" alt="8' ${esc(c.t)} door" style="height:180px;width:auto;border:1px solid #e5e0d5;background:#fff;flex:none;padding:4px">` : ''}<div><b>${n} interior door${n === 1 ? ' is' : 's are'} 8' tall</b> (picked at Pricing). The 8' door${n === 1 ? ' comes' : 's come'} as the primed stile &amp; rail version of the style picked here${pic ? ` — this is the 8' ${esc(c.t)}` : ' (pick a style to see it)'}.</div></div>`; };
 const fdLabel = (c, L)=>fd8(L) ? c.t.replace(c.model, c.model.replace(/^S/, 'S8')) + " (8' door)" : c.t;
 /* First floor bigger / smaller → flooring reminder (owner, 2026-12-21: "adding square footage to first floor or making it smaller should
    effect the flooring calculator, should have a note about the added square footage on that question to remind them"). Sums BT 248's
@@ -3202,6 +3208,7 @@ function linePhoto(l, L){
   if(c.disp){ const d = c.disp[fin] || c.disp.ch; if(d) return 'selection-photos/faucets/' + d + '.jpg'; }
   if(c.hw || c.hwFin) return tileImg(q, { ...c, i }, L);
   // garage door (owner, 2026-12-02): the drawn Haas door in the picked colour on the style line only (no picture on the colour line)
+  if(q.id === 'idstyle' && isForge(L) && idPrimedImg(c.t)) return idPrimedImg(c.t);
   if(q.id === 'gdstyle' && c.gd) return gdPic(c.gd, (gdColorOf(L) || {}).hex || '#f1f1ec', 360) || '';
   if(c.fins && c.model) return moenImg(c.model, c.fins.includes(fin) ? fin : 'ch');
   return c.img || '';
