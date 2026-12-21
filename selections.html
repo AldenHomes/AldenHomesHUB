@@ -688,6 +688,7 @@
   .nr-welcome{min-height:60vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}.nr-welcome h2{font-size:32px}.nr-welcome p{color:var(--ink-soft);margin-top:6px}
   @media (max-width:1180px){ .nr-grid{grid-template-columns:1fr}.nr-side{position:static;max-height:none}.nr-lines{max-height:320px} }
   @media (max-width:820px){ .nr-main .rooms{grid-template-columns:1fr}.nr-who{display:none}.nr-title{text-align:left} }
+.nr-sched{background:#3f7a4e;border-color:#3f7a4e;color:#fff} .nr-sched.on{background:#eef4ef;color:#3f7a4e;text-decoration:none}
 </style>
 <link rel="stylesheet" href="apple.css?v=33">
 <script src="apple.js?v=13"></script>
@@ -2760,7 +2761,7 @@ function nrHome(L){
     ${card(1, 'Pricing', pSub, lock || ok, `<button type="button" class="btn primary" data-nr-enter="v1">${lock || ok ? 'Open again' : n('v1') ? 'Keep going' : 'Start'} &rarr;</button>${ok || lock || (n('v1') && !custView()) ? '<button type="button" class="btn" data-tab="quote">See the pricing sheet</button>' : ''}${view === 'staff' && !lock ? '<button type="button" class="btn qk-print" data-tab="pcircle">Print the questionnaire</button><button type="button" class="btn qk-print" data-scan="P">Scan the filled-in paper</button>' : ''}`, open && !ok && !lock)}
     ${card(2, 'Selections', sSub, lock, open ? `<button type="button" class="btn primary" data-nr-enter="full">${lock ? 'Open again' : n('full') ? 'Keep going' : 'Start'} &rarr;</button>${n('full') || lock ? '<button type="button" class="btn" data-tab="summary">See the selection sheet</button>' : ''}${view === 'staff' && !lock ? '<button type="button" class="btn qk-print" data-tab="circle">Print the questionnaire</button><button type="button" class="btn qk-print" data-scan="S">Scan the filled-in paper</button>' : ''}` : '<button type="button" class="btn" disabled>Finish Pricing first</button>')}
     ${card(3, 'Sign', lock ? 'Signed ' + nice(L.signedOn) : canSign ? 'Ready when they are' : 'Opens once the sheet is confirmed', lock, canSign ? `<button type="button" class="btn ${lock ? '' : 'good'}" data-tab="sign">${lock ? 'Signed copy' : 'Review and sign'}</button>` : '<button type="button" class="btn" disabled>Not ready yet</button>')}
-    </div>${view === 'staff' ? `<div class="nr-tools"><span>Office:</span><button type="button" class="btn sm" data-add-home="${L.id}">+ Price another home</button><button type="button" class="btn sm" data-tab="quote">Pricing sheet</button><button type="button" class="btn sm" data-tab="summary">Selection sheet</button><button type="button" class="btn sm" data-tab="vendors">For vendors</button><button type="button" class="btn sm" data-tab="drafter">For the drafter</button><button type="button" class="btn sm" data-tab="pcircle">Pricing questionnaire</button><button type="button" class="btn sm" data-tab="circle">Selections questionnaire</button><button type="button" class="btn sm" data-tab="codes">By cost code</button>${!locked(L) ? '<button type="button" class="btn sm nr-del" id="delLead">Delete this pricing</button>' : ''}</div>` : ''}</div>`;
+    </div>${view === 'staff' ? `<div class="nr-tools"><span>Office:</span><button type="button" class="btn sm" data-add-home="${L.id}">+ Price another home</button><button type="button" class="btn sm" data-tab="quote">Pricing sheet</button><button type="button" class="btn sm" data-tab="summary">Selection sheet</button><button type="button" class="btn sm" data-tab="vendors">For vendors</button><button type="button" class="btn sm" data-tab="drafter">For the drafter</button><button type="button" class="btn sm" data-tab="pcircle">Pricing questionnaire</button><button type="button" class="btn sm" data-tab="circle">Selections questionnaire</button><button type="button" class="btn sm" data-tab="codes">By cost code</button>${!locked(L) ? (schedHome(L) ? `<a class="btn sm nr-sched on" href="house.html?id=${encodeURIComponent(schedHome(L))}">On the Production Schedule · Open the home</a>` : '<button type="button" class="btn sm nr-sched" id="toSched">Move to Job Production Schedule</button>') : ''}${!locked(L) ? '<button type="button" class="btn sm nr-del" id="delLead">Delete this pricing</button>' : ''}</div>` : ''}</div>`;
 }
 function nrDoc(L){
   const body = tab === 'quote' ? quoteTab(L) : tab === 'summary' ? summary(L) : tab === 'sign' ? sign(L) : tab === 'paper' ? paperForm(L) : tab === 'vendors' ? vendors(L) : tab === 'drafter' ? drafter(L) : tab === 'circle' ? circleSheet(L) : tab === 'pcircle' ? quickSheet(L, 'P') : codes(L);
@@ -3986,6 +3987,7 @@ document.addEventListener('click', async e=>{
     catch(err){ toast(err.status === 409 ? 'A signed sheet can\'t be deleted.' : 'Couldn\'t delete it. Check the connection.'); }
     return;
   }
+  if(t.closest('#toSched')){ toSchedule(L); return; }
   if(t.closest('#makeHome')){ makeHome(L); return; }
   const oo = t.closest('[data-office-open]');
   if(oo && L){ officeOpen = L.id; render(); const f = oo.dataset.officeOpen === 'note' ? $('noteText') : oo.dataset.officeOpen === 'follow' ? $('followWhat') : null; if(f) f.focus(); return; }
@@ -4407,13 +4409,16 @@ async function loadLots(){
   } catch(err){ console.warn('lots', err); }
   try{
     const snap = await firebase.firestore().collection('jobs').get();
+    HOME_IDS = snap.docs.map(d=>({ id:d.id, dev:String(d.data().community || '').toUpperCase(), lot:String(d.data().lot || '') })).filter(h=>h.lot);
     HOME_ADDR = snap.docs.map(d=>d.data()).filter(j=>j.lot && j.address).map(j=>({ dev:String(j.community || '').toUpperCase(), lot:String(j.lot), addr:j.address, settled: !!(j.settle && j.settle < new Date().toISOString().slice(0, 10)) }));
     LOTS.forEach(l=>{ if(!l.addr) l.addr = addrFor(l.dev, l.lot); });
   } catch(err){ console.warn('home addresses', err); }
 }
 /* the street address for a development + lot (owner, 2026-11-02: typing the lot fills the address): the Available Lots list first,
    then a home already in the hub (one not yet settled wins); with no development, only when one place has that lot number */
-let HOME_ADDR = [];
+let HOME_ADDR = [], HOME_IDS = [];
+/* the home already in the hub for this sheet's development + lot (Production Schedule), or '' */
+function schedHome(L){ const k = lotKey(L.lot), dev = String(L.dev || '').toUpperCase(); if(L.houseId) return L.houseId; if(!k || !dev) return ''; const h = HOME_IDS.find(x=>x.dev === dev && lotKey(x.lot) === k); return h ? h.id : ''; }
 const lotKey = v=>String(v || '').toLowerCase().replace(/^\s*(lot|#)\s*/, '').replace(/^#/, '').replace(/^0+(?=\d)/, '').trim();
 function addrFor(dev, lot){
   const k = lotKey(lot); if(!k) return '';
@@ -4690,6 +4695,32 @@ function markLotSold(L){
   LotMap.markSold(L.dev, L.lot, u ? (u.displayName || u.email || '') : '')
     .then(n=>{ if(n) toast('Lot ' + L.lot + ' is marked sold on the sales packet map'); })
     .catch(err=>console.error('Could not mark the lot sold on the map', err));
+}
+/* Verbal go-ahead (owner, 2026-12-21: "a button that says move to job production schedule… they will have verbals to move forward before
+   they get things signed. This allows chase to build out a rough production schedule"): puts the home in `jobs` (Production Schedule, and
+   Construction Schedules' Start schedule list) before signing, marked verbal. NOT selectionSheet (that means signed: permits, lot map sold).
+   Signing later finds the same home by development + lot (selectionsApi sign) and fills what's still blank. Also a Material Orders row. */
+async function toSchedule(L){
+  const dev = String(L.dev || '').toUpperCase();
+  if(!dev || !L.lot){ toast('Add the development and lot first (Edit details beside the name).'); return; }
+  if(!confirm('Put ' + ([L.name, L.name2].filter(Boolean).join(' & ') || 'this home') + ' (' + dev + ' lot ' + L.lot + ') on the Job Production Schedule now, before signing? It will show as a verbal go-ahead so Chase can start a rough schedule.')) return;
+  try{
+    const col = firebase.firestore().collection('jobs'), have = await col.where('community', '==', dev).get();
+    const hit = have.docs.find(d=>lotKey(d.data().lot) === lotKey(L.lot));
+    let id = hit ? hit.id : '';
+    if(!id){
+      const u = firebase.auth().currentUser, now = new Date().toISOString(), cut = (s, n)=>String(s == null ? '' : s).slice(0, n);
+      const ref = col.doc();
+      await ref.set({ community: dev, lot: cut(L.lot, 20), model: cut(L.model, 60), client: cut([L.name, L.name2].filter(Boolean).join(' & '), 120), address: cut(L.address, 160),
+        phone: cut(L.phone, 40), email: cut(L.email, 120), filesUrl: '', plan: '', draftsman: '', fndn: '', walk: '', move: '', settle: '',
+        addedFrom: 'selections-verbal', verbal: true, verbalAt: now, verbalBy: u ? (u.displayName || u.email || '') : '', verbalSheet: L.id, addedAt: now });
+      id = ref.id;
+      await addOrderRow(L);
+      toast('On the Job Production Schedule now, marked Verbal');
+    } else toast('This lot is already on the Production Schedule');
+    HOME_IDS.push({ id, dev, lot: String(L.lot) });
+  } catch(err){ console.error(err); toast('Couldn\'t add it. Check the connection and try again.'); }
+  render();
 }
 async function makeHome(L){
   if(!(await flush())){ toast('Still saving. Try "Add the home" again in a moment.'); render(); return; }

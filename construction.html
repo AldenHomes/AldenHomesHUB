@@ -308,6 +308,7 @@ html, body{max-width:100%; overflow-x:clip;}
     .tabbar{flex-wrap:wrap; overflow:visible; gap:0; padding-left:6px; padding-right:6px;}
     .tab-btn{flex:1 1 auto; justify-content:center; text-align:center; padding-left:8px; padding-right:8px;}
   }
+  .verbal-tag{display:inline-block;font-size:11px;font-weight:700;padding:1px 6px;border-radius:3px;background:#f3e3c4;color:#7a5410;vertical-align:1px;}
 </style>
 <link rel="stylesheet" href="apple.css?v=33">
 <script src="apple.js?v=13"></script>
@@ -1339,6 +1340,7 @@ function houseInfo(sched){
     community: j.community || sched.community || '',
     lot: j.lot || sched.lot || '',
     client: j.client || sched.client || '',
+    verbal: !!(j.verbal && !j.selectionSheet),
     address: j.address || sched.address || '',
     model: j.model || sched.model || '',
     move: j.move || '',
@@ -1434,7 +1436,7 @@ function renderHouses(){
     return `<tr data-id="${esc(r.id)}">
       <td><span class="tag" style="background:${communityColor(h.community)}">${esc(h.community||'—')}</span></td>
       <td class="mono">${esc(h.lot)}</td>
-      <td><strong>${esc(h.client||'—')}</strong><div class="muted small">${esc(h.address)}</div></td>
+      <td><strong>${esc(h.client||'—')}</strong>${h.verbal?' <span class="verbal-tag" title="Verbal go-ahead, not signed yet">Verbal</span>':''}<div class="muted small">${esc(h.address)}</div></td>
       <td>${esc(h.model)}</td>
       <td>${s ? `<span class="pill going">Scheduled</span>` : r.job && r.job.selectionSheet ? `<span class="pill signed">Signed · start schedule</span>` : `<span class="pill todo">Start schedule</span>`}</td>
       <td class="mono">${s ? fmtDate(s.startDate) : '<span class="muted">—</span>'}</td>
@@ -1446,7 +1448,7 @@ function renderHouses(){
   const waiting = jobs.filter(j=>j.selectionSheet && isActiveJob(j) && !schedules.some(s=>s.id === j.id));
   $('signedWaiting').innerHTML = waiting.length ? `<div class="sel-wait"><h3>${waiting.length} signed home${waiting.length === 1 ? ' is' : 's are'} waiting for a schedule</h3>
     <div class="muted small" style="margin-bottom:4px">Signed in Selections. Starting the schedule puts each vendor's selections into their job's notes, so they see them once you send it.</div>
-    ${waiting.map(j=>`<div class="row"><span><strong>${esc([j.community, j.lot ? 'Lot ' + j.lot : '', j.client].filter(Boolean).join(' · '))}</strong> <span class="muted">${esc(j.model || '')}</span></span><button type="button" class="btn btn-primary" data-start-signed="${esc(j.id)}">Start schedule</button></div>`).join('')}</div>` : '';
+    ${waiting.map(j=>`<div class="row"><span><strong>${esc([j.community, j.lot ? 'Lot ' + j.lot : '', j.client].filter(Boolean).join(' · '))}</strong>${j.verbal&&!j.selectionSheet?' <span class="verbal-tag">Verbal</span>':''} <span class="muted">${esc(j.model || '')}</span></span><button type="button" class="btn btn-primary" data-start-signed="${esc(j.id)}">Start schedule</button></div>`).join('')}</div>` : '';
 }
 document.addEventListener('click', e=>{
   const b = e.target.closest('[data-start-signed]'); if(b) openStartModal(b.dataset.startSigned);

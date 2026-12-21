@@ -1376,7 +1376,7 @@ function buildJobRow(j, oKeys){
     <td data-label="Community"><span class="tag" style="background:${communityColor(j.community)}">${j.community||'—'}</span></td>
     <td data-label="Lot" class="mono">${j.lot||''}</td>
     <td data-label="Model">${j.model||''}</td>
-    <td data-label="Client">${j.client||''}</td>
+    <td data-label="Client">${j.client||''}${j.verbal&&!j.selectionSheet?' <span title="Verbal go-ahead, not signed yet" style="display:inline-block;font-size:11px;font-weight:700;padding:1px 6px;border-radius:3px;background:#f3e3c4;color:#7a5410;vertical-align:1px">Verbal</span>':''}</td>
     <td data-label="Address" class="muted">${j.address||''}</td>
     <td data-label="Draft" class="mono">${j.draftsman||'—'}</td>
     <td data-label="Fndn." class="mono muted">${fmtDate(j.fndn)}</td>
