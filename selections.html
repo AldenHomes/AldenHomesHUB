@@ -796,8 +796,12 @@ const PRICING_BT = new Set([130,146,164,168,176,178,179,183,185,190,220,228,258,
   550,552,553,554,560,600,602,606,608,610,612,616,618,620,622,640,642,644,660,664,672,684,700,701,702,704,720,722,724,726,740,744,760,762,764,768,780,790]);
 // home styles, as they appear on the basement line (126) of each collection
 const STYLES = { ALDEN:['Forge','Percy','Tiffany','Coleman','Sherman','Bradford','Hinderton','Alden 2.1','Coleman 2.1','Grant','Alden','Stanford'],
-                 MCC:['Avonlea','Montgomery','Harbor','Bainbridge','Edward','Winsloe','Carmody','Carmody 2.1'] };
-const LINE_NAMES = { ALDEN:'Alden Collection', MCC:'MCC' };
+                 MCC:['Avonlea','Montgomery','Harbor','Bainbridge','Edward','Winsloe','Carmody','Carmody 2.1'],
+                 CYBER:['Byte','Tera','Exa','Zetta'], AW:['Teton','Antero','Vermilion','Sonora'] };
+const LINE_NAMES = { ALDEN:'Alden Collection', MCC:'MCC', CYBER:'Cyber Collection (Alden on 6)', AW:'Alden West Collection' };
+/* Cyber Collection (Alden on 6) and Alden West Collection (owner, 2026-12-21): their own style lists, but BuilderTrend only has Alden / MCC
+   versions of some lines, so they use the Alden Collection's versions (vl = the price-list line a home follows). */
+const vl = L=>!L || !L.line ? (L && L.line) : (L.line === 'MCC' ? 'MCC' : 'ALDEN');
 let SECTIONS = [], PRICING = [], ROOMS = [], ALL_QS = [], CAT_READY = false;
 /* Home style setup (owner, 2026-10-14): for each style, which lines are left off its sheets (skip) and which come with the house
    at no charge (incl) — e.g. a Percy's basement is in its base price. Kept on the hub's server (selectionsApi, settings/selections) for every office device,
@@ -1769,11 +1773,11 @@ const money2 = n=>Number.isInteger(n) ? money(n) : (n < 0 ? '-$' : '$') + Math.a
    is; it isn't stored as an answer (it adds nothing). idx = its place in q.c when it is one of the choices (the toilet). */
 /* MOUNTAIN MEADOWS PORCH (owner, 2026-11-23): at MM, L10 composite on the front porch (BT 182) is the no-charge default, so it prints on the
    sheet / vendor list, the lower composite and the L10 upgrade aren't offered, and the TimberTech colour is always asked. */
-const mmPorch = (q, L)=>q.bt === '182' && !!L && L.dev === 'MM' && (!q.line || q.line === L.line);
+const mmPorch = (q, L)=>q.bt === '182' && !!L && L.dev === 'MM' && (!q.line || q.line === vl(L));
 /* FRONT PORCH (owner, 2026-12-03): Modern Cottage Collection (MCC line) and Forge homes come with a COMPOSITE front porch (default, printed);
    the only choice there is a typed credit for a plain concrete porch (MCC also keeps BT's L10 upgrade). Every other home: default "Standard
    concrete porch" (printed) with the upgrade-to-composite choices. Mountain Meadows (mmPorch) keeps its own L10 rule first. */
-const compPorch = (q, L)=>q.bt === '182' && !!L && !mmPorch(q, L) && (!q.line || q.line === L.line) && (L.line === 'MCC' || /^forge/i.test(L.model || ''));
+const compPorch = (q, L)=>q.bt === '182' && !!L && !mmPorch(q, L) && (!q.line || q.line === vl(L)) && (L.line === 'MCC' || /^forge/i.test(L.model || ''));
 const stdOf = (q, L)=>mmPorch(q, L) ? { label:'L10 composite front porch', idx: q.c.findIndex(c=>/l10/i.test(c.t)), order:true, orderLabel:'L10 composite front porch (Mountain Meadows standard)' } : compPorch(q, L) ? { label:'Composite front porch', order:true } : q.bt === '182' ? { label:'Standard concrete porch', order:true } : q.bt === '160' ? { label:'No glass' } /* owner, 2026-12-02 */ : DEF_ID[q.id] ? { label:DEF_ID[q.id] } : q.id === 'gdupg' ? { label:'Standard Haas door (style picked at selections)' } : q.id === 'gdwood' ? { label:'Standard colors (picked at selections)' } : q.bt === '134' || NONE_BT.includes(q.bt) || q.id === 'kadd' ? { label: NONE_LABEL[q.bt] || 'None' } /* owner, 2026-12-02: default None, not 'As per plan' */ : q.bt === '152' ? { label:'Therma-Tru S6021 man door', idx:0, order:true }
   : q.bt === '256' ? { label:'Standard shower', idx: q.c.findIndex(c=>c.t === 'Standard shower'), order:true }
   : ['300', '340'].includes(q.bt) ? { label:'Standard tub/shower', idx: q.c.findIndex(c=>c.t === 'Standard tub/shower'), order:true } : q.id === 'gdstyle' ? { label:q.c[gdList(L)[0]].t, idx:gdList(L)[0], order:true } : q.id === 'gdcolor' && gdWood(L) ? null : q.id === 'gdcolor' ? { label:GD_STD_COLOR, idx:q.c.findIndex(c=>c.t === GD_STD_COLOR), order:true } : q.ceil ? { label: ceilStd(L) + "' ceilings (standard height)", idx: q.c.findIndex(c=>c.h === ceilStd(L)) } : q.fin ? { label:'Chrome' }
@@ -1864,7 +1868,7 @@ const asked = (q, L)=>{
   if(q.mvHome && tubMoved(q, L)) return false;
   if(q.want && KADD_BT.includes(q.bt) && !kaddOn(q.bt, L) && !wanted0(q, L)) return false;   // asked only once added at pricing (owner, 2026-12-17)
   if(q.mvAway && !tubMoved(q, L)) return false;      // BuilderTrend's unnumbered "Contract Price" and "Miscellaneous" lines hold nothing
-  if(q.line && L.line && q.line !== L.line && LINE_NAMES[q.line]) return false;
+  if(q.line && L.line && q.line !== vl(L) && LINE_NAMES[q.line]) return false;
   if(isSkip(q, L)) return false;
   // a home with a basement doesn't need the slab foundation line (owner, 2026-10-27)
   if(q.bt === '122' && hasFeat(L, FEATURES.find(f=>f.id === 'bsmt'))) return false;
@@ -2467,7 +2471,7 @@ function stylesScreen(){
   const coll = styColl(styName), fake = { model:styName, line:coll, answers:{} };
   const cfg = STYLE_CFG[styName] || { skip:[], incl:[] };
   const stateOf = q=>(cfg.incl || []).includes(q.id) ? 'incl' : (cfg.skip || []).includes(q.id) ? 'hide' : 'show';
-  const fits = q=>(q.num || isLotPrem(q)) && !(q.line && LINE_NAMES[q.line] && q.line !== coll);
+  const fits = q=>(q.num || isLotPrem(q)) && !(q.line && LINE_NAMES[q.line] && q.line !== (coll === 'MCC' ? 'MCC' : 'ALDEN'));
   const priceOf = q=>{ if(isLotPrem(q)) return 'typed per lot'; const c = choicesOf(q, fake); return c.length === 1 ? (c[0].p == null ? 'price to come' : c[0].p ? money(c[0].p) : 'no charge') : c.length + ' choices'; };
   const opts = Object.keys(STYLES).map(k=>`<optgroup label="${esc(LINE_NAMES[k])}">${STYLES[k].map(m=>`<option ${m === styName ? 'selected' : ''}>${esc(m)}</option>`).join('')}</optgroup>`).join('');
   const others = Object.keys(STYLES).map(k=>`<optgroup label="${esc(LINE_NAMES[k])}">${STYLES[k].filter(m=>m !== styName).map(m=>`<option value="${esc(m)}">${esc(m)}${STYLE_CFG[m] ? '' : ' (not set up)'}</option>`).join('')}</optgroup>`).join('');
