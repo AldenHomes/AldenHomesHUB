@@ -152,9 +152,9 @@ const firebaseConfig = { apiKey:"AIzaSyDgANXWyuPfVq9OK_v-a-8rGgesCB-wzz4", authD
   firebase.initializeApp(firebaseConfig);
   if(firebase.firestore && !window.hubNoPersist) firebase.firestore().enablePersistence({ synchronizeTabs: true }).catch(()=>{});
   const db = firebase.firestore();
-  /* the developments with a 3D map. dev = the development code on the homes (Alden on 6 has none yet: set it here when it does) */
+  /* the developments with a 3D map. dev = the development code on the homes (Alden on 6 = A6, owner 2026-12-21) */
   const SITES = { cliffs:{ name:'The Cliffs', dev:'CL', files:['livemap/map.js?v=2','livemap/around.js?v=2'] },
-                  on6:{ name:'Alden on 6', dev:'', files:['livemap/on6-map.js?v=1'], empty:true } };
+                  on6:{ name:'Alden on 6', dev:'A6', files:['livemap/on6-map.js?v=1'], empty:true } };
   const SITE = SITES[new URLSearchParams(location.search).get('site')];
   if(!SITE){ document.body.classList.add('picking'); return; }
   el('siteName').textContent = SITE.name; document.title = 'Live View Map · ' + SITE.name + ' · Alden Homes Hub'; say('Building ' + SITE.name + '…');
@@ -185,7 +185,7 @@ const firebaseConfig = { apiKey:"AIzaSyDgANXWyuPfVq9OK_v-a-8rGgesCB-wzz4", authD
       if(!started){
         if(!h.length && !SITE.empty){ last = ''; return say('No ' + SITE.name + ' homes found yet.'); }
         started = true; last = key; window.CLIFFS.homes = h; window._lots = lots(h);
-        import('./livemap/scene.js?v=8').catch(err=>{ console.error('live map', err);
+        import('./livemap/scene.js?v=9').catch(err=>{ console.error('live map', err);
           say('The 3D map could not open on this device.<br>Check the connection and reopen the page. An older iPhone or iPad may need an iOS update.<br><br><a href="index.html">Back to the hub</a>'); });
       } else if(window.liveMap){
         last = key;
