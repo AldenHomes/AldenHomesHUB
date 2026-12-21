@@ -166,7 +166,7 @@
   .mag-on-rack:focus-visible{outline:3px solid var(--rust); outline-offset:4px;}
   .plate{position:relative; z-index:1; margin-top:12px; font-size:14px; font-weight:700; color:var(--navy); text-align:center; line-height:1.3;}
   .rack-pdf{position:relative; z-index:1; margin:4px 0 18px; background:none; border:0; color:var(--ink-soft); font-size:12.5px; text-decoration:underline; cursor:pointer; padding:4px 8px;}
-  body.flying #book, body.flying #pageBar, body.flying .fullscreen-hint{visibility:hidden;}
+  body.flying #book, body.flying #pageBar, body.flying .fullscreen-hint, body.flying #mag{opacity:0 !important; pointer-events:none;}
   .rack-fly{position:fixed; z-index:700; pointer-events:none; transform-origin:0 0; border-radius:2px; background:#fff;}
   .rack-fly canvas{width:100%; height:100%; display:block;}
   .rack-hint{text-align:center; color:var(--ink-soft); font-size:14px; margin:18px 0 0;}
@@ -1067,6 +1067,7 @@ async function magRender(i){
     else if(x.k === 'inside') await drawInside(c, packetInfo, W, H);
     else if(x.k === 'back') await drawBack(c, packetInfo, W, H);
     else { const g = c.getContext('2d'); paper(g, W, H, '#fbfaf6', '#f4f2eb'); }
+    d.dataset.ok = key;
     return;
   }
   const page = await pdfDoc.getPage(x.n), base = page.getViewport({ scale:1 });
@@ -1077,6 +1078,7 @@ async function magRender(i){
   c.width = W; c.height = H;
   const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H);
   g.drawImage(tmp, Math.round((AW - tmp.width) / 2) - (x.half === 'R' ? W : 0), Math.round((H - tmp.height) / 2));
+  d.dataset.ok = key;
 }
 function magChanged(){
   if(!pf) return;
@@ -1296,7 +1298,7 @@ async function takeFromRack(btn, p){
     { duration:1150, easing:'cubic-bezier(.45,.05,.3,1)', fill:'forwards' }).finished;
   // wait for the real cover (or give up after 25 s), then let it take over
   const t0 = Date.now();
-  while(!(magOn && magPages[0] && magPages[0].dataset.r) && Date.now() - t0 < 25000 && overlayEl().classList.contains('show')) await wait(120);
+  while(!(magOn && magPages[0] && magPages[0].dataset.ok) && Date.now() - t0 < 25000 && overlayEl().classList.contains('show')) await wait(120);
   await wait(120);
   loading.style.visibility = '';
   document.body.classList.remove('flying');
