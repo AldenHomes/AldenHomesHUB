@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <title>Live View Map · Alden Homes Hub</title>
-<!-- LIVE VIEW MAP (owner, 2026-12-19): the Cliffs in 3D. Every home is drawn at the stage its build schedule's DATES say, with the day's
+<!-- LIVE VIEW MAP (owner, 2026-12-19): the Cliffs in 3D; Alden on 6 added 2026-12-21 (opening the map asks which development). Every home is drawn at the stage its build schedule's DATES say, with the day's
      crews driving in, working and leaving. Reads jobs, build-schedules and subs; stores nothing. The drawing is livemap/scene.js. -->
 <style>
   :root{
@@ -85,11 +85,18 @@
   .auth-card input{width:100%; height:44px; border:1px solid var(--steel-line); border-radius:8px; padding:0 12px; font:inherit; font-size:16px; margin-bottom:14px;}
   .auth-error{color:var(--danger); font-size:13.5px; margin-bottom:12px;}
   .auth-card .b{width:100%; height:44px; background:var(--navy); color:#fff; border-color:var(--navy); font-size:15px;}
+  #pick{position:fixed; z-index:40; inset:0; display:none; align-items:center; justify-content:center; padding:20px; background:var(--paper);}
+  body.picking #pick{display:flex;} body.picking #top, body.picking #bar, body.picking #credit, body.picking #load{display:none;}
+  #pick .in{width:100%; max-width:560px;} #pick h2{margin:0 0 4px; font-size:22px;} #pick p{margin:0 0 18px; color:var(--ink-soft); font-size:14.5px;}
+  #pick a.dev{display:block; padding:16px 18px; margin-bottom:12px; border-radius:12px; background:#fff; box-shadow:var(--shadow); text-decoration:none; color:var(--ink); border:1px solid #e3e1d8;}
+  #pick a.dev:hover{border-color:var(--navy);} #pick a.dev b{display:block; font-size:17px;} #pick a.dev span{display:block; margin-top:3px; color:var(--ink-soft); font-size:13.5px; line-height:1.4;}
+  #pick .back{display:inline-block; margin-top:6px; color:var(--ink-soft); font-size:14px; font-weight:600; text-decoration:none;}
+  #head .sw{margin-left:12px;}
   @media(max-width:1100px) and (min-width:761px){ #bar{width:calc(100% - var(--left) - 32px); left:calc(var(--left) + 8px); transform:none; gap:8px;} #top{width:270px;} #info{width:300px;} body.picked #top{display:none;} }
   @media(max-width:760px){
     #top{left:10px; right:10px; top:calc(10px + env(safe-area-inset-top)); width:auto; max-height:62%;}
     #head{padding:10px 14px; border:0; display:grid; grid-template-columns:1fr auto; cursor:pointer;}
-    #head a{display:none;} html:not(.apple) #head a{display:block; grid-column:1 / -1; padding:0 0 4px;}
+    #head a{display:none;} html:not(.apple) #head a{display:block; grid-column:1 / -1; padding:0 0 4px;} #head a.sw{display:block; grid-column:1 / -1; padding:0 0 4px; margin:0;}
     #head h1{font-size:16px;} #when{font-size:13px; grid-column:1;}
     #more{display:block; grid-column:2; grid-row:1 / span 2; align-self:center; font-size:13.5px; font-weight:600; color:var(--rust-2); pointer-events:none;}
     #list{display:none; border-top:1px solid #dcdad0;} #top.open #list{display:block;}
@@ -120,20 +127,22 @@
 </div></div>
 <div class="titlebar"><div class="titlebar-account"></div></div>
 
-<canvas id="gl" aria-label="3D map of the Cliffs"></canvas><div id="tags"></div>
-<div id="top" class="card"><div id="head"><a href="index.html">&lsaquo; Back to the hub</a><h1>The Cliffs</h1><div id="when"></div><span id="more">Today's sites</span></div><div id="list"></div></div>
+<div id="pick"><div class="in"><h2>Live View Map</h2><p>Which development do you want to see?</p>
+  <a class="dev" href="livemap.html?site=cliffs"><b>The Cliffs</b><span>Cornwall · every home at the stage its schedule says, crews and weather</span></a>
+  <a class="dev" href="livemap.html?site=on6"><b>Alden on 6</b><span>Womelsdorf · the 61 lots and new street on the land as it is today</span></a>
+  <a class="back" href="index.html">&lsaquo; Back to the hub</a></div></div>
+<canvas id="gl" aria-label="3D map of the development"></canvas><div id="tags"></div>
+<div id="top" class="card"><div id="head"><a href="index.html">&lsaquo; Back to the hub</a><a class="sw" href="livemap.html">Switch development</a><h1 id="siteName">The Cliffs</h1><div id="when"></div><span id="more">Today's sites</span></div><div id="list"></div></div>
 <div id="info" class="card"></div>
 <div id="bar" class="card"><button class="b" id="live">Right now</button><button class="b" id="watch">Watch the day</button><button class="b" id="play">Play the build</button><button class="b" id="tour">Tour the sites</button>
   <div id="mid"><input id="sl" type="range" min="0" step="1" aria-label="Day"><div id="ticks"></div></div>
   <button class="b sq" id="prev" aria-label="Day before">&lsaquo;</button><button class="b sq" id="next" aria-label="Next day">&rsaquo;</button></div>
 <div id="credit">Ground heights: USGS · Roads: © OpenStreetMap contributors</div>
-<div id="load">Building the Cliffs…</div>
+<div id="load">Building the map…</div>
 
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
-<script src="livemap/map.js?v=2"></script>
-<script src="livemap/around.js?v=2"></script>
 <script>
 const firebaseConfig = { apiKey:"AIzaSyDgANXWyuPfVq9OK_v-a-8rGgesCB-wzz4", authDomain:"alden-homes-hub.firebaseapp.com", projectId:"alden-homes-hub",
   storageBucket:"alden-homes-hub.firebasestorage.app", messagingSenderId:"70316619103", appId:"1:70316619103:web:8843743409eca22faab2ea", measurementId:"G-RT6T7EEBL0" };
@@ -143,14 +152,21 @@ const firebaseConfig = { apiKey:"AIzaSyDgANXWyuPfVq9OK_v-a-8rGgesCB-wzz4", authD
   firebase.initializeApp(firebaseConfig);
   if(firebase.firestore && !window.hubNoPersist) firebase.firestore().enablePersistence({ synchronizeTabs: true }).catch(()=>{});
   const db = firebase.firestore();
-  const DEV = 'CL';                 // the only development with a 3D map so far
+  /* the developments with a 3D map. dev = the development code on the homes (Alden on 6 has none yet: set it here when it does) */
+  const SITES = { cliffs:{ name:'The Cliffs', dev:'CL', files:['livemap/map.js?v=2','livemap/around.js?v=2'] },
+                  on6:{ name:'Alden on 6', dev:'', files:['livemap/on6-map.js?v=1'], empty:true } };
+  const SITE = SITES[new URLSearchParams(location.search).get('site')];
+  if(!SITE){ document.body.classList.add('picking'); return; }
+  el('siteName').textContent = SITE.name; document.title = 'Live View Map · ' + SITE.name + ' · Alden Homes Hub'; say('Building ' + SITE.name + '…');
+  const DEV = SITE.dev;
+  const loadData = Promise.all(SITE.files.map(f=>new Promise((ok, no)=>{ const t = document.createElement('script'); t.src = f; t.onload = ok; t.onerror = no; document.head.appendChild(t); })));
   const day = s=>/^\d{4}-\d\d-\d\d$/.test(s || '');
   let jobs = null, scheds = null, subs = null, started = false, last = '', soon = 0;
 
   /* hub records → what the map draws. One home per lot; a home with a schedule wins if a lot is in twice */
   function homes(){
     const by = {}, now = new Date(), today = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
-    jobs.filter(j=>j.community === DEV).forEach(j=>{
+    jobs.filter(j=>DEV && j.community === DEV).forEach(j=>{
       const lot = parseInt(String(j.lot || '').replace(/\D/g, ''), 10); if(!window.CLIFFS.lots[lot]) return;
       const b = scheds[j.id];
       const tasks = ((b && b.tasks) || []).filter(t=>t && t.title && day(t.start) && day(t.end)).map(t=>({ t:String(t.title), s:t.start, e:t.end < t.start ? t.start : t.end, d:!!t.done,
@@ -167,9 +183,9 @@ const firebaseConfig = { apiKey:"AIzaSyDgANXWyuPfVq9OK_v-a-8rGgesCB-wzz4", authD
       const h = homes(), key = JSON.stringify(h); if(key === last) return;
       const lots = x=>x.map(a=>a.lot + (a.tasks.length ? 's' : a.built ? 'b' : '')).sort().join();
       if(!started){
-        if(!h.length){ last = ''; return say('No Cliffs homes found yet.'); }
+        if(!h.length && !SITE.empty){ last = ''; return say('No ' + SITE.name + ' homes found yet.'); }
         started = true; last = key; window.CLIFFS.homes = h; window._lots = lots(h);
-        import('./livemap/scene.js?v=7').catch(err=>{ console.error('live map', err);
+        import('./livemap/scene.js?v=8').catch(err=>{ console.error('live map', err);
           say('The 3D map could not open on this device.<br>Check the connection and reopen the page. An older iPhone or iPad may need an iOS update.<br><br><a href="index.html">Back to the hub</a>'); });
       } else if(window.liveMap){
         last = key;
@@ -178,7 +194,8 @@ const firebaseConfig = { apiKey:"AIzaSyDgANXWyuPfVq9OK_v-a-8rGgesCB-wzz4", authD
     }, started ? 900 : 60);
   }
   const bad = what=>err=>{ console.error(what, err); if(!started) say('The schedules could not be loaded. Check the connection and reopen the page.'); };
-  function start(){
+  function start(){ loadData.then(listen, ()=>say('The map could not be loaded. Check the connection and reopen the page.')); }
+  function listen(){
     db.collection('jobs').onSnapshot(s=>{ if(s.empty && s.metadata.fromCache) return; jobs = s.docs.map(d=>({ ...d.data(), id:d.id })); refresh(); }, bad('jobs'));
     db.collection('build-schedules').onSnapshot(s=>{ if(s.empty && s.metadata.fromCache) return; scheds = {}; s.forEach(d=>{ scheds[d.id] = d.data(); }); refresh(); }, bad('build-schedules'));
     db.collection('subs').onSnapshot(s=>{ if(s.empty && s.metadata.fromCache) return; subs = {}; s.forEach(d=>{ const x = d.data(); subs[d.id] = x.name || x.company || ''; }); refresh(); }, bad('subs'));
