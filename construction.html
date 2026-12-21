@@ -323,6 +323,14 @@ html, body{max-width:100%; overflow-x:clip;}
     .tab-btn{flex:1 1 auto; justify-content:center; text-align:center; padding-left:8px; padding-right:8px;}
   }
   .verbal-tag{display:inline-block;font-size:11px;font-weight:700;padding:1px 6px;border-radius:3px;background:#f3e3c4;color:#7a5410;vertical-align:1px;}
+  .sub-msgs{display:flex; flex-direction:column; gap:8px; margin-bottom:16px;}
+  .sub-msg{border:1px solid var(--line, #e5e0d5); border-left:3px solid var(--navy, #2f3e4e); border-radius:var(--radius, 3px); padding:10px 12px; background:#fff;}
+  .sub-msg-h{font-size:12.5px; color:var(--ink-soft, #666); margin-bottom:4px;}
+  .sub-msg-h b{color:var(--ink, #222);}
+  .sub-msg-tag{color:#b3452f; font-weight:700;}
+  .sub-msg-t{font-size:14.5px; white-space:pre-wrap; color:var(--ink, #222);}
+  .sub-msg-ph{display:flex; flex-wrap:wrap; gap:6px; margin-top:8px;}
+  .sub-msg-ph img{width:72px; height:72px; object-fit:cover; border-radius:3px; display:block;}
 </style>
 <link rel="stylesheet" href="apple.css?v=34">
 <script src="apple.js?v=14"></script>
@@ -1714,6 +1722,29 @@ function renderCalendar(sched, laid){
 /* ---- schedule item popup: dates, who's assigned, and whether they've confirmed ---- */
 const CONFIRM_LABELS = { pending:'Pending', confirmed:'Approved', declined:'Declined' };
 
+/* Notes a vendor sent about a job (owner, 2026-12-21: "I got a note from a sub but when I click the notification I do not see it"):
+   the bell opens construction.html?house=…&task=…, so the job's popup now lists the sub's notes (notes docs kind subNote / subDeclined with
+   that taskId), newest first, with their photos. Read once per house each time a popup opens (subMsgs[houseId]). */
+const subMsgs = {}, subMsgsLoading = {};
+function loadSubMsgs(houseId){
+  if(!houseId || subMsgsLoading[houseId]) return;
+  subMsgsLoading[houseId] = true;
+  db.collection('notes').where('houseId', '==', houseId).get().then(snap=>{
+    subMsgs[houseId] = snap.docs.map(d=>({ id:d.id, ...d.data() })).filter(n=>n.kind === 'subNote' || n.kind === 'subDeclined')
+      .sort((a,b)=>String(b.at || '').localeCompare(String(a.at || '')));
+  }).catch(()=>{ subMsgs[houseId] = subMsgs[houseId] || []; }).then(()=>{ subMsgsLoading[houseId] = false; renderAll(); });
+}
+function subMsgsHtml(houseId, taskId){
+  const list = (subMsgs[houseId] || []).filter(n=>n.taskId === taskId);
+  if(!subMsgs[houseId]) return '<div class="muted small" style="margin-bottom:14px;">Looking for messages from vendors…</div>';
+  if(!list.length) return '';
+  return `<label>Messages from vendors</label>
+    <div class="sub-msgs">${list.map(n=>`<div class="sub-msg">
+      <div class="sub-msg-h"><b>${esc((n.by && n.by.name) || 'A vendor')}</b>${n.kind === 'subDeclined' ? ' <span class="sub-msg-tag">declined</span>' : ''} · ${esc(n.at ? new Date(n.at).toLocaleString(undefined, { month:'short', day:'numeric', hour:'numeric', minute:'2-digit' }) : '')}</div>
+      <div class="sub-msg-t">${esc(String(n.text || '').replace(/^About [^\n]*:\n/, ''))}</div>
+      ${(n.photos || []).length ? `<div class="sub-msg-ph">${n.photos.map(u=>`<a href="${esc(u)}" target="_blank" rel="noopener"><img src="${esc(u)}" alt="Photo from the vendor" loading="lazy"></a>`).join('')}</div>` : ''}
+    </div>`).join('')}</div>`;
+}
 function renderTaskModal(sched, laid, h){
   const overlay = $('taskOverlay');
   if(!overlay.classList.contains('show')) return;
@@ -1797,6 +1828,7 @@ function renderTaskModal(sched, laid, h){
       <div><label for="tkDays">Work days</label><input type="number" id="tkDays" min="1" step="1" value="${esc(t.duration)}"></div>
       <div><label>End date</label><div class="v mono">${fmtDate(t.end) || '—'}</div></div>
     </div>
+    ${subMsgsHtml(sched.id, t.id)}
     <label>Sub approvals</label>
     ${(t.subIds||[]).length
       ? `<div class="confirm-summary"><span class="c-yes">✓ ${c.confirmed} approved</span><span class="c-no">✕ ${c.declined} declined</span><span class="c-wait">… ${c.pending} pending</span></div>${subRows}
@@ -2152,6 +2184,7 @@ wireTaskTable('libraryBody', libraryCtx);
 
 function openTaskPopup(taskId){
   openTaskId = taskId;
+  if(openScheduleId){ subMsgsLoading[openScheduleId] = false; loadSubMsgs(openScheduleId); }
   $('taskOverlay').classList.add('show');
   renderAll();
 }
