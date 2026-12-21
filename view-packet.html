@@ -125,7 +125,8 @@
   .book.zoomed .stack, .book.zoomed .spine{opacity:0;}
   .leaf{position:absolute; left:0; top:0; z-index:5; transform-origin:0 50%; transform-style:preserve-3d; pointer-events:none; line-height:0;}
   .leaf > *{position:absolute; inset:0; backface-visibility:hidden; -webkit-backface-visibility:hidden;}
-  .leaf img{width:100%; height:100%; display:block;}
+  .leaf img, .leaf canvas, .tear canvas, .stub canvas, .under canvas{width:100%; height:100%; display:block;}
+  @media (min-width:760px){ .wrap{max-width:900px;} .catalog-overlay.inline-mode .catalog-stage{height:min(78vh, 900px);} }
   .leaf .back{transform:rotateY(180deg); background:#f7f5ef; box-shadow:inset -18px 0 30px rgba(0,0,0,.10);}
   .leaf .shade{background:linear-gradient(90deg, rgba(0,0,0,0) 30%, rgba(0,0,0,.30)); opacity:0;}
   .tear{position:absolute; left:0; top:0; z-index:6; pointer-events:none; line-height:0; filter:drop-shadow(0 14px 22px rgba(0,0,0,.35));}
@@ -278,8 +279,8 @@ async function load(){
       document.getElementById('pageTitle').textContent = p.name || 'Sales Packet';
       list.innerHTML = renderPacketHeader(p);
 
-      // Show the catalog embedded right on the page — no click needed.
-      document.getElementById('catalogOverlay').classList.add('inline-mode');
+      // Opens straight to full screen (owner, 2026-12-21); closing it (×) leaves the packet on the page.
+      wasInlineBeforeFullscreen = true;
       downloadRow.innerHTML = `<button class="download-btn download-link-btn" data-url="${p.fileUrl}">Prefer a PDF you can save or print? Download it here.</button>`;
       downloadRow.style.display = 'block';
       openCatalog(p.fileUrl, p.name);
@@ -363,8 +364,8 @@ function renderPage(num){
     const ctx = canvas.getContext('2d');
     const stage = document.getElementById('catalogStage');
     const rect = stage.getBoundingClientRect();
-    const containerH = rect.height * 0.92;
-    const containerW = rect.width * 0.92;
+    const containerH = rect.height * fitK();
+    const containerW = rect.width * fitK();
     const baseViewport = page.getViewport({ scale: 1 });
     let scale = Math.min(containerW / baseViewport.width, containerH / baseViewport.height) * (window.devicePixelRatio || 1);
     scale = Math.max(0.5, Math.min(scale, 8)); // safety clamp — never let a measurement glitch shrink or blow this up
@@ -376,7 +377,7 @@ function renderPage(num){
     page.render({ canvasContext: ctx, viewport }).promise.then(()=>{
       rendering = false;
       document.getElementById('catalogPageCurrent').textContent = num;
-      updateNavButtons(); updateStack();
+      updateNavButtons(); updateStack(); prefetch();
       if(renderQueued !== null){
         const q = renderQueued; renderQueued = null;
         renderPage(q);
@@ -581,6 +582,17 @@ window.addEventListener('resize', ()=>{ if(pdfDoc){ resetZoom(); renderPage(curr
    MAGAZINE: page turns, the stack of pages behind, tear-out download (owner, 2026-12-21)
    ============================================================ */
 let packetUrl = '', packetName = '', pdfBytes = null, flipping = false;
+const fitK = ()=>window.innerWidth < 640 ? 0.86 : 0.92;
+// pages next to the open one are drawn ahead of time, so a turn starts the moment it's tapped (it lagged about a second on phones)
+let pre = {}, preKey = '';
+function stageKey(){ const r = document.getElementById('catalogStage').getBoundingClientRect(); return Math.round(r.width) + 'x' + Math.round(r.height) + '@' + (window.devicePixelRatio || 1); }
+function prefetch(){
+  if(!pdfDoc) return;
+  const k = stageKey(); if(k !== preKey){ pre = {}; preKey = k; }
+  const want = [currentPage + 1, currentPage - 1, currentPage + 2].filter(n=>n >= 1 && n <= pdfDoc.numPages);
+  Object.keys(pre).forEach(n=>{ if(Math.abs(n - currentPage) > 3) delete pre[n]; });
+  (async ()=>{ for(const n of want){ if(!pre[n]) pre[n] = renderInto(n, true).catch(()=>{ delete pre[n]; }); await pre[n]; } })();
+}
 const calm = ()=>window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const wait = ms=>new Promise(r=>setTimeout(r, ms));
 
@@ -596,11 +608,12 @@ function updateStack(){
 }
 
 // draw page num into a new canvas sized the same way the viewer sizes the page
-async function renderInto(num){
+async function renderInto(num, fresh){
+  if(!fresh && pre[num] && preKey === stageKey()){ const c = await pre[num]; if(c) return c; }
   const page = await pdfDoc.getPage(num);
   const rect = document.getElementById('catalogStage').getBoundingClientRect();
   const base = page.getViewport({ scale:1 }), dpr = window.devicePixelRatio || 1;
-  let scale = Math.min(rect.width * 0.92 / base.width, rect.height * 0.92 / base.height) * dpr;
+  let scale = Math.min(rect.width * fitK() / base.width, rect.height * fitK() / base.height) * dpr;
   scale = Math.max(0.5, Math.min(scale, 8));
   const vp = page.getViewport({ scale }), c = document.createElement('canvas');
   c.width = vp.width; c.height = vp.height;
@@ -615,9 +628,10 @@ function showCanvas(src, num){
   cv.getContext('2d').drawImage(src, 0, 0);
   currentPage = num;
   document.getElementById('catalogPageCurrent').textContent = num;
-  updateNavButtons(); updateStack();
+  updateNavButtons(); updateStack(); prefetch();
 }
-function snapImg(c, clear){ const i = new Image(); i.src = clear ? c.toDataURL('image/png') : c.toDataURL('image/jpeg', 0.9); return i; }   // clear: keep the see-through part (torn pieces)
+function snapImg(c){ const k = document.createElement('canvas'); k.width = c.width; k.height = c.height; k.getContext('2d').drawImage(c, 0, 0);
+  k.style.cssText = 'width:100%;height:100%;display:block;max-width:none;max-height:none;box-shadow:none;'; return k; }
 function place(el, w, h, book){
   // centred on the page underneath (pages can be different sizes, e.g. the 11x17 map and the letter brochures)
   const bw = book.offsetWidth, bh = book.offsetHeight;

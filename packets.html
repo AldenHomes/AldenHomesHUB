@@ -46,6 +46,7 @@
   .btn-primary{background:var(--navy); color:#fff;}
   .btn-primary:hover{background:var(--navy-2);}
   .btn-link{background:#fff; color:var(--navy); border:1px solid var(--steel-line); padding:6px 12px; border-radius:var(--radius); font-size:12px; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:5px;}
+  a.btn-link{text-decoration:none;}
   .btn-link:hover{background:#f3f1ea;}
 
   .bundle-card{
@@ -450,6 +451,10 @@ function render(){
         <div class="filename">${p.fileName||''}</div>
         <div class="uploaded">Uploaded ${fmtDate(p.uploadedAt)}</div>
         <div class="packet-actions">
+          <a class="btn-link view-btn" href="view-packet.html?dev=${encodeURIComponent(p.id)}" target="_blank" rel="noopener" title="See it the way a customer does">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+            View
+          </a>
           <button class="btn-link copy-link-btn" data-id="${p.id}">
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
             Copy Link
