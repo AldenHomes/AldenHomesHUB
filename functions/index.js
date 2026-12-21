@@ -3088,6 +3088,9 @@ if(EMAIL_ON) exports.onScheduleSend = onDocumentWritten({ document: 'build-sched
     // ...or when a vendor was just swapped in for one who declined (construction.html sets askNow)
     const askNow = after.askNow && after.askNow.at && !(before && before.askNow && before.askNow.at === after.askNow.at) ? after.askNow : null;
     if(askNow && after.sentAt) await askSwappedIn(event.params.houseId, after, askNow);
+    // ...or new plans / notes the vendors should hear about (house.html plans upload, selections signed)
+    const notice = after.vendorNotice && after.vendorNotice.at && !(before && before.vendorNotice && before.vendorNotice.at === after.vendorNotice.at) ? after.vendorNotice : null;
+    if(notice && after.sentAt) await sendVendorNotice(event.params.houseId, after, notice, event.data.after.ref);
     return;
   }
 
@@ -3120,6 +3123,145 @@ if(EMAIL_ON) exports.onScheduleSend = onDocumentWritten({ document: 'build-sched
     lastSend: { at: now, emailed: outcome.emailed, skipped: outcome.skipped, failed: outcome.failed },
   } });
   logger.info('Schedule sent to subs', { house: houseName(after), emailed: outcome.emailed.length, skipped: outcome.skipped.length, failed: outcome.failed.length });
+});
+
+/* ---- vendor notices (owner, 2026-12-21) ----
+   build-schedules/{id}.vendorNotice = { at, kind: 'plans' | 'notes', subIds?: [], count?, by? } on a SENT house emails the vendors:
+   'plans' = new plans were added (every vendor with a job not yet done, or the subIds given); 'notes' = notes were added to their jobs
+   (only subIds, each sees their own jobs' notes). Respects the Admin Settings pause. Result kept as lastNotice. */
+function buildNoticeEmail(sub, sched, kind, jobs, link, count){
+  const where = houseName(sched), addr = sched.address || '';
+  const subject = kind === 'plans' ? `New plans for ${where}` : `Notes added to your ${jobs.length === 1 ? 'job' : 'jobs'} at ${where}`;
+  const intro = kind === 'plans'
+    ? `${count > 1 ? count + ' new plan files were' : 'New plans were'} added for ${where}${addr ? ' (' + addr + ')' : ''}. You can see them on your link.`
+    : `Notes were added to your ${jobs.length === 1 ? 'job' : 'jobs'} at ${where}${addr ? ' (' + addr + ')' : ''}. They're below and on your link.`;
+  const blocks = kind === 'notes' ? jobs.map(t=>({ title: t.title || 'Job', when: t.start ? (t.start === t.end ? niceDate(t.start) : `${niceDate(t.start)} – ${niceDate(t.end)}`) : '', notes: String(t.notes || '').trim() })) : [];
+  const text = [`Hi ${sub.name || ''},`, '', intro, '',
+    ...blocks.map(b=>`${b.title}${b.when ? ' — ' + b.when : ''}\n${b.notes}\n`),
+    `Open your link (no login needed): ${link}`, '', 'Thank you,', 'Alden Homes'].join('\n');
+  const font = 'font-family:Arial,Helvetica,sans-serif;';
+  const html = `<table width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#f5f4ef"><tr><td align="center" style="padding:24px 12px;">
+  <table width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:520px;" bgcolor="#ffffff">
+    <tr><td bgcolor="#4B4F54" style="padding:20px 24px;${font}font-size:20px;font-weight:bold;color:#ffffff;">Alden Homes<br><span style="font-size:13px;font-weight:normal;color:#d9dccb;">${kind === 'plans' ? 'New plans' : 'Job notes'} — ${esc(where)}</span></td></tr>
+    <tr><td style="padding:22px 24px 4px;${font}font-size:15px;line-height:1.5;color:#33363a;">Hi ${esc(sub.name || '')},<br><br>${esc(intro)}</td></tr>
+    ${blocks.length ? `<tr><td style="padding:10px 24px 4px;"><table width="100%" cellpadding="0" cellspacing="0" border="0">
+      ${blocks.map(b=>`<tr><td style="padding:13px 0;border-top:1px solid #e2ddd0;${font}color:#33363a;">
+        <div style="font-size:16px;font-weight:bold;color:#4B4F54;">${esc(b.title)}</div>
+        ${b.when ? `<div style="font-size:14px;padding-top:3px;">${esc(b.when)}</div>` : ''}
+        <div style="font-size:14px;line-height:1.5;padding-top:6px;">${esc(b.notes).replace(/\n/g, '<br>')}</div></td></tr>`).join('')}
+    </table></td></tr>` : ''}
+    <tr><td style="padding:14px 24px 0;">
+      <table width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td align="center" bgcolor="#3f7a4e" style="padding:17px 12px;${font}font-size:18px;font-weight:bold;"><a href="${esc(link)}" style="color:#ffffff;text-decoration:none;">${kind === 'plans' ? 'See the plans' : 'Open my jobs'} &rarr;</a></td></tr></table>
+    </td></tr>
+    <tr><td style="padding:10px 24px 0;${font}font-size:12px;line-height:1.5;color:#8a8f94;word-break:break-all;">Button not working? Copy this link: ${esc(link)}</td></tr>
+    <tr><td style="padding:20px 24px 24px;${font}font-size:15px;color:#33363a;">Thank you,<br>Alden Homes</td></tr>
+  </table></td></tr></table>`;
+  return { subject, text, html };
+}
+async function sendVendorNotice(houseId, sched, notice, ref){
+  const settings = await notifySettings();
+  const now = new Date().toISOString();
+  if(settings.paused){ await ref.update({ lastNotice: { at: now, kind: notice.kind, paused: true, emailed: [], skipped: [], failed: [] } }); return; }
+  const kind = notice.kind === 'notes' ? 'notes' : 'plans';
+  const only = Array.isArray(notice.subIds) ? notice.subIds.filter(x=>typeof x === 'string' && x).slice(0, 40) : null;
+  const today = todayIso();
+  const bySub = {};
+  (sched.tasks || []).forEach(t=>{
+    if(!t.id || t.done) return;
+    if(kind === 'plans' && t.end && t.end < today) return;
+    (t.subIds || []).forEach(subId=>{
+      if(only && !only.includes(subId)) return;
+      if(kind === 'notes' && !String(t.notes || '').trim()) return;
+      (bySub[subId] = bySub[subId] || []).push(t);
+    });
+  });
+  const outcome = { emailed: [], skipped: [], failed: [] };
+  const ids = Object.keys(bySub);
+  if(ids.length){
+    const nodemailer = require('nodemailer');
+    const transport = nodemailer.createTransport({ service: 'gmail', auth: { user: MAIL_USER.value(), pass: GMAIL_APP_PASSWORD.value().replace(/\s+/g, '') } });
+    const from = `"${MAIL_NAME.value()}" <${MAIL_USER.value()}>`;
+    const replyTo = settings.replyTo || MAIL_REPLY_TO.value() || undefined;
+    for(const subId of ids){
+      const doc = await db.collection('subs').doc(subId).get();
+      if(!doc.exists) continue;
+      const sub = { id: subId, ...doc.data() };
+      const to = String(sub.email || '').split(/[;,]/).map(s=>s.trim()).filter(Boolean);
+      if(!to.length){ outcome.skipped.push(sub.name || subId); continue; }
+      if(!sub.linkToken){ sub.linkToken = newToken(); await doc.ref.update({ linkToken: sub.linkToken }); }
+      const jobs = bySub[subId].sort((a, b)=>String(a.start || '').localeCompare(String(b.start || '')));
+      const mail = buildNoticeEmail(sub, sched, kind, jobs, `${PORTAL_URL}?k=${encodeURIComponent(sub.linkToken)}`, Number(notice.count) || 0);
+      try{ await transport.sendMail({ from, replyTo, to, subject: mail.subject, text: mail.text, html: mail.html }); outcome.emailed.push(sub.name || subId); }
+      catch(err){ outcome.failed.push(sub.name || subId); logger.error('Could not email a vendor notice', { sub: sub.name, error: String(err) }); }
+    }
+  }
+  await ref.update({ lastNotice: { at: now, kind, ...outcome } });
+  logger.info('Vendor notice', { house: houseName(sched), kind, ...outcome });
+}
+
+/* ---- signed selections → the home's schedule (owner, 2026-12-21: a schedule is often sent as a placeholder before selections;
+   when the sheet is signed the picks must reach the right vendors and they must be told). When jobs/{id}.selPicks.at changes and the
+   home has a build schedule, each job's notes get its picks (same block and SEL_FOR_TASK as construction.html — KEEP BOTH COPIES THE
+   SAME), picksAt is set, and on a SENT house the vendors whose notes changed get a 'notes' vendorNotice. */
+const SEL_FOR_TASK = {
+  'plumbing-ri': ['cc:50', 'q:b256', 'q:b300', 'q:b340', 'q:b258'], 'plumbing-finish-out': ['cc:50'], 'beams-and-plumbing-ri': ['cc:50'],
+  'hvac-ri': ['cc:52'], 'hvac-finish-out': ['cc:52'],
+  'electrical-ri': ['cc:54'], 'electrical-finish-out': ['cc:54'], 'electrical-plans': ['cc:54'], 'light-delivery': ['cc:54'], 'electric-slab-rough-in': ['cc:54'],
+  'energy-star': ['cc:55', 'cc:38'], 'energy-star-inspection': ['cc:55', 'cc:38'], 'wall-insulation': ['cc:38'], 'ceiling-insulation': ['cc:38'],
+  'measure-kitchen': ['cc:70'], 'kitchen-delivery': ['cc:70'], 'kitchen-install': ['cc:70'],
+  'countertop-template': ['q:b500', 'q:b193'], 'counter-tops-installed': ['q:b500', 'q:b193'],
+  'backsplash': ['q:b523', 'q:b524'],
+  'hard-floors': ['q:b790'], 'carpet': ['q:b790', 'q:b720', 'q:bsmt720'],
+  'appliances': ['cc:74'],
+  'siding-install': ['cc:40', 'cc:42', 'cc:78'], 'exterior-masonry': ['q:b170', 'q:caststone', 'q:b173'],
+  'shingle-delivery': ['q:roof', 'q:standseam', 'cc:36'],
+  'window-and-door-delivery': ['sec:win', 'q:fdstyle', 'q:fdglass', 'q:b231', 'q:b232', 'q:b234', 'q:b236', 'q:b238', 'q:b616', 'q:b152', 'q:b164', 'q:b134'],
+  'garage-door-install': ['q:gdstyle', 'q:gdcolor', 'q:gdglass', 'q:b160', 'q:b161'],
+  'trim-delivery': ['cc:58', 'cc:57'], 'trim-install': ['cc:58', 'cc:57'], 'trim-and-railing-finish-out': ['cc:58', 'cc:57', 'cc:41'], 'trim-finish-out': ['cc:58', 'cc:57'],
+  'closet-shelves': ['cc:59'], 'painting': ['cc:60'], 'drywall': ['q:b221'],
+  'fireplace-install': ['cc:71'], 'fireplace-mantle-and-surround-install': ['cc:71', 'q:b552', 'q:b560', 'q:b562'],
+  'frame': ['cc:34', 'q:b760', 'q:b740', 'q:b768'], 'sub-floor-framing': ['cc:34'], 'trusses': ['cc:34'], 'lumber-delivery': ['cc:34'], 'deck-lumber-delivery': ['cc:30', 'cc:41'],
+  'basement-excavation': ['cc:14'], 'set-walls': ['cc:14'], 'pour-basement-floor': ['cc:14', 'cc:16'], 'pour-garage-slab': ['cc:16', 'q:ze_house', 'q:ze_door', 'q:ze_walk', 'q:ze_deck'],
+  'garage-and-porch-block': ['q:ze_house', 'q:ze_door', 'q:ze_walk', 'q:ze_deck'],
+  'excavation': ['cc:14'], 'foundation-block': ['cc:14'], 'pour-slab': ['cc:16', 'q:ze_house', 'q:ze_door', 'q:ze_walk', 'q:ze_deck'],
+  'slab-r-i': ['cc:50'], 'floor-outlet-and-conduit-install': ['cc:54'], 'electrical-walk-through': ['cc:54'],
+};
+const PICKS_START = '— Selections from the signed sheet —', PICKS_END = '— end of selections —';
+function picksForTask(t, picks){
+  const keys = SEL_FOR_TASK[t.taskId] || [];
+  const hit = p=>keys.some(k=>{ const [kind, v] = k.split(':'); return kind === 'cc' ? Number(v) === p.cc : kind === 'sec' ? p.s === v : (p.q === v || (String(p.q).startsWith(v) && /^[a-z]$/.test(String(p.q).slice(v.length)))); });
+  return picks.filter(hit);
+}
+function notesWithPicks(notes, picks){
+  const esc2 = x=>x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const base = String(notes || '').replace(new RegExp('\\n*' + esc2(PICKS_START) + '[\\s\\S]*?' + esc2(PICKS_END) + '\\n*', 'g'), '\n').trim();
+  if(!picks.length) return base;
+  const block = [PICKS_START, ...picks.map(p=>'• ' + (p.sn ? p.sn + ' — ' : '') + p.t + ': ' + p.c), PICKS_END].join('\n');
+  return base ? base + '\n\n' + block : block;
+}
+exports.onSelPicks = onDocumentWritten({ document: 'jobs/{houseId}' }, async event=>{
+  const before = event.data.before.exists ? event.data.before.data() : null;
+  const after = event.data.after.exists ? event.data.after.data() : null;
+  const at = after && after.selPicks && after.selPicks.at;
+  if(!at || (before && before.selPicks && before.selPicks.at === at)) return;
+  const ref = db.collection('build-schedules').doc(event.params.houseId);
+  const snap = await ref.get();
+  if(!snap.exists) return;           // no schedule yet: picks go in when Chase starts it
+  const sched = snap.data();
+  if(sched.picksAt && sched.picksAt >= at) return;
+  const picks = Array.isArray(after.selPicks.picks) ? after.selPicks.picks : [];
+  const changedSubs = new Set();
+  const tasks = (sched.tasks || []).map(t=>{
+    const next = notesWithPicks(t.notes, picksForTask(t, picks));
+    if(next === String(t.notes || '').trim() || next === (t.notes || '')) return t;
+    if(!t.done) (t.subIds || []).forEach(id=>changedSubs.add(id));
+    return { ...t, notes: next };
+  });
+  const now = new Date().toISOString();
+  const update = { tasks, picksAt: at };
+  if(sched.sentAt && changedSubs.size) update.vendorNotice = { at: now, kind: 'notes', subIds: [...changedSubs], by: 'Selections signed' };
+  await ref.update(update);
+  logger.info('Selections put into the schedule', { house: houseName(sched), vendors: changedSubs.size, sent: !!sched.sentAt });
 });
 
 // A vendor picked to replace one who declined, on a house the subs already have: email just that

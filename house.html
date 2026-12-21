@@ -2399,6 +2399,39 @@ async function uploadFiles(list, kind, folderOf, opts){
   $('uploadNote').textContent = failed
     ? `${failed} of ${picked.length} didn't upload. If this keeps happening, the storage security rules may not allow it yet.`
     : '';
+  if(kind === 'plan' && picked.length > failed) askVendors(picked.length - failed);
+}
+// After plans are uploaded (owner, 2026-12-21): offer to email the vendors on this home. Only when its build schedule has been
+// sent (vendors only see sent homes). Yes sets build-schedules/{id}.vendorNotice { kind:'plans' }; the server (onScheduleSend →
+// sendVendorNotice) emails every vendor with a job not yet done, unless emails are switched off in Admin Settings.
+async function askVendors(count){
+  let sched = null, paused = false;
+  try{
+    const [s, n] = await Promise.all([db.collection('build-schedules').doc(houseId).get(), db.collection('settings').doc('notifications').get()]);
+    sched = s.exists ? s.data() : null; paused = !!(n.exists && n.data().paused);
+  } catch(err){ console.error(err); return; }
+  if(!sched || !sched.sentAt) return;
+  const today = new Date().toISOString().slice(0, 10);
+  const ids = new Set();
+  (sched.tasks || []).forEach(t=>{ if(!t.done && !(t.end && t.end < today)) (t.subIds || []).forEach(id=>ids.add(id)); });
+  if(!ids.size) return;
+  const old = document.getElementById('vendorAsk'); if(old) old.remove();
+  const box = document.createElement('div');
+  box.className = 'share-ask'; box.id = 'vendorAsk';
+  box.innerHTML = `<strong>Email the ${ids.size} vendor${ids.size === 1 ? '' : 's'} on this home about the new plan${count === 1 ? '' : 's'}?</strong>
+    <span class="muted">${paused ? 'Emails to vendors are switched off in Admin Settings, so nobody will be emailed. They can still see the plans on their link.' : 'Every vendor with a job still to do gets an email with a link to the plans.'}</span>
+    <div class="row"><button type="button" data-ans="no">Not now</button><button type="button" class="yes" data-ans="yes"${paused ? ' disabled' : ''}>Yes, email them</button></div>`;
+  box.addEventListener('click', async e=>{
+    const b = e.target.closest('[data-ans]'); if(!b || b.disabled) return;
+    box.remove();
+    if(b.dataset.ans !== 'yes') return;
+    try{
+      await db.collection('build-schedules').doc(houseId).update({ vendorNotice: { at: new Date().toISOString(), kind: 'plans', count, by: staffName() } });
+      $('uploadNote').textContent = 'Emailing the vendors about the new plans.';
+      setTimeout(()=>{ if($('uploadNote').textContent.startsWith('Emailing the vendors')) $('uploadNote').textContent = ''; }, 6000);
+    } catch(err){ console.error(err); alert('Could not email the vendors. Try again in a moment.'); }
+  });
+  document.body.appendChild(box);
 }
 $('planInput').addEventListener('change', e=>{ const l = e.target.files; uploadFiles(l, 'plan').then(()=>{ e.target.value = ''; }); });
 // Take photo (phones): one shot from the camera, uploaded straight away; no customer question (share later on the photo)

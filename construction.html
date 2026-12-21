@@ -1380,13 +1380,16 @@ const SEL_FOR_TASK = {
   'shingle-delivery': ['q:roof', 'q:standseam', 'cc:36'],
   'window-and-door-delivery': ['sec:win', 'q:fdstyle', 'q:fdglass', 'q:b231', 'q:b232', 'q:b234', 'q:b236', 'q:b238', 'q:b616', 'q:b152', 'q:b164', 'q:b134'],
   'garage-door-install': ['q:gdstyle', 'q:gdcolor', 'q:gdglass', 'q:b160', 'q:b161'],
-  'trim-delivery': ['cc:58', 'cc:57'], 'trim-install': ['cc:58', 'cc:57'], 'trim-and-railing-finish-out': ['cc:58', 'cc:57', 'cc:41'],
+  'trim-delivery': ['cc:58', 'cc:57'], 'trim-install': ['cc:58', 'cc:57'], 'trim-and-railing-finish-out': ['cc:58', 'cc:57', 'cc:41'] 'trim-finish-out': ['cc:58', 'cc:57'],
   'closet-shelves': ['cc:59'], 'painting': ['cc:60'], 'drywall': ['q:b221'],
   'fireplace-install': ['cc:71'], 'fireplace-mantle-and-surround-install': ['cc:71', 'q:b552', 'q:b560', 'q:b562'],
   'frame': ['cc:34', 'q:b760', 'q:b740', 'q:b768'], 'sub-floor-framing': ['cc:34'], 'trusses': ['cc:34'], 'lumber-delivery': ['cc:34'], 'deck-lumber-delivery': ['cc:30', 'cc:41'],
   'basement-excavation': ['cc:14'], 'set-walls': ['cc:14'], 'pour-basement-floor': ['cc:14', 'cc:16'], 'pour-garage-slab': ['cc:16', 'q:ze_house', 'q:ze_door', 'q:ze_walk', 'q:ze_deck'],
   'garage-and-porch-block': ['q:ze_house', 'q:ze_door', 'q:ze_walk', 'q:ze_deck'],
+  'excavation': ['cc:14'], 'foundation-block': ['cc:14'], 'pour-slab': ['cc:16', 'q:ze_house', 'q:ze_door', 'q:ze_walk', 'q:ze_deck'],
+  'slab-r-i': ['cc:50'], 'floor-outlet-and-conduit-install': ['cc:54'], 'electrical-walk-through': ['cc:54'],
 };
+// SAME LIST on the server (functions/index.js SEL_FOR_TASK, onSelPicks puts picks in when a sheet is signed): change both.
 const PICKS_START = '— Selections from the signed sheet —', PICKS_END = '— end of selections —';
 function picksForTask(t, job){
   const keys = SEL_FOR_TASK[t.taskId] || [];
@@ -1413,6 +1416,10 @@ async function applyPicksToOpen(){
   const tasks = (sched.tasks || []).map(t=>({ ...t }));
   const n = applyPicks(tasks, job);
   sched.picksAt = job.selPicks.at;
+  // on a house the vendors already have, tell the ones whose notes changed (the server emails them)
+  const changed = new Set();
+  tasks.forEach((t, i)=>{ const was = (sched.tasks || [])[i]; if(!t.done && was && String(was.notes || '').trim() !== String(t.notes || '').trim()) (t.subIds || []).forEach(id=>changed.add(id)); });
+  if(sched.sentAt && changed.size) sched.vendorNotice = { at: new Date().toISOString(), kind: 'notes', subIds: [...changed] };
   if(await saveSchedule(sched, tasks, sched.startDate)){ renderAll(); alert('The selections are in the notes of ' + n + ' job' + (n === 1 ? '' : 's') + '.'); }
 }
 function renderPicksBar(sched){
