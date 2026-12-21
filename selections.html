@@ -348,6 +348,7 @@
   .ds-modes button.on{background:#1f3550; border-color:#1f3550; color:#fff;}
   .ds-gd{padding:20px 10px;} .ds-gd::after{display:none;} .gd-pic{flex:1 1 auto; min-width:0; max-width:760px;} .gd-pic img{width:100%; display:block; border-radius:4px; box-shadow:0 8px 20px rgba(0,0,0,.2);}
   .ds-thumb.gd-thumb{width:136px;} .ds-thumb.gd-thumb img{width:100%; height:auto;}
+  .ds-thumb.gd-up span::after{content:" · upgrade"; color:#9c5b4a;}
   .ds-on{text-align:center; font-size:13px; color:#6b6558; margin-top:8px;}
   @media (max-width:600px){ .ds-house .ds-arrow{width:40px; height:40px; font-size:26px;} }
   .ds-name{text-align:center; margin-top:12px;} .ds-name b{display:block; font-size:18px;} .ds-name small{color:#6b6558;}
@@ -1394,9 +1395,14 @@ const gdFam = c=>c.model === 'RA 360' ? 'ra360' : c.model === 'SelectView' ? 'se
 const gdUpg = L=>{ const q = qById('gdupg'), i = q && L ? pickedIdx(q, L) : -1; return i >= 0 ? q.c[i].fam : ''; };
 const gdWood = L=>{ const q = qById('gdwood'); return !!(q && L && pickedIdx(q, L) >= 0); };
 function gdList(L){ const q = qById('gdstyle'); if(!q) return []; const f = gdUpg(L), l = q.c.map((c, i)=>i).filter(i=>gdFam(q.c[i]) === f || (L && (L.answers['gdstyle#' + i] || {}).qty)); return l.length ? l : [0]; }
+/* EVERY DOOR IN SELECTIONS (owner, 2026-12-21: "I feel like I am missing a lot of the garage door options… in selections"): the strip shows
+   every Haas door (the kind bought at Pricing first). Choosing a door of another kind puts that upgrade on the pricing sheet (gdupg) —
+   or takes it off for a standard door — in the tog handler. Wood-look colours likewise set / clear gdwood. */
+function gdBrowse(L){ const q = qById('gdstyle'); if(!q) return []; const lst = gdList(L), f = gdUpg(L), rest = q.c.map((c, i)=>i).filter(i=>!lst.includes(i));
+  return lst.concat(rest.filter(i=>gdFam(q.c[i]) === ''), rest.filter(i=>gdFam(q.c[i]) !== '')); }
 let gdMode = 'garage', gdAt = null;
 const gdPic = (spec, hex, w)=>window.House3D && House3D.garagePic ? House3D.garagePic(spec, hex, w) : '';
-function gdShown(L){ const q = qById('gdstyle'); if(!q) return null; const lst = gdList(L), pk = pickedIdx(q, L), i = gdAt != null && lst.includes(gdAt) ? gdAt : pk >= 0 ? pk : lst[0]; return { q, i, c:q.c[i] }; }
+function gdShown(L){ const q = qById('gdstyle'); if(!q) return null; const lst = gdBrowse(L), pk = pickedIdx(q, L), i = gdAt != null && lst.includes(gdAt) ? gdAt : pk >= 0 ? pk : lst[0]; return { q, i, c:q.c[i] }; }
 function gdColorOf(L){ const q = qById('gdcolor'), i = q ? pickedIdx(q, L) : -1; return i >= 0 ? q.c[i] : q && !gdWood(L) ? q.c.find(c=>c.t === GD_STD_COLOR) || null : null; }
 const GD_STD_COLOR = 'Brown';   // the standard garage door colour (owner, 2026-12-03: "Brown is the standard by default")
 // what the house shows: the garage door being looked at (or picked / the standard) in the picked colour, and the front door picked (or the one on screen)
@@ -1423,24 +1429,24 @@ const pn = t=>view === 'customer' ? noPart(t) : String(t == null ? '' : t);
 const gdShort = (q, i)=>{ const m = q.c[i].model, same = q.c.filter(c=>c.model === m); return same.length > 1 ? m + ' ' + (same.indexOf(q.c[i]) + 1) : m; };
 function garageStage(q, L, lock){
   if(q.id === 'gdcolor'){ const none = pickedIdx(q, L) < 0, chip = (c, i)=>`<button type="button" class="ds-chip ${(L.answers[q.id + '#' + i] || {}).qty || (none && c.t === GD_STD_COLOR) ? 'on' : ''}" data-bt-tog="${esc(q.id + '#' + i)}" ${lock ? 'disabled' : ''}><span style="background:${c.hex}"></span><b>${esc(c.t.replace(/ \((wood look|RA 360)\)$/, ''))}</b></button>`;   // the group heading says wood look / RA 360 and the price (owner, 2026-12-03: the price squeezed into each chip)
-    const wd = gdWood(L), ra3 = gdUpg(L) === 'ra360', sh = (c, i)=>(L.answers[q.id + '#' + i] || {}).qty || (!c.hide && (c.wood ? wd : /RA 360/.test(c.t) ? ra3 : !wd)), grp = f=>q.c.map((c, i)=>sh(c, i) && f(c) ? chip(c, i) : '').join('');
+    const wd = gdWood(L), ra3 = gdUpg(L) === 'ra360', sh = (c, i)=>(L.answers[q.id + '#' + i] || {}).qty || (!c.hide && (/RA 360/.test(c.t) ? ra3 : true)), grp = f=>q.c.map((c, i)=>sh(c, i) && f(c) ? chip(c, i) : '').join('');
     const wdg = grp(c=>c.wood), stg = grp(c=>!c.wood && !/RA 360/.test(c.t)), rag = grp(c=>!c.wood && /RA 360/.test(c.t));
-    return `<div class="ds">${wdg ? `<div class="q-sub"><b>Wood look</b> · added on the pricing sheet</div><div class="ds-sw">${wdg}</div>` : ''}
-    ${stg ? `${wdg ? '<div class="q-sub" style="margin-top:10px"><b>Standard colors</b></div>' : ''}<div class="ds-sw">${stg}</div>` : ''}
+    return `<div class="ds">${stg ? `<div class="q-sub"><b>Standard colors</b> · no charge</div><div class="ds-sw">${stg}</div>` : ''}
+    ${wdg ? `<div class="q-sub" style="margin-top:10px"><b>Wood look</b> · ${wd ? 'added on the pricing sheet' : 'an upgrade — choosing one adds it to the pricing sheet'}</div><div class="ds-sw">${wdg}</div>` : ''}
     ${rag ? `<div class="q-sub" style="margin-top:10px"><b>RA 360 aluminum door</b></div><div class="ds-sw">${rag}</div>` : ''}
-    <div class="q-sub">${wd ? 'A wood-look color was added on the pricing sheet, so only the wood looks show. ' : 'Wood-look colors show here once they are added on the pricing sheet. '}Colors on screen are close, not exact — check Haas's color chips. The garage door picture above updates with the color.</div></div>`; }
+    <div class="q-sub">Colors on screen are close, not exact — check Haas's color chips. The garage door picture above updates with the color.</div></div>`; }
   const sh = gdShown(L); if(!sh) return '';
-  const col = gdColorOf(L), hex = col ? col.hex : '#f1f1ec', picked = pickedIdx(q, L), sk = q.id + '#' + sh.i, on = !!(L.answers[sk] || {}).qty, lst = gdList(L), famOn = !!gdUpg(L), isStd = sh.i === lst[0];
+  const col = gdColorOf(L), hex = col ? col.hex : '#f1f1ec', picked = pickedIdx(q, L), sk = q.id + '#' + sh.i, on = !!(L.answers[sk] || {}).qty, lst = gdBrowse(L), own = gdList(L), famOn = !!gdUpg(L), isStd = sh.i === own[0], other = !own.includes(sh.i), shFam = gdFam(sh.c);
   const modes = has3d(L) ? `<div class="ds-modes">${[['garage', 'Close-up on the house'], ['far', 'Whole house'], ['door', 'Just the door']].map(([k, t])=>`<button type="button" class="${gdMode === k ? 'on' : ''}" data-gd-mode="${k}">${t}</button>`).join('')}</div>` : '';
   const arrows = d=>`<button type="button" class="ds-arrow" data-gd-nav="${d}" aria-label="${d < 0 ? 'Back' : 'Next'}">${d < 0 ? '&lsaquo;' : '&rsaquo;'}</button>`;
   const stage = has3d(L) && gdMode !== 'door'
     ? `<div class="ds-view ds-house">${arrows(-1)}<div class="h3d-slot" data-h3d="${gdMode === 'far' ? 'far' : 'garage'}"${houseAttrs(L, { gd: sh.i })}></div>${arrows(1)}</div>`
     : `<div class="ds-view ds-gd">${arrows(-1)}<div class="gd-pic"><img src="${gdPic(sh.c.gd, hex, 900)}" alt="${esc(pn(sh.c.t))}"></div>${arrows(1)}</div>`;
-  const pickBtn = on ? '&#10003; This is their garage door (tap to undo)' : isStd && picked < 0 ? (famOn ? '&#10003; The upgrade from the pricing sheet (tap to choose it)' : '&#10003; Standard — comes with the home (tap to choose it)') : 'Choose this door';
+  const pickBtn = on ? '&#10003; This is their garage door (tap to undo)' : other ? (shFam ? 'Choose this door (adds the upgrade to the pricing sheet)' : famOn ? 'Choose this door (takes the upgrade off the pricing sheet)' : 'Choose this door') : isStd && picked < 0 ? (famOn ? '&#10003; The upgrade from the pricing sheet (tap to choose it)' : '&#10003; Standard — comes with the home (tap to choose it)') : 'Choose this door';
   return `<div class="ds">${modes}${stage}
-    <div class="ds-name"><b>${view === 'customer' ? 'Haas · ' : 'Haas ' + esc(sh.c.model) + ' · '}${esc(sh.c.desc)}</b><small>${lst.indexOf(sh.i) + 1} of ${lst.length}${famOn ? ' · upgrade added on the pricing sheet' : isStd ? ' · Alden standard, no charge' : ''} · ${esc(col ? col.t + (pickedIdx(qById('gdcolor'), L) < 0 ? ' (standard)' : '') : 'no color picked yet')}</small></div>
+    <div class="ds-name"><b>${view === 'customer' ? 'Haas · ' : 'Haas ' + esc(sh.c.model) + ' · '}${esc(sh.c.desc)}</b><small>${lst.indexOf(sh.i) + 1} of ${lst.length}${other ? (shFam ? ' · upgrade, costs extra' : ' · standard door, no charge') : famOn ? ' · upgrade added on the pricing sheet' : isStd ? ' · Alden standard, no charge' : ''} · ${esc(col ? col.t + (pickedIdx(qById('gdcolor'), L) < 0 ? ' (standard)' : '') : 'no color picked yet')}</small></div>
     <div class="ds-pick"><button type="button" class="btn ${on || (isStd && picked < 0) ? '' : 'primary'}" data-bt-tog="${esc(sk)}" ${lock ? 'disabled' : ''}>${pickBtn}</button></div>
-    <div class="ds-strip">${lst.map(i=>[q.c[i], i]).map(([c, i])=>`<button type="button" class="ds-thumb gd-thumb ${i === sh.i ? 'cur' : ''} ${(L.answers[q.id + '#' + i] || {}).qty || (i === lst[0] && picked < 0) ? 'on' : ''}" data-gd-go="${i}" title="${esc(pn(c.t))}"><img src="${gdPic(c.gd, hex, 240)}" alt=""><span>${view === 'customer' ? lst.indexOf(i) + 1 : esc(gdShort(q, i))}${i === 0 ? ' · std' : ''}</span></button>`).join('')}</div>
+    <div class="ds-strip">${lst.map(i=>[q.c[i], i]).map(([c, i])=>`<button type="button" class="ds-thumb gd-thumb ${i === sh.i ? 'cur' : ''} ${(L.answers[q.id + '#' + i] || {}).qty || (i === own[0] && picked < 0) ? 'on' : ''} ${gdFam(c) && !own.includes(i) ? 'gd-up' : ''}" data-gd-go="${i}" title="${esc(pn(c.t))}"><img src="${gdPic(c.gd, hex, 240)}" alt=""><span>${view === 'customer' ? lst.indexOf(i) + 1 : esc(gdShort(q, i))}${i === 0 ? ' · std' : ''}</span></button>`).join('')}</div>
     <div class="q-sub">Haas Door 600 series (through Shank Door). The pictures are drawn from Haas's panel and window layouts; windows are single pane unless double pane glass is added below.</div></div>`;
 }
 // the big door: white casing, soft shadow, plain wall (a tiled siding photo behind it, and painting the door, were tried and dropped)
@@ -1459,10 +1465,10 @@ function doorStage(q, L, lock){
   const shown = doorShown(L); if(!shown) return '';
   const paint = paintNow(L), sq = qById('fdstyle'), sk = 'fdstyle#' + shown.i, on = !!(L.answers[sk] || {}).qty, name = shown.c.t.replace('Therma-Tru Smooth-Star ', '');
   const head = `${q.id === 'fdstyle' ? doorModes(L) : ''}${doorView(L, shown.c, paint, anim)}
-    <div class="ds-name"><b>${esc(pn(name))}</b><small>${shown.i + 1} of ${sq.c.length}</small></div>`;
+    <div class="ds-name"><b>${esc(pn(fd8(L) ? fdLabel(shown.c, L).replace('Therma-Tru Smooth-Star ', '') : name))}</b><small>${shown.i + 1} of ${sq.c.length}${fd8(L) ? " · 8' door (picked at Pricing)" : ''}</small></div>`;
   if(q.id === 'fdstyle') return `<div class="ds">${head}
       <div class="ds-pick"><button type="button" class="btn ${on ? '' : 'primary'}" data-bt-tog="${esc(sk)}" ${lock ? 'disabled' : ''}>${on ? '&#10003; This is their door (tap to undo)' : 'Choose this door'}</button></div>
-      <div class="ds-strip">${sq.c.map((c, i)=>`<button type="button" class="ds-thumb ${i === shown.i ? 'cur' : ''} ${(L.answers['fdstyle#' + i] || {}).qty ? 'on' : ''}" data-door-go="fdstyle|${i}" title="${esc(pn(c.t))}"><img src="${esc(c.img)}" alt="" loading="lazy"><span>${view === 'customer' ? i + 1 : esc(c.model)}</span></button>`).join('')}</div>
+      <div class="ds-strip">${sq.c.map((c, i)=>`<button type="button" class="ds-thumb ${i === shown.i ? 'cur' : ''} ${(L.answers['fdstyle#' + i] || {}).qty ? 'on' : ''}" data-door-go="fdstyle|${i}" title="${esc(pn(c.t))}"><img src="${esc(c.img)}" alt="" loading="lazy"><span>${view === 'customer' ? i + 1 : esc(fdModel(c, L))}</span></button>`).join('')}</div>
       <div class="q-sub">Doors come white and are painted; the colour code goes under Front Door Color.${view === 'customer' ? '' : ` <a href="https://www.thermatru.com/${/^S1[LR]?$/.test(shown.c.model) ? 'search?q=' : 'explore-products/door-style/'}${esc(shown.c.model)}" target="_blank" rel="noopener">This door on Therma-Tru's site</a>.`}</div></div>`;
   const ok = q.id + '#0', oa = L.answers[ok] || {};
   return `<div class="ds">${head}
@@ -1838,6 +1844,9 @@ const idNote = L=>{
   const n = id8Count(L); if(!n) return '';
   const q = qById('idstyle'), i = q ? q.c.findIndex((c, j)=>(L.answers['idstyle#' + j] || {}).qty) : -1, c = i >= 0 ? q.c[i] : null, pic = c && idPrimedImg(c.t);
   return `<div class="ff-note" style="display:flex;gap:12px;align-items:center">${pic ? `<img src="${esc(pic)}" alt="8' ${esc(c.t)} door" style="height:180px;width:auto;border:1px solid #e5e0d5;background:#fff;flex:none;padding:4px">` : ''}<div><b>${n} interior door${n === 1 ? ' is' : 's are'} 8' tall</b> (picked at Pricing). The 8' door${n === 1 ? ' comes' : 's come'} as the primed stile &amp; rail version of the style picked here${pic ? ` — this is the 8' ${esc(c.t)}` : ' (pick a style to see it)'}.</div></div>`; };
+/* 8' front door model on the Selections screen too (owner, 2026-12-21: "if it's a standard 8' door or added 8' exterior door needs the 8'
+   model number"): fd8 = BT 231 "Standard 8' front door" or "8' front door allowance" picked → S4810 shows as S84810 in the door picker. */
+const fdModel = (c, L)=>c.model && L && fd8(L) ? c.model.replace(/^S/, 'S8') : c.model;
 const fdLabel = (c, L)=>fd8(L) ? c.t.replace(c.model, c.model.replace(/^S/, 'S8')) + " (8' door)" : c.t;
 /* First floor bigger / smaller → flooring reminder (owner, 2026-12-21: "adding square footage to first floor or making it smaller should
    effect the flooring calculator, should have a note about the added square footage on that question to remind them"). Sums BT 248's
@@ -4161,7 +4170,7 @@ document.addEventListener('click', async e=>{
   const mx = t.closest('[data-mix]'); if(mx){ mixOpen[mx.dataset.mix] = !mixOpen[mx.dataset.mix]; const y = window.scrollY; render(); window.scrollTo(0, y); return; }
   const gm = t.closest('[data-gd-mode]'); if(gm){ gdMode = gm.dataset.gdMode; const y = window.scrollY; render(); window.scrollTo(0, y); return; }
   const gn = t.closest('[data-gd-nav]'), gg = t.closest('[data-gd-go]');
-  if(gn || gg){ const q = qById('gdstyle'); if(!q) return; const lst = gdList(L), pk = pickedIdx(q, L), cur = gdAt != null && lst.includes(gdAt) ? gdAt : pk >= 0 ? pk : lst[0], ps = Math.max(0, lst.indexOf(cur)); gdAt = gn ? lst[(ps + Number(gn.dataset.gdNav) + lst.length) % lst.length] : Number(gg.dataset.gdGo); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
+  if(gn || gg){ const q = qById('gdstyle'); if(!q) return; const lst = gdBrowse(L), pk = pickedIdx(q, L), cur = gdAt != null && lst.includes(gdAt) ? gdAt : pk >= 0 ? pk : lst[0], ps = Math.max(0, lst.indexOf(cur)); gdAt = gn ? lst[(ps + Number(gn.dataset.gdNav) + lst.length) % lst.length] : Number(gg.dataset.gdGo); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
   const dm = t.closest('[data-door-mode]'); if(dm){ doorMode = dm.dataset.doorMode; const y = window.scrollY; render(); window.scrollTo(0, y); return; }
   const dn = t.closest('[data-door-nav]'), dg = t.closest('[data-door-go]');
   if(dn || dg){ const [qid, v] = (dn ? dn.dataset.doorNav : dg.dataset.doorGo).split('|'), q = qById(qid); if(!q) return;
@@ -4184,6 +4193,11 @@ document.addEventListener('click', async e=>{
     if(c.grp && tg && !a.qty) q.c.forEach((x, j)=>{ if(x.grp === c.grp && q.id + '#' + j !== k) delete L.answers[q.id + '#' + j]; });
     a.qty = tg ? (a.qty ? 0 : 1) : Math.max(0, Math.min(99, a.qty + Number(stp.dataset.d)));
     if(q.id === 'fdstyle' && a.qty && tg) setTimeout(()=>askGlass(L), 0);
+    if(q.id === 'gdstyle' && tg && a.qty && gdFam(c) !== gdUpg(L)){ const uq = qById('gdupg');   // the door's kind goes on the pricing sheet
+      if(uq){ uq.c.forEach((x, j)=>{ delete L.answers['gdupg#' + j]; }); const j = uq.c.findIndex(x=>x.fam === gdFam(c)); if(j >= 0) L.answers['gdupg#' + j] = { qty:1, price:choicePrice(uq, j, L) }; markOwn(L, uq); } }
+    if(q.id === 'gdcolor' && tg && a.qty){ const wq = qById('gdwood');
+      if(wq && c.wood && !gdWood(L)){ L.answers['gdwood#0'] = { qty:1, price:choicePrice(wq, 0, L) }; markOwn(L, wq); }
+      if(wq && !c.wood && gdWood(L)){ wq.c.forEach((x, j)=>{ delete L.answers['gdwood#' + j]; }); } }
     if(q.id === 'fdcolor' && c.hex){ a.label = c.short + ' ' + c.num; a.hex = c.hex; a.num = c.num; }
     if(a.qty) L.answers[k] = a; else delete L.answers[k];
     const closeRow = tg && a.qty && q.one && !c.side && !c.unit && !c.txt && !isAllow(q, c) && modeOf() !== 'guide' && qOpen && qOpen.id === q.id;
