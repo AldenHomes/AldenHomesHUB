@@ -1205,6 +1205,10 @@ function patioChoices(bt, list){
   if(bt === '246') return [{ t:'Standard vault/cathedral ceiling', p:0, unit:'' }, ...list];
   /* SELECTIONS MEETING (owner, 2026-12-03) */
   // trim package: one of three styles (same cost), the trim colour typed, and the molding (BT 222 moved here)
+  /* SHOWER SEAT (owner, 2026-12-21): BT 263 / 303 / 343 — default "Standard corner seat" (stdOf, printed), BT's "Upg. to corian seat" kept
+     at its index, then "Corian seat (no charge)" and a typed "Seat color" box (side, so typing doesn't clear the pick). One pick. */
+  if(['263', '303', '343'].includes(bt)) return list.map(c=>({ ...c })).concat([{ t:'Corian seat (no charge)', p:0, unit:'' },
+    { t:'Seat color', p:0, unit:'', txt:true, side:true, ph:'Type the seat color' }]);
   if(bt === '218') return [{ t:'Traditional trim', p:0, unit:'' }, { t:'Beaded trim', p:0, unit:'' }, { t:'Square trim', p:0, unit:'' },
     { t:'Trim color', p:0, unit:'', txt:true, side:true, ph:'Paint color, or white' }, { t:'Molding', p:0, unit:'', txt:true, side:true, ph:'Any molding they want (crown, etc.)' }];
   // shelving: superslide wire shelving throughout is standard (stdOf); extra is per linear foot
@@ -1568,7 +1572,7 @@ function buildCatalog(cat){
     const line = s.line || (twins[s.bt + '|' + s.t] ? 'ALDEN' : '');
     const tw = BATHS.includes(sec.id) ? s.t.replace(/\s*-\s*(Master|Main|Third|Powder) (Bath|Room).*$/i, '').trim() : '';
     const std = STD_FIRST[s.bt] || [];
-    sec.qs.push({ id, bt:s.bt, num, t:faucPlural(s.bt, sec.id, ({ '764':'Finish Attic Room', '768':'Enlarge Attic Room', '790':'Flooring' })[s.bt] || s.t), cc:s.cc, line, room:sec, opt:1, type:'bt', tw, one: std.length > 0 || !!PHOTO_SETS[s.bt] || FAUCET_ONE.includes(FAUCET_KIND[s.bt]) || !!KITCHEN_KIND[s.bt] || s.bt === '522' || TILE_BT.includes(s.bt) || ['218', '460', '538', '545', '728', '140', '152', '526', '600', '640', '608', '701', '740', '764', '766', '768', '182', '248', '724'].includes(s.bt), photo: !!PHOTO_SETS[s.bt] || !!FAUCET_KIND[s.bt] || !!KITCHEN_KIND[s.bt] || s.bt === '522' || TILE_BT.includes(s.bt), want: !!WANT_FIRST[s.bt], vesta: !!(PHOTO_SETS[s.bt] || {}).none, fauc: !!FAUCET_KIND[s.bt] || !!KITCHEN_KIND[s.bt], mix: ['hwset', 'hwset-m', 'hwadd', 'hook'].includes(FAUCET_KIND[s.bt]), v1: PRICING_BT.has(num) || /lot premium/i.test(s.t) ? 1 : 0,
+    sec.qs.push({ id, bt:s.bt, num, t:faucPlural(s.bt, sec.id, ({ '764':'Finish Attic Room', '768':'Enlarge Attic Room', '790':'Flooring' })[s.bt] || s.t), cc:s.cc, line, room:sec, opt:1, type:'bt', tw, one: std.length > 0 || !!PHOTO_SETS[s.bt] || FAUCET_ONE.includes(FAUCET_KIND[s.bt]) || !!KITCHEN_KIND[s.bt] || s.bt === '522' || TILE_BT.includes(s.bt) || ['263', '303', '343', '218', '460', '538', '545', '728', '140', '152', '526', '600', '640', '608', '701', '740', '764', '766', '768', '182', '248', '724'].includes(s.bt), photo: !!PHOTO_SETS[s.bt] || !!FAUCET_KIND[s.bt] || !!KITCHEN_KIND[s.bt] || s.bt === '522' || TILE_BT.includes(s.bt), want: !!WANT_FIRST[s.bt], vesta: !!(PHOTO_SETS[s.bt] || {}).none, fauc: !!FAUCET_KIND[s.bt] || !!KITCHEN_KIND[s.bt], mix: ['hwset', 'hwset-m', 'hwadd', 'hook'].includes(FAUCET_KIND[s.bt]), v1: PRICING_BT.has(num) || /lot premium/i.test(s.t) ? 1 : 0,
       // shower options: BuilderTrend's "Custom Shower" is left off (owner: a custom item covers it)
       c:splitChoices(s.bt, [...std.map(t=>({ t, p:0, unit:'' })), ...s.c.filter(c=>!(/^Shower Options/i.test(s.t) && /^custom shower$/i.test(String(c.t).trim())))]).map(c=>({ t:c.t, p:c.p, p0:c.p, grp:c.grp, k:c.k, typed:c.typed, credit:c.credit, side:c.side, rate:c.rate, ft:c.ft, lv:c.lv, mv:c.mv, img:c.img, brand:c.brand, note:c.note, model:c.model, fins:c.fins, disp:c.disp, sub:c.sub, kf:c.kf, up:c.up, kitm:c.kitm, kit:c.kit, gb:c.gb, show:c.show, noimg:c.noimg, txt:c.txt, ph:c.ph,
         ...(!c.img && CHOICE_IMG[s.bt] ? (m=>m ? { ...(m[1] ? { img:MISC + m[1] + '.jpg' } : {}), ...(m[2] ? { spec:m[2] } : {}), ...(m[3] ? { show:m[3] } : {}), ...(m[4] ? { noimg:m[4] } : {}) } : {})(CHOICE_IMG[s.bt].find(([re])=>re.test(String(c.t).trim()))) : {}), unit: c.unit === 'ft' || c.unit === 'sq ft' ? c.unit : c.unit === '' ? '' : /sq\.? ?ft|\/ ?sf\b|per sf/i.test(c.t) ? 'sq ft' : /\blf\b|linear|per ft|\/ ?ft\b/i.test(c.t) ? 'ft' : '' })) });
@@ -1811,6 +1815,7 @@ const stdOf = (q, L)=>mmPorch(q, L) ? { label:'L10 composite front porch', idx: 
   : q.bt === '790' ? { label: floorL10(L) ? 'LVP Level 10 (standard for this home)' : 'Standard flooring (vinyl / carpet)', keep:true }
   : q.bt === '175' ? { label:'2 standard hose bibs', keep:true }
   : q.bt === '200' && isForge(L) ? { label:"8' interior doors (standard on the Forge)", order:true }
+  : ['263', '303', '343'].includes(q.bt) ? { label:'Standard corner seat', order:true }
   : DEF_LABEL[q.bt] && q.v1 ? { label:DEF_LABEL[q.bt] } : null;
 /* Flooring areas (owner, 2026-10-19): like the calculator's rows — each added area is a type + level with its sq ft; the form
    below adds another (the same type + level again adds to its sq ft). */
@@ -1980,7 +1985,7 @@ function lines(L){
       out.push({ key:k, q, where:'', label:(q.col && FAUCET_COUNT[q.room.id] ? c.t + ' — ' + FAUCET_COUNT[q.room.id] : q.ceil ? ceilLabel(L, c, a.qty) : (q.fauc || q.sh || c.gb) && (c.model || c.kit) ? orderLabel(q, c, L) : q.id === 'fdcolor' ? 'Benjamin Moore ' + (a.label || '(name to come)') : c.txt ? c.t + ': ' + (a.label || '') : q.id === 'fdstyle' && c.model ? fdLabel(c, L) : q.id === 'idstyle' ? idLabel(c, L) : c.spec ? (c.show || c.t) + ' — ' + c.spec : c.t) + (c.unit ? ' · ' + a.qty.toLocaleString('en-US') + ' ' + c.unit : a.qty > 1 && !c.ceilAdd ? ' × ' + a.qty : ''), price:a.price * a.qty, cost:0, std:false, count:a.qty, tbd: c.kf ? optPrice(headPriceKey(c, L, q)) == null : c.k ? optPrice(c.k) == null : c.ceilAdd ? ceilFt() == null : c.p == null });
       });
       const so = stdOf(q, L);
-      if(so && so.order && !q.c.some((c, i)=>(L.answers[q.id + '#' + i] || {}).qty)){
+      if(so && so.order && !q.c.some((c, i)=>!c.side && (L.answers[q.id + '#' + i] || {}).qty)){   // a side add-on (e.g. a typed seat color) keeps the standard
         const c = so.idx >= 0 ? q.c[so.idx] : null;   // a default that isn't one of the choices (sump pit) prints its own label
         if(q.bt === '150'){ const pq = ALL_QS.find(x=>x.bt === '780') || q;   // the painted garage prints under Interior Paint (owner, 2026-12-03)
           out.push({ key:q.id + '#std', q:pq, where:'', label:'Garage painted — same color as the house interior', price:0, cost:0, std:true, count:1 }); }
