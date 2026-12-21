@@ -98,6 +98,48 @@
   }
   .fullscreen-hint:hover{background:rgba(30,32,34,.88);}
   .catalog-overlay:not(.inline-mode) .fullscreen-hint{display:none;}
+
+  /* MAGAZINE LOOK (owner, 2026-12-21: "feel like you are paging through a magazine… slightly askew so it looks like it was set down"):
+     the page sits on a warm table top, tilted a touch, with the pages still to come peeking out behind it; turning a page flips it over
+     the spine on the left; "Download this page" tears the page out. */
+  .catalog-stage{perspective:2200px;}
+  .catalog-overlay .catalog-stage, .catalog-overlay.inline-mode .catalog-stage{
+    background:
+      radial-gradient(ellipse at 50% 42%, rgba(255,240,220,.22), rgba(0,0,0,0) 62%),
+      radial-gradient(ellipse at 50% 50%, rgba(0,0,0,0) 55%, rgba(0,0,0,.28) 100%),
+      repeating-linear-gradient(92deg, rgba(255,255,255,.035) 0 3px, rgba(0,0,0,.035) 3px 5px, rgba(0,0,0,0) 5px 13px),
+      repeating-linear-gradient(88deg, rgba(0,0,0,.05) 0 1px, rgba(0,0,0,0) 1px 37px),
+      linear-gradient(180deg, #8c6d52, #7b5d44);
+  }
+  .book{position:relative; display:inline-block; line-height:0; transform:rotate(-1.6deg); transition:transform .35s ease;}
+  .book.zoomed{transform:none;}
+  .catalog-stage .book canvas, .catalog-overlay.inline-mode .catalog-stage .book canvas{box-shadow:none; border-radius:1px;}
+  .book canvas{position:relative; z-index:2;}
+  .book .spine{position:absolute; left:0; top:0; bottom:0; width:28px; z-index:3; pointer-events:none;
+    background:linear-gradient(90deg, rgba(0,0,0,.20), rgba(0,0,0,.06) 35%, rgba(0,0,0,0));}
+  .book .stack{position:absolute; inset:0; z-index:1; pointer-events:none; background:#fbfaf6; border-radius:1px;
+    box-shadow:0 0 0 1px rgba(0,0,0,.08);}
+  .book .stack.s1{transform:translate(4px,3px);} .book .stack.s2{transform:translate(8px,6px);} .book .stack.s3{transform:translate(12px,9px);}
+  .book .stack.off{visibility:hidden;}
+  .book .stack.last{box-shadow:0 0 0 1px rgba(0,0,0,.08), 6px 18px 34px rgba(0,0,0,.45), 2px 4px 8px rgba(0,0,0,.25); visibility:visible;}
+  .book.zoomed .stack, .book.zoomed .spine{opacity:0;}
+  .leaf{position:absolute; left:0; top:0; z-index:5; transform-origin:0 50%; transform-style:preserve-3d; pointer-events:none; line-height:0;}
+  .leaf > *{position:absolute; inset:0; backface-visibility:hidden; -webkit-backface-visibility:hidden;}
+  .leaf img{width:100%; height:100%; display:block;}
+  .leaf .back{transform:rotateY(180deg); background:#f7f5ef; box-shadow:inset -18px 0 30px rgba(0,0,0,.10);}
+  .leaf .shade{background:linear-gradient(90deg, rgba(0,0,0,0) 30%, rgba(0,0,0,.30)); opacity:0;}
+  .tear{position:absolute; left:0; top:0; z-index:6; pointer-events:none; line-height:0; filter:drop-shadow(0 14px 22px rgba(0,0,0,.35));}
+  .tear img, .stub img{width:100%; height:100%; display:block;}
+  .stub{position:absolute; left:0; top:0; z-index:4; pointer-events:none; line-height:0;}
+  .under{position:absolute; left:0; top:0; z-index:3; pointer-events:none; line-height:0;}
+  .catalog-bottombar{flex-wrap:wrap;}
+  .page-dl{background:none; border:1px solid currentColor; color:inherit; font:inherit; font-weight:600; border-radius:16px; padding:6px 14px;
+    cursor:pointer; display:inline-flex; align-items:center; gap:6px; opacity:.85;}
+  .page-dl:hover{opacity:1;}
+  .page-dl:disabled{opacity:.4; cursor:default;}
+  .dl-toast{position:absolute; left:50%; bottom:18px; transform:translateX(-50%); background:rgba(30,32,34,.85); color:#fff; padding:9px 16px;
+    border-radius:18px; font-size:14px; z-index:7; pointer-events:none; opacity:0; transition:opacity .3s; white-space:nowrap;}
+  .dl-toast.on{opacity:1;}
 </style>
 </head>
 <body>
@@ -120,7 +162,8 @@
     </div>
     <div class="catalog-stage" id="catalogStage">
       <div class="catalog-loading" id="catalogLoading">Loading catalog…</div>
-      <canvas id="catalogCanvas" style="display:none;"></canvas>
+      <div class="book" id="book"><div class="stack s3"></div><div class="stack s2"></div><div class="stack s1"></div><canvas id="catalogCanvas" style="display:none;"></canvas><div class="spine"></div></div>
+      <div class="dl-toast" id="dlToast"></div>
       <button class="catalog-nav-btn prev" id="catalogPrev" title="Previous page">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M15 18l-6-6 6-6"/></svg>
       </button>
@@ -133,7 +176,11 @@
       </button>
     </div>
     <div class="catalog-bottombar" id="catalogBottombar" style="display:none;">
-      Page <span id="catalogPageCurrent">1</span> of <span id="catalogPageCount">—</span>
+      <span>Page <span id="catalogPageCurrent">1</span> of <span id="catalogPageCount">—</span></span>
+      <button class="page-dl" id="pageDl" type="button" title="Tear this page out and save it as a PDF">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 3v12M6 11l6 6 6-6M4 21h16"/></svg>
+        Download this page
+      </button>
     </div>
   </div>
 
@@ -287,7 +334,7 @@ async function openCatalog(url, name){
       disableRange: true,
       disableStream: true,
     });
-    pdfDoc = await task.promise;
+    pdfDoc = await task.promise; packetUrl = url; packetName = name || 'Sales Packet'; pdfBytes = null;
     currentPage = 1;
     document.getElementById('catalogPageCount').textContent = pdfDoc.numPages;
     document.getElementById('catalogPageCurrent').textContent = 1;
@@ -329,7 +376,7 @@ function renderPage(num){
     page.render({ canvasContext: ctx, viewport }).promise.then(()=>{
       rendering = false;
       document.getElementById('catalogPageCurrent').textContent = num;
-      updateNavButtons();
+      updateNavButtons(); updateStack();
       if(renderQueued !== null){
         const q = renderQueued; renderQueued = null;
         renderPage(q);
@@ -346,9 +393,8 @@ function updateNavButtons(){
 function goToPage(num){
   if(!pdfDoc) return;
   num = Math.max(1, Math.min(pdfDoc.numPages, num));
-  currentPage = num;
-  resetZoom();
-  renderPage(num);
+  if(num === currentPage) return;
+  turnTo(num);
 }
 
 document.getElementById('catalogPrev').addEventListener('click', ()=>goToPage(currentPage-1));
@@ -409,6 +455,7 @@ function applyZoomTransform(){
   const canvas = document.getElementById('catalogCanvas');
   clampPan();
   canvas.style.transform = `translate(${panX}px, ${panY}px) scale(${zoomScale})`;
+  document.getElementById('book').classList.toggle('zoomed', zoomScale > 1.02);
   canvas.style.transformOrigin = 'center center';
   canvas.style.cursor = zoomScale > 1.02 ? 'grab' : '';
 }
@@ -529,6 +576,177 @@ document.addEventListener('mouseup', ()=>{
 });
 
 window.addEventListener('resize', ()=>{ if(pdfDoc){ resetZoom(); renderPage(currentPage); } });
+
+/* ============================================================
+   MAGAZINE: page turns, the stack of pages behind, tear-out download (owner, 2026-12-21)
+   ============================================================ */
+let packetUrl = '', packetName = '', pdfBytes = null, flipping = false;
+const calm = ()=>window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+const wait = ms=>new Promise(r=>setTimeout(r, ms));
+
+// pages still to come peek out behind the page (up to three sheets)
+function updateStack(){
+  if(!pdfDoc) return;
+  const left = pdfDoc.numPages - currentPage, st = document.querySelectorAll('#book .stack');
+  // s3, s2, s1: show as many as there are pages left; the deepest one shown carries the drop shadow
+  const show = Math.min(3, left);
+  st.forEach((el, i)=>{ const depth = 3 - i; el.classList.toggle('off', depth > show); el.classList.toggle('last', depth === show); });
+  const book = document.getElementById('book');
+  book.style.filter = show === 0 ? 'drop-shadow(4px 14px 20px rgba(0,0,0,.40))' : '';
+}
+
+// draw page num into a new canvas sized the same way the viewer sizes the page
+async function renderInto(num){
+  const page = await pdfDoc.getPage(num);
+  const rect = document.getElementById('catalogStage').getBoundingClientRect();
+  const base = page.getViewport({ scale:1 }), dpr = window.devicePixelRatio || 1;
+  let scale = Math.min(rect.width * 0.92 / base.width, rect.height * 0.92 / base.height) * dpr;
+  scale = Math.max(0.5, Math.min(scale, 8));
+  const vp = page.getViewport({ scale }), c = document.createElement('canvas');
+  c.width = vp.width; c.height = vp.height;
+  c.cssW = vp.width / dpr; c.cssH = vp.height / dpr;
+  await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
+  return c;
+}
+function showCanvas(src, num){
+  const cv = document.getElementById('catalogCanvas');
+  cv.width = src.width; cv.height = src.height;
+  cv.style.width = src.cssW + 'px'; cv.style.height = src.cssH + 'px';
+  cv.getContext('2d').drawImage(src, 0, 0);
+  currentPage = num;
+  document.getElementById('catalogPageCurrent').textContent = num;
+  updateNavButtons(); updateStack();
+}
+function snapImg(c, clear){ const i = new Image(); i.src = clear ? c.toDataURL('image/png') : c.toDataURL('image/jpeg', 0.9); return i; }   // clear: keep the see-through part (torn pieces)
+function place(el, w, h, book){
+  // centred on the page underneath (pages can be different sizes, e.g. the 11x17 map and the letter brochures)
+  const bw = book.offsetWidth, bh = book.offsetHeight;
+  el.style.width = w + 'px'; el.style.height = h + 'px';
+  el.style.left = ((bw - w) / 2) + 'px'; el.style.top = ((bh - h) / 2) + 'px';
+}
+
+async function turnTo(num){
+  if(flipping) return;
+  const cv = document.getElementById('catalogCanvas'), book = document.getElementById('book');
+  resetZoom();
+  if(calm() || cv.style.display === 'none'){ currentPage = num; renderPage(num); return; }
+  flipping = true;
+  try{
+    const fwd = num > currentPage;
+    const old = document.createElement('canvas'); old.width = cv.width; old.height = cv.height;
+    old.getContext('2d').drawImage(cv, 0, 0); old.cssW = cv.offsetWidth; old.cssH = cv.offsetHeight;
+    const next = await renderInto(num);
+    const leaf = document.createElement('div'); leaf.className = 'leaf';
+    const face = fwd ? old : next;
+    leaf.innerHTML = '<div class="front"></div><div class="back"></div><div class="shade"></div>';
+    leaf.querySelector('.front').appendChild(snapImg(face));
+    const ms = 720;
+    if(fwd){
+      showCanvas(next, num);                 // the new page is already underneath
+      book.appendChild(leaf); place(leaf, old.cssW, old.cssH, book);
+      const a = leaf.animate([
+        { transform:'rotateY(0deg)' },
+        { transform:'rotateY(-70deg) translateZ(30px)', offset:.45 },
+        { transform:'rotateY(-180deg)' }], { duration:ms, easing:'cubic-bezier(.45,.05,.35,1)' });
+      leaf.querySelector('.shade').animate([{ opacity:0 }, { opacity:1, offset:.45 }, { opacity:0 }], { duration:ms });
+      leaf.animate([{ opacity:1 }, { opacity:1, offset:.8 }, { opacity:0 }], { duration:ms });
+      await a.finished;
+    } else {
+      book.appendChild(leaf); place(leaf, next.cssW, next.cssH, book);
+      leaf.style.transform = 'rotateY(-180deg)';
+      const a = leaf.animate([
+        { transform:'rotateY(-180deg)', opacity:0 },
+        { transform:'rotateY(-150deg)', opacity:1, offset:.15 },
+        { transform:'rotateY(-70deg) translateZ(30px)', offset:.6 },
+        { transform:'rotateY(0deg)', opacity:1 }], { duration:ms, easing:'cubic-bezier(.45,.05,.35,1)' });
+      leaf.querySelector('.shade').animate([{ opacity:0 }, { opacity:1, offset:.6 }, { opacity:0 }], { duration:ms });
+      await a.finished;
+      showCanvas(next, num);
+    }
+    leaf.remove();
+  }catch(e){ console.error(e); renderPage(num); }
+  flipping = false;
+}
+
+/* ---------- tear out one page ---------- */
+// a ragged line down the page's left side, a little in from the spine
+function tornEdge(h, x0, seed){
+  const pts = []; let y = 0, s = seed;
+  const rnd = ()=>{ s = (s * 9301 + 49297) % 233280; return s / 233280; };
+  while(y < h){ pts.push([x0 + (rnd() - .5) * 10, y]); y += 5 + rnd() * 9; }
+  pts.push([x0 + (rnd() - .5) * 10, h]);
+  return pts;
+}
+async function loadPdfLib(){
+  if(window.PDFLib) return window.PDFLib;
+  await new Promise((ok, no)=>{ const t = document.createElement('script'); t.src = 'https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js'; t.onload = ok; t.onerror = no; document.head.appendChild(t); });
+  return window.PDFLib;
+}
+function toast(t, ms){ const el = document.getElementById('dlToast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(()=>el.classList.remove('on'), ms || 2600); }
+
+async function onePagePdf(n){
+  const PDFLib = await loadPdfLib();
+  if(!pdfBytes) pdfBytes = await fetch(packetUrl).then(r=>{ if(!r.ok) throw new Error('fetch'); return r.arrayBuffer(); });
+  const src = await PDFLib.PDFDocument.load(pdfBytes), out = await PDFLib.PDFDocument.create();
+  const [pg] = await out.copyPages(src, [n - 1]); out.addPage(pg);
+  return new Blob([await out.save()], { type:'application/pdf' });
+}
+
+async function tearOut(){
+  if(!pdfDoc || flipping) return;
+  const btn = document.getElementById('pageDl'), n = currentPage;
+  const cv = document.getElementById('catalogCanvas'), book = document.getElementById('book');
+  btn.disabled = true; flipping = true; resetZoom();
+  const making = onePagePdf(n);                 // start the file while the page tears
+  try{
+    if(!calm() && cv.style.display !== 'none'){
+      const W = cv.offsetWidth, H = cv.offsetHeight, k = cv.width / W, edge = tornEdge(H, 16, n * 77 + 13);
+      // the torn piece: everything right of the ragged line; the stub: the strip left in the spine
+      const piece = document.createElement('canvas'), stub = document.createElement('canvas');
+      piece.width = stub.width = cv.width; piece.height = stub.height = cv.height;
+      const clip = (ctx, keepRight)=>{ ctx.save(); ctx.beginPath(); ctx.scale(k, k);
+        ctx.moveTo(keepRight ? W : 0, 0); edge.forEach(([x, y])=>ctx.lineTo(x, y)); ctx.lineTo(keepRight ? W : 0, H); ctx.closePath(); ctx.clip();
+        ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(cv, 0, 0);
+        // a pale fibre line along the tear
+        ctx.restore(); ctx.save(); ctx.scale(k, k); ctx.beginPath(); edge.forEach(([x, y], i)=>i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+        ctx.strokeStyle = 'rgba(250,248,240,.95)'; ctx.lineWidth = 2.2; ctx.stroke(); ctx.restore(); };
+      clip(piece.getContext('2d'), true); clip(stub.getContext('2d'), false);
+      // underneath: the next page (or a blank back cover on the last page)
+      const under = document.createElement('div'); under.className = 'under';
+      let nx = null; if(n < pdfDoc.numPages){ try{ nx = await renderInto(n + 1); }catch(e){} }
+      if(nx){ under.appendChild(snapImg(nx)); place(under, nx.cssW, nx.cssH, book); }
+      else { under.style.background = '#f7f5ef'; place(under, W, H, book); }
+      const st = document.createElement('div'); st.className = 'stub'; st.appendChild(snapImg(stub, true)); place(st, W, H, book);
+      const tp = document.createElement('div'); tp.className = 'tear'; tp.appendChild(snapImg(piece, true)); place(tp, W, H, book);
+      book.append(under, st, tp); cv.style.visibility = 'hidden';
+      tp.style.transformOrigin = '0% 0%';
+      await tp.animate([
+        { transform:'translate(0,0) rotate(0deg)' },
+        { transform:'translate(2px,-3px) rotate(-.6deg)', offset:.18 },
+        { transform:'translate(4px,2px) rotate(.4deg)', offset:.32 },
+        { transform:'translate(10px,-8px) rotate(-1.2deg)', offset:.45 },
+        { transform:'translate(' + (W * .9) + 'px,' + (-H * .55) + 'px) rotate(14deg)', opacity:.95, offset:.85 },
+        { transform:'translate(' + (W * 1.25) + 'px,' + (-H * .8) + 'px) rotate(22deg)', opacity:0 }],
+        { duration:1300, easing:'cubic-bezier(.5,0,.6,1)' }).finished;
+      tp.remove();
+      toast('Page ' + n + ' is downloading. It stays in the packet too.');
+      await wait(900);
+      // the page comes back so they can keep browsing
+      cv.style.visibility = ''; cv.animate([{ opacity:0 }, { opacity:1 }], { duration:450 });
+      st.remove(); await wait(450); under.remove();
+    }
+    const blob = await making;
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+    a.download = (packetName || 'Sales Packet').replace(/[\\/:*?"<>|]/g, '') + ' - page ' + n + '.pdf';
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href), 30000);
+  }catch(e){
+    console.error(e); cv.style.visibility = '';
+    document.querySelectorAll('#book .under, #book .stub, #book .tear').forEach(x=>x.remove());
+    toast("Couldn't make that page. Use the download link below for the whole packet.", 4000);
+  }
+  btn.disabled = false; flipping = false;
+}
+document.getElementById('pageDl').addEventListener('click', tearOut);
 </script>
 </body>
 </html>
