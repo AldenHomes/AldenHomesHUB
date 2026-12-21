@@ -467,8 +467,31 @@ function setLow(v,save){ low=!!v; if(save) try{ localStorage.setItem('liveMapLow
 addEventListener('storage',e=>{ if(e.key==='liveMapLow') setLow(e.newValue==='1'); });
 setLow(low);
 addEventListener('resize',size); size();
+/* ---------- model homes (owner, 2026-12-21): one home at a time, slowly turning, Previous / Next ---------- */
+const MODELS=SITE?[['Byte','Cyber Collection'],['Tera','Cyber Collection'],['Exa','Cyber Collection'],['Zetta','Cyber Collection']]:[['Anvil','The Cliffs'],['Artisan','The Cliffs'],['Rexmont','The Cliffs'],['Rivet','The Cliffs'],['Saber','The Cliffs']];
+const SHOW={on:false,i:0,g:null,spin:0}, SS=new T.Scene(), SC=new T.PerspectiveCamera(30,1,1,1500);
+SS.background=new T.Color('#dfe7ec'); SS.fog=new T.Fog('#dfe7ec',300,700);
+{ const h=new T.HemisphereLight('#f2f6fa','#b5ae8e',2.1), d=new T.DirectionalLight('#fff0d8',2.6); d.position.set(-60,90,70); d.castShadow=true; d.shadow.mapSize.set(2048,2048); const c=d.shadow.camera; c.left=-60; c.right=60; c.top=60; c.bottom=-60; c.near=10; c.far=300; d.shadow.bias=-.0006; d.shadow.normalBias=.6; SS.add(h,d);
+  const lawn=new T.Mesh(new T.CircleGeometry(75,64).rotateX(-Math.PI/2),new T.MeshStandardMaterial({ color:'#8fae5e', roughness:1 })); lawn.position.y=-.15; lawn.receiveShadow=true; SS.add(lawn);
+  const far=new T.Mesh(new T.CircleGeometry(900,48).rotateX(-Math.PI/2),new T.MeshStandardMaterial({ color:'#a9bb8a', roughness:1 })); far.position.y=-.4; SS.add(far); }
+const showLot=Object.keys(D.lots).map(Number).find(n=>!FLIP.has(n));
+function showBuild(){ if(SHOW.g){ SS.remove(SHOW.g); SHOW.g=null; } const [name,col]=MODELS[SHOW.i], h={ id:'model-'+name, lot:90000+SHOW.i, model:name, tasks:[], built:true, settle:'2000-01-01', L:D.lots[showLot] };
+  const p=parts(h,TODAY,0); p.glow=0; const g=buildHome(h,p);
+  /* the yard pieces follow the real ground of a lot: lay each one flat here */
+  g.traverse(o=>{ if(o.isMesh&&o.geometry.type==='PlaneGeometry'){ const a=o.geometry.attributes.position; let m=0; for(let i=0;i<a.count;i++) m+=a.getY(i); m/=a.count; for(let i=0;i<a.count;i++){ a.setZ(i,Math.min(a.getZ(i),27)); } for(let i=0;i<a.count;i++) a.setY(i,a.getY(i)-m+(o.material.polygonOffsetFactor<-2.7?.05:0)); a.needsUpdate=true; o.geometry.computeVertexNormals(); } if(o.isMesh){ o.castShadow=true; o.receiveShadow=true; } });
+  const w=new T.Group(); g.position.set(-1,0,-3); w.add(g); SS.add(w); SHOW.g=w;
+  $('showName').textContent=name; $('showSub').textContent=col+' · '+(SHOW.i+1)+' of '+MODELS.length; }
+function showOpen(){ SHOW.on=true; document.body.classList.add('showing'); closeInfo(); stopTour(); $('top').classList.remove('open'); showBuild(); }
+function showClose(){ SHOW.on=false; document.body.classList.remove('showing'); }
+function showStep(d){ SHOW.i=(SHOW.i+d+MODELS.length)%MODELS.length; SHOW.spin=0; showBuild(); }
+{ const u=document.createElement('div'); u.id='showUI'; u.className='card'; u.innerHTML='<button class="b sq" id="showPrev" aria-label="Previous home">&lsaquo;</button><div class="sn"><b id="showName"></b><span id="showSub"></span></div><button class="b sq" id="showNext" aria-label="Next home">&rsaquo;</button><button class="b" id="showX">Back to the map</button>'; document.body.appendChild(u);
+  const b=document.createElement('button'); b.className='b showbtn'; b.id='showBtn'; b.type='button'; b.textContent='View the model homes'; $('head').appendChild(b); b.onclick=e=>{ e.stopPropagation(); showOpen(); };
+  $('showPrev').onclick=()=>showStep(-1); $('showNext').onclick=()=>showStep(1); $('showX').onclick=showClose;
+  addEventListener('keydown',e=>{ if(!SHOW.on) return; e.stopImmediatePropagation(); if(e.key==='ArrowRight') showStep(1); else if(e.key==='ArrowLeft') showStep(-1); else if(e.key==='Escape') showClose(); },true);
+  let sx=null; addEventListener('pointerdown',e=>{ if(SHOW.on&&e.target===R.domElement) sx=e.clientX; }); addEventListener('pointerup',e=>{ if(SHOW.on&&sx!=null&&Math.abs(e.clientX-sx)>60) showStep(e.clientX<sx?1:-1); sx=null; }); }
+function showFrame(dt){ SHOW.spin+=dt*.22; if(SHOW.g) SHOW.g.rotation.y=SHOW.spin; SC.aspect=innerWidth/innerHeight; SC.updateProjectionMatrix(); const d=Math.max(108,112/SC.aspect); SC.position.set(0,d*.28,d); SC.lookAt(0,innerWidth<innerHeight?2:12,0); R.shadowMap.needsUpdate=true; R.render(SS,SC); }
 const v=new T.Vector3(); let t0=performance.now(), time=0, shp=0;
-function frame(n){ requestAnimationFrame(frame); if(PH&&n-t0<28) return; const dt=Math.max(0,Math.min(.06,(n-t0)/1000)); t0=n; time+=dt;
+function frame(n){ requestAnimationFrame(frame); if(PH&&n-t0<28) return; const dt=Math.max(0,Math.min(.06,(n-t0)/1000)); t0=n; time+=dt; if(SHOW.on){ showFrame(dt); return; }
   if(mode==='play'){ acc+=dt; clock=8+acc/.75*7; if(acc>.75){ acc=0; clock=8; if(day>=LAST) setMode('day'); else setDay(nextWork(day)); } } else if(mode==='live'){ const q=nowET(); clock=q.h; if(q.d!==TODAY) location.reload(); } else { clock+=dt*.1; if(clock>17.6) clock=6.6; }
   shp+=dt; if(shp>.4){ shp=0; sites.forEach(s=>s.jobs&&s.jobs.length&&shape(s,frac())); }
   if(tour&&time>tour.at){ const a=sites.filter(s=>s.crews.length), b=a.length?a:sites.filter(s=>s.p); if(!b.length){ stopTour(); } else { tour.i=(tour.i+1)%b.length; tour.at=time+9; pick(b[tour.i],true); $('tour').classList.add('on'); } }

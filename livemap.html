@@ -92,6 +92,12 @@
   #pick a.dev:hover{border-color:var(--navy);} #pick a.dev b{display:block; font-size:17px;} #pick a.dev span{display:block; margin-top:3px; color:var(--ink-soft); font-size:13.5px; line-height:1.4;}
   #pick .back{display:inline-block; margin-top:6px; color:var(--ink-soft); font-size:14px; font-weight:600; text-decoration:none;}
   #head .sw{margin-left:12px;}
+  #head .showbtn{display:block; width:100%; margin-top:10px; background:var(--navy); border-color:var(--navy); color:#fff;}
+  #showUI{position:fixed; z-index:25; left:50%; bottom:calc(var(--foot) + 18px); transform:translateX(-50%); display:none; align-items:center; gap:12px; padding:10px 12px; width:min(520px,calc(100% - 20px)); box-sizing:border-box;}
+  body.showing #showUI{display:flex;} body.showing #top, body.showing #bar, body.showing #tags, body.showing #info, body.showing #credit{display:none !important;}
+  #showUI .sn{flex:1; text-align:center; min-width:0;} #showUI .sn b{display:block; font-size:19px;} #showUI .sn span{display:block; font-size:12.5px; color:var(--ink-soft);}
+  #showUI .b.sq{width:44px; height:44px; font-size:24px; padding:0;} #showX{height:44px;}
+  @media(max-width:760px){ #showUI{flex-wrap:wrap;} #showX{flex:0 0 100%;} #head .showbtn{grid-column:1 / -1; height:40px;} }
   @media(max-width:1100px) and (min-width:761px){ #bar{width:calc(100% - var(--left) - 32px); left:calc(var(--left) + 8px); transform:none; gap:8px;} #top{width:270px;} #info{width:300px;} body.picked #top{display:none;} }
   @media(max-width:760px){
     #top{left:10px; right:10px; top:calc(10px + env(safe-area-inset-top)); width:auto; max-height:62%;}
@@ -185,7 +191,7 @@ const firebaseConfig = { apiKey:"AIzaSyDgANXWyuPfVq9OK_v-a-8rGgesCB-wzz4", authD
       if(!started){
         if(!h.length && !SITE.empty){ last = ''; return say('No ' + SITE.name + ' homes found yet.'); }
         started = true; last = key; window.CLIFFS.homes = h; window._lots = lots(h);
-        import('./livemap/scene.js?v=9').catch(err=>{ console.error('live map', err);
+        import('./livemap/scene.js?v=10').catch(err=>{ console.error('live map', err);
           say('The 3D map could not open on this device.<br>Check the connection and reopen the page. An older iPhone or iPad may need an iOS update.<br><br><a href="index.html">Back to the hub</a>'); });
       } else if(window.liveMap){
         last = key;
