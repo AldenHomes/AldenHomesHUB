@@ -2335,15 +2335,29 @@ function fillStartLists(keep){
   jobSel.innerHTML = open.length
     ? open.map(j=>`<option value="${esc(j.id)}">${esc(jobLabel(j) || 'Unnamed job')}${j.model ? ' — '+esc(j.model) : ''}${j.settle ? ' (settles '+fmtDate(j.settle)+')' : ''}</option>`).join('')
     : `<option value="">${jobsLoaded ? 'No houses without a schedule' : 'Loading houses…'}</option>`;
-  tplSel.innerHTML = templates.length
-    ? templates.map(t=>`<option value="${esc(t.id)}">${esc(templateLabel(t))}</option>`).join('')
-    : `<option value="">${templatesLoaded ? 'No templates yet: make one on the Templates tab' : 'Loading templates…'}</option>`;
   if(wantJob && open.some(j=>j.id===wantJob)) jobSel.value = wantJob;
+  fillTemplateList(jobs.find(j=>j.id===jobSel.value));
   return { wantTpl };
+}
+// Only the templates that fit the picked house (owner, 2026-12-21): a development with its own template(s) (the Cliffs) sees
+// just those; every other development sees the templates not tied to a development (Daylight Basement, Slab Home).
+function templatesFor(job){
+  const code = job && job.community;
+  const own = code ? templates.filter(t=>(t.communities||[]).includes(code)) : [];
+  const shared = templates.filter(t=>!(t.communities||[]).length);
+  const list = own.length ? own : shared;
+  return list.length ? list : templates;
+}
+function fillTemplateList(job){
+  const tplSel = $('st_template');
+  const list = templatesFor(job);
+  tplSel.innerHTML = list.length
+    ? list.map(t=>`<option value="${esc(t.id)}">${esc(t.name || 'Untitled')}</option>`).join('')
+    : `<option value="">${templatesLoaded ? 'No templates yet: make one on the Templates tab' : 'Loading templates…'}</option>`;
 }
 function refreshStartLists(){
   if(!$('startOverlay').classList.contains('show')) return;
-  const hadTpl = templates.some(t=>t.id === $('st_template').value);
+  const hadTpl = templatesFor(jobs.find(j=>j.id===$('st_job').value)).some(t=>t.id === $('st_template').value);
   const { wantTpl } = fillStartLists(true);
   if(hadTpl && templates.some(t=>t.id===wantTpl)) $('st_template').value = wantTpl;
   else { const job = jobs.find(j=>j.id===$('st_job').value); const tpl = job ? templateForCommunity(job.community) : defaultTemplate(); if(tpl) $('st_template').value = tpl.id; }
@@ -2359,6 +2373,7 @@ function openStartModal(jobId){
 function fillStartDate(){
   const job = jobs.find(j=>j.id===$('st_job').value);
   $('st_start').value = snapToWorkday((job && job.fndn) || todayIso());
+  fillTemplateList(job);
   const tpl = job ? templateForCommunity(job.community) : defaultTemplate();
   if(tpl) $('st_template').value = tpl.id;
 }
