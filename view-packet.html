@@ -961,18 +961,31 @@ async function buildMag(keepIdx){
     await loadSt();
     const n = pdfDoc.numPages;
     // page shape = the shape most pages share (a wide site plan on page 2 shouldn't make every page wide)
-    if(!pdfDoc._ratio){
+    if(!pdfDoc._ratios){
       const rs = [];
-      for(let i = 1; i <= Math.min(n, 16); i++){ const v = (await pdfDoc.getPage(i)).getViewport({ scale:1 }); rs.push(v.height / v.width); }
-      rs.sort((a, b)=>a - b); pdfDoc._ratio = rs[Math.floor(rs.length / 2)];
+      for(let i = 1; i <= n; i++){ const v = (await pdfDoc.getPage(i)).getViewport({ scale:1 }); rs[i] = v.height / v.width; }
+      const sorted = rs.slice(1, 17).sort((a, b)=>a - b);
+      pdfDoc._ratios = rs; pdfDoc._ratio = sorted[Math.floor(sorted.length / 2)];
     }
     magRatio = pdfDoc._ratio;
     const { w, mode } = magSize(); magW = w; magMode = mode;
     const h = Math.round(w * magRatio);
     if(pf){ try{ pf.destroy(); }catch(e){} pf = null; }
     const par = await spreadParity();
-    MP = par === 'odd' ? [{ k:'cover' }, { k:'blank' }, { k:'inside' }] : [{ k:'cover' }, { k:'inside' }];
-    for(let i = 1; i <= n; i++) MP.push({ k:'pdf', n:i });
+    /* Wide pages (owner, 2026-12-21: "the wide page could go across both pages across the centrefold"): on spreads a page
+       noticeably wider than the others is split over the left + right pages (halves 'L' / 'R'). Every other page keeps the side
+       the house / plan pairing wants (spreadParity), with a plain page added in front of it when it would land on the wrong side. */
+    const wideAt = i=>mode === 'spread' && pdfDoc._ratios[i] < magRatio * 0.8;
+    const wantLeft = i=>(i % 2 === 1) === (par === 'odd');
+    MP = [{ k:'cover' }];
+    const firstLeft = wideAt(1) || wantLeft(1);
+    MP.push(...(firstLeft ? [{ k:'blank' }, { k:'inside' }] : [{ k:'inside' }]));
+    const leftSlot = ()=>MP.length % 2 === 1;
+    for(let i = 1; i <= n; i++){
+      if(wideAt(i)){ if(!leftSlot()) MP.push({ k:'blank' }); MP.push({ k:'pdf', n:i, half:'L' }, { k:'pdf', n:i, half:'R' }); continue; }
+      if(mode !== 'single' && leftSlot() !== wantLeft(i)) MP.push({ k:'blank' });
+      MP.push({ k:'pdf', n:i });
+    }
     if(MP.length % 2 === 0) MP.push({ k:'blank' });
     MP.push({ k:'back' });
     const host = document.getElementById('mag'); host.innerHTML = '';
@@ -1048,19 +1061,20 @@ async function magRender(i){
     return;
   }
   const page = await pdfDoc.getPage(x.n), base = page.getViewport({ scale:1 });
-  const s = Math.min(W / base.width, H / base.height), vp = page.getViewport({ scale:s });
+  const AW = x.half ? W * 2 : W;
+  const s = Math.min(AW / base.width, H / base.height), vp = page.getViewport({ scale:s });
   const tmp = document.createElement('canvas'); tmp.width = Math.round(vp.width); tmp.height = Math.round(vp.height);
   await page.render({ canvasContext: tmp.getContext('2d'), viewport: vp }).promise;
   c.width = W; c.height = H;
   const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H);
-  g.drawImage(tmp, Math.round((W - tmp.width) / 2), Math.round((H - tmp.height) / 2));
+  g.drawImage(tmp, Math.round((AW - tmp.width) / 2) - (x.half === 'R' ? W : 0), Math.round((H - tmp.height) / 2));
 }
 function magChanged(){
   if(!pf) return;
   const land = pf.getOrientation() === 'landscape', n = magPages.length, np = pdfDoc ? pdfDoc.numPages : 0;
   magPages.forEach((d, i)=>{ const left = land && i > 0 && i % 2 === 1; d.classList.toggle('L', left); d.classList.toggle('R', !left); });
   const vis = magVisible(), shown = shownPages();
-  const nums = shown.map(i=>MP[i]).filter(x=>x && x.k === 'pdf').map(x=>x.n);
+  const nums = [...new Set(shown.map(i=>MP[i]).filter(x=>x && x.k === 'pdf').map(x=>x.n))];
   currentPage = nums[0] || (vis[0] === 0 ? 1 : np);
   let lab;
   if(nums.length > 1) lab = 'Pages ' + nums[0] + '–' + nums[nums.length - 1] + ' of ' + np;
@@ -1072,7 +1086,7 @@ function magChanged(){
   document.getElementById('catalogPrev').disabled = atStart;
   document.getElementById('catalogNext').disabled = atEnd;
   document.querySelectorAll('.mag-nav').forEach(b=>{ b.disabled = +b.dataset.go < 0 ? atStart : atEnd; });
-  document.getElementById('magDl').innerHTML = shown.filter(i=>MP[i].k === 'pdf').map(i=>`<button class="page-dl" type="button" data-dl="${i}" title="Tear this page out and save it as a PDF">
+  document.getElementById('magDl').innerHTML = shown.filter((i, j, a)=>MP[i].k === 'pdf' && a.findIndex(k=>MP[k].n === MP[i].n) === j).map(i=>`<button class="page-dl" type="button" data-dl="${i}" title="Tear this page out and save it as a PDF">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 3v12M6 11l6 6 6-6M4 21h16"/></svg>
       Download page ${MP[i].n}</button>`).join('');
   document.getElementById('magZoom').style.display = nums.length ? '' : 'none';
