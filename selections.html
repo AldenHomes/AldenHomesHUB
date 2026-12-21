@@ -1854,6 +1854,9 @@ const idNote = L=>{
   return `<div class="ff-note" style="display:flex;gap:12px;align-items:center">${pic ? `<img src="${esc(pic)}" alt="8' ${esc(c.t)} door" style="height:180px;width:auto;border:1px solid #e5e0d5;background:#fff;flex:none;padding:4px">` : ''}<div><b>${n} interior door${n === 1 ? ' is' : 's are'} 8' tall</b> (picked at Pricing). The 8' door${n === 1 ? ' comes' : 's come'} as the primed stile &amp; rail version of the style picked here${pic ? ` — this is the 8' ${esc(c.t)}` : ' (pick a style to see it)'}.</div></div>`; };
 /* 8' front door model on the Selections screen too (owner, 2026-12-21: "if it's a standard 8' door or added 8' exterior door needs the 8'
    model number"): fd8 = BT 231 "Standard 8' front door" or "8' front door allowance" picked → S4810 shows as S84810 in the door picker. */
+function bathTub(L, rid){ const so = ALL_QS.find(x=>['256', '300', '340'].includes(x.bt) && x.room.id === rid); if(!so || !L) return false;
+  const i = so.c.findIndex((c, j)=>(L.answers[so.id + '#' + j] || {}).qty); if(i >= 0) return /tub/i.test(so.c[i].t);
+  const d = stdOf(so, L); return !!d && /tub/i.test(d.label || ''); }
 const fdModel = (c, L)=>c.model && L && fd8(L) ? c.model.replace(/^S/, 'S8') : c.model;
 const fdLabel = (c, L)=>fd8(L) ? c.t.replace(c.model, c.model.replace(/^S/, 'S8')) + " (8' door)" : c.t;
 /* First floor bigger / smaller → flooring reminder (owner, 2026-12-21: "adding square footage to first floor or making it smaller should
@@ -1930,6 +1933,9 @@ const asked = (q, L)=>{
   // a home with a basement doesn't need the slab foundation line (owner, 2026-10-27)
   if(q.bt === '122' && hasFeat(L, FEATURES.find(f=>f.id === 'bsmt'))) return false;
   if(['276', '316', '356', '382', '222'].includes(q.bt)) return false;   // sink bowl question removed from every bath; molding moved into Trim Package (owner, 2026-12-03)
+  /* no shower seat with a tub (owner, 2026-12-21): BT 263 / 303 / 343 aren't asked when that bath's Shower Options pick is a tub
+     (tub/shower or TO-3660), or nothing is picked and its default is the standard tub/shower (main / third bath). */
+  if(['263', '303', '343'].includes(q.bt) && bathTub(L, q.room.id)) return false;
   // composite decking is only asked for a deck: a patio-only home doesn't see it
   if(q.bt === '608' && !q.c.some((c, i)=>(L.answers[q.id + '#' + i] || {}).qty)){ const pick = bt=>{ const p = ALL_QS.find(x=>x.bt === bt); return p ? p.c.filter((c, i)=>(L.answers[p.id + '#' + i] || {}).qty).map(c=>c.t).join(' ') : ''; }, got = pick('600') + ' ' + pick('640'); if(/patio/i.test(got) && !/deck/i.test(got)) return false; }
   if(q.after && !q.after.some(id=>{ const p = qById(id); return p && (((mmPorch(p, L) || compPorch(p, L)) && !p.c.some((c, i)=>c.credit && (L.answers[id + '#' + i] || {}).qty)) || p.c.some((c, i)=>!c.credit && (L.answers[id + '#' + i] || {}).qty && (!q.afterRe || q.afterRe.test(c.t)))); })) return false;
