@@ -973,8 +973,10 @@ const FOLLOW_UPS = [
   // TO-3660 tub colour (owner, 2026-11-09: 'let them pick the color'): asked only when that bath's Shower Options pick is a TO-3660 tub
   ...[['mbath', '256'], ['bath2', '300'], ['bath3', '340']].map(([rid, bt])=>['tubclr_' + rid, [bt], rid, 'Tub Color', 50,
     ()=>['White', 'Bone', 'Biscuit'].map(t=>({ t:'Aker TO-3660 tub color: ' + t, p:0, unit:'' })), /^aker to-3660/i]),
-  ...[['mbath', '280'], ['bath2', '320'], ['bath3', '360'], ['powder', '386']].map(([rid, bt])=>['gbar_' + rid, [bt], rid, 'Grab Bar Style', 50,
-    ()=>GRAB_BARS.map(([col, m, size, fins])=>({ t: col + ' - ' + size + ' designer grab bar (' + m + ')', p:0, unit:'', brand:col, img:moenImg(m), model:m, fins:fins.split(','), gb:true }))]),
+  /* GRAB BAR COLOR (owner, 2026-12-21: "they are always 24" and they just choose a color… note that the style will match"): one tile per
+     finish (c.gbFin); the bar is 24" in the style of the bath's faucet collection (gbModel → Moen YG..24 when the collection has one). */
+  ...[['mbath', '280'], ['bath2', '320'], ['bath3', '360'], ['powder', '386']].map(([rid, bt])=>['gbcol_' + rid, [bt], rid, 'Grab Bar Color', 50,
+    ()=>['ch', 'bn', 'brass', 'black', 'orb'].map(f=>({ t:'24" grab bar - ' + FIN_LABEL[f], p:0, unit:'', gbFin:f, img:moenImg('YG0424', f === 'orb' ? 'orb' : f), show:FIN_LABEL[f], sub:'24" · style matches the faucets' }))]),
   // (owner, 2026-12-03 meeting): Castle Gate, English Walnut, Weathered Teak, Mahogany, Dark Hickory cost extra (k 'tt-premium', priced in Other option prices)
   ['ttcolor', ['182'], null, 'Composite Porch Color (TimberTech)', 40, ()=>TIMBERTECH.map(n=>({ t:'TimberTech - ' + n, p:0, unit:'', brand:'TimberTech', img:MISC + 'timbertech-' + slugOf(n) + '.jpg',
     ...(TT_PREMIUM.includes(n) ? { k:'tt-premium', p:null, sub:'Premium color' } : {}) }))],
@@ -1048,6 +1050,7 @@ const tileFinOf = (q, c, L)=>{ const k = q.id + '#' + c.i; if(tileFin[k] && c.fi
    finish it was photographed in — 90 Degree and Voss in chrome, Align in chrome and matte black; other finishes / collections show
    Moen's picture of the main part. The parts list stays in the name. */
 const tileImg = (q, c, L)=>{ if(c.kit && c.kitm && !c.model) return '';
+  if(c.gbFin && L) return gbPic(L, q.room.id, c.gbFin);
   if(q.id === 'idstyle' && isForge(L) && idPrimedImg(c.t)) return idPrimedImg(c.t);
   if(c.hw) return hwImg(c.model, tileFinOf(q, c, L));
   if(c.hwFin){ const st = L && hwStyleOf(L); return hwImg(st && st.fins.includes(c.code) ? st.model : HW_STYLES.find(x=>x.fins.includes(c.code)).model, c.code); }
@@ -1965,6 +1968,13 @@ const snapVal = (a, q, k)=>{ const c = q && q.c ? q.c[Number(String(k).split('#'
    BL matte black, BG brushed gold, ORB oil rubbed bronze). A package (standard hardware set, spa) lists each part with its ending. A
    finish the collection isn't made in is flagged. Used by the pricing sheet, the vendor list and the signed sale lines alike. */
 const MOEN_END = { ch:'', bn:'BN', black:'BL', brass:'BG', orb:'ORB', ss:'SRS' };
+const gbModel = (L, rid)=>{ const col = faucetCol(L, rid), r = GRAB_BARS.find(([c, , size])=>c === col && size === '24"'); return r ? r[1] : ''; };
+const gbPic = (L, rid, f)=>{ const m = gbModel(L, rid), r = GRAB_BARS.find(x=>x[1] === m); if(r && r[3].split(',').includes(f)) return moenImg(m, f);
+  const any = GRAB_BARS.find(x=>x[2] === '24"' && x[3].split(',').includes(f)); return any ? moenImg(any[1], f) : moenImg('YG0424'); };
+const gbLabel = (q, c, L)=>{ const col = faucetCol(L, q.room.id), m = gbModel(L, q.room.id);
+  return '24" grab bar - ' + FIN_LABEL[c.gbFin] + (col ? ', style to match the ' + col + ' faucets' : ', style to match the faucets') + (m ? ' (Moen ' + moenOrder(m, c.gbFin) + ')' : ''); };
+const gbNote = (q, L)=>{ const col = faucetCol(L, q.room.id);
+  return '<div class="ff-note"><b>Grab bars are always 24".</b> Just pick the color — the style will match ' + (col ? 'the ' + esc(col) + ' faucets in this bath.' : 'this bath\'s faucets (pick the Faucet Collection).') + '</div>'; };
 const moenOrder = (model, fin)=>model + (fin === 'ch' && /^(YB|DN|YG)/.test(model) ? 'CH' : MOEN_END[fin] || '');
 function orderLabel(q, c, L){
   const fin = bathFin(L, q.room.id), ok = (c.fins || []).includes(fin), fname = FIN_LABEL[fin] || 'Chrome';
@@ -1982,7 +1992,7 @@ function lines(L){
       const k = q.id + '#' + i, a = L.answers[k]; if(!a || !a.qty) return;
       if(/^no man door/i.test(c.t)) return;
       if((c.t === 'None' || c.t === 'No stone') && q.room.id === 'ext') return;   // "None" picked in Exterior isn't printed (owner, 2026-12-02)   // nothing to build or order, so it stays off the sheets (owner, 2026-12-02)
-      out.push({ key:k, q, where:'', label:(q.col && FAUCET_COUNT[q.room.id] ? c.t + ' — ' + FAUCET_COUNT[q.room.id] : q.ceil ? ceilLabel(L, c, a.qty) : (q.fauc || q.sh || c.gb) && (c.model || c.kit) ? orderLabel(q, c, L) : q.id === 'fdcolor' ? 'Benjamin Moore ' + (a.label || '(name to come)') : c.txt ? c.t + ': ' + (a.label || '') : q.id === 'fdstyle' && c.model ? fdLabel(c, L) : q.id === 'idstyle' ? idLabel(c, L) : c.spec ? (c.show || c.t) + ' — ' + c.spec : c.t) + (c.unit ? ' · ' + a.qty.toLocaleString('en-US') + ' ' + c.unit : a.qty > 1 && !c.ceilAdd ? ' × ' + a.qty : ''), price:a.price * a.qty, cost:0, std:false, count:a.qty, tbd: c.kf ? optPrice(headPriceKey(c, L, q)) == null : c.k ? optPrice(c.k) == null : c.ceilAdd ? ceilFt() == null : c.p == null });
+      out.push({ key:k, q, where:'', label:(q.col && FAUCET_COUNT[q.room.id] ? c.t + ' — ' + FAUCET_COUNT[q.room.id] : q.ceil ? ceilLabel(L, c, a.qty) : (q.fauc || q.sh || c.gb) && (c.model || c.kit) ? orderLabel(q, c, L) : q.id === 'fdcolor' ? 'Benjamin Moore ' + (a.label || '(name to come)') : c.txt ? c.t + ': ' + (a.label || '') : q.id === 'fdstyle' && c.model ? fdLabel(c, L) : q.id === 'idstyle' ? idLabel(c, L) : c.gbFin ? gbLabel(q, c, L) : c.spec ? (c.show || c.t) + ' — ' + c.spec : c.t) + (c.unit ? ' · ' + a.qty.toLocaleString('en-US') + ' ' + c.unit : a.qty > 1 && !c.ceilAdd ? ' × ' + a.qty : ''), price:a.price * a.qty, cost:0, std:false, count:a.qty, tbd: c.kf ? optPrice(headPriceKey(c, L, q)) == null : c.k ? optPrice(c.k) == null : c.ceilAdd ? ceilFt() == null : c.p == null });
       });
       const so = stdOf(q, L);
       if(so && so.order && !q.c.some((c, i)=>!c.side && (L.answers[q.id + '#' + i] || {}).qty)){   // a side add-on (e.g. a typed seat color) keeps the standard
@@ -2109,7 +2119,7 @@ function prow(q, L, force){
   return `<div class="sel ${isOpen ? 'open' : ''}" id="q-${q.id}"><button type="button" class="sel-h" ${force ? '' : `data-sel="${esc(q.id)}"`} aria-expanded="${isOpen}"><b>${esc(qTitle(q))}</b>${autoNow ? '<span class="chip plain">same as master bath</span>' : ''}${q.line && LINE_NAMES[q.line] ? '' : (q.line ? `<span class="chip plain">${esc(q.line)}</span>` : '')}${isOpen ? '' : picked}${changed}
       ${staff ? `<span class="staffline" style="display:inline-block">BT ${esc(q.bt || '—')} · code ${q.cc}</span>` : ''}${isOpen || got.length || std ? '' : `<span class="cnt">${shown.length} choice${shown.length === 1 ? '' : 's'}</span>`}
       <svg class="arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg></button>
-    ${isOpen ? tvBtn(q) + (q.id === 'idstyle' ? idNote(L) : '') + stdNote + plainRow + (rows ||'<div class="q-sub">No choices are set up for this one yet.</div>') : ''}</div>`;
+    ${isOpen ? tvBtn(q) + (q.id === 'idstyle' ? idNote(L) : /^gbcol_/.test(q.id) ? gbNote(q, L) : '') + stdNote + plainRow + (rows ||'<div class="q-sub">No choices are set up for this one yet.</div>') : ''}</div>`;
 }
 
 // follow-up: how soon, in words and colour
@@ -3223,6 +3233,7 @@ function linePhoto(l, L){
   if(c.hw || c.hwFin) return tileImg(q, { ...c, i }, L);
   // garage door (owner, 2026-12-02): the drawn Haas door in the picked colour on the style line only (no picture on the colour line)
   if(q.id === 'idstyle' && isForge(L) && idPrimedImg(c.t)) return idPrimedImg(c.t);
+  if(c.gbFin) return gbPic(L, q.room.id, c.gbFin);
   if(q.id === 'gdstyle' && c.gd) return gdPic(c.gd, (gdColorOf(L) || {}).hex || '#f1f1ec', 360) || '';
   if(c.fins && c.model) return moenImg(c.model, c.fins.includes(fin) ? fin : 'ch');
   return c.img || '';
