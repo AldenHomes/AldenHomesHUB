@@ -467,6 +467,14 @@ function render(){
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6"/><line x1="9" y1="13" x2="15" y2="13"/><line x1="9" y1="17" x2="13" y2="17"/></svg>
             Manage Pages
           </button>
+          <button class="btn-link cover-btn" data-id="${p.id}" title="The development's logo on the magazine cover customers see">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="M21 15l-5-5L5 21"/></svg>
+            Cover logo
+          </button>
+          <button class="btn-link pairs-btn" data-id="${p.id}" title="Which pages face each other in the magazine view: each house picture should sit on the left with its floor plan on the right">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 4h8a2 2 0 012 2v14a2 2 0 00-2-2H2zM22 4h-8a2 2 0 00-2 2v14a2 2 0 012-2h8z"/></svg>
+            Page pairs: ${p.pageShift === true ? 'shifted' : p.pageShift === false ? 'as is' : 'auto'}
+          </button>
           ${mapFor(p) ? `<button class="btn-link map-btn" data-id="${p.id}">
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3 3 6v15l6-3 6 3 6-3V3l-6 3z"/><path d="M9 3v15M15 6v15"/></svg>
             Lot Map
@@ -486,6 +494,10 @@ document.getElementById('packetGrid').addEventListener('click', e=>{
   if(copyBtn){ copyLink(publicUrl(copyBtn.dataset.id)); return; }
   const qrBtn = e.target.closest('.qr-btn');
   if(qrBtn){ openQr(publicUrl(qrBtn.dataset.id), packets.find(p=>p.id===qrBtn.dataset.id)?.name); return; }
+  const pairsBtn = e.target.closest('.pairs-btn');
+  if(pairsBtn){ setPagePairs(pairsBtn.dataset.id); return; }
+  const coverBtn = e.target.closest('.cover-btn');
+  if(coverBtn){ pickCoverLogo(coverBtn.dataset.id); return; }
   const mapBtn = e.target.closest('.map-btn');
   if(mapBtn){ openLotMap(mapBtn.dataset.id); return; }
   const pagesBtn = e.target.closest('.pages-btn');
@@ -493,6 +505,47 @@ document.getElementById('packetGrid').addEventListener('click', e=>{
   const editBtn = e.target.closest('.edit-btn');
   if(editBtn){ openPacketModal(editBtn.dataset.id); }
 });
+
+/* Page pairs (owner, 2026-12-21: "seeing the correct floor plan when you're seeing the house on the other page"): the customer's
+   magazine adds a plain page at the front when needed so each house is on the left and its plan on the right. Auto reads the
+   pages' words ("Elevation" / "Floor"); packets made of pictures need it set here: sales-packets/{id}.pageShift true / false. */
+async function setPagePairs(id){
+  const p = packets.find(x=>x.id===id); if(!p) return;
+  const now = p.pageShift === true ? 'shifted' : p.pageShift === false ? 'as is' : 'auto';
+  const ans = prompt('Page pairs for ' + (p.name || 'this packet') + ' (now: ' + now + ')\n\n' +
+    'In the magazine view each house picture should be on the LEFT with its floor plan on the RIGHT.\n\n' +
+    'Type 1 = shifted (houses are on odd pages: 15, 17, 19…)\nType 2 = as is (houses are on even pages: 2, 4, 6…)\nType 3 = auto (let the viewer work it out)', '');
+  if(ans === null) return;
+  const v = { '1': true, '2': false, '3': null }[String(ans).trim()];
+  if(v === undefined){ alert('Please type 1, 2 or 3.'); return; }
+  try{
+    await packetsCol.doc(id).update({ pageShift: v === null ? firebase.firestore.FieldValue.delete() : v });
+    if(v === null) delete p.pageShift; else p.pageShift = v;
+    render();
+  }catch(e){ alert("Couldn't save: " + (e.message || e)); }
+}
+
+/* Cover logo (owner, 2026-12-21): the customer's packet opens as a magazine whose cover shows the development's logo.
+   Built-in logos live in covers/ (view-packet.html COVER_LOGOS); one uploaded here (sales-packets/{id}.coverLogo) wins. */
+function pickCoverLogo(id){
+  const p = packets.find(x=>x.id===id); if(!p) return;
+  if(p.coverLogo && !confirm('This packet already has its own cover logo. Pick a new picture to replace it?\n\n(Cancel to keep it.)')) return;
+  const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/png,image/jpeg,image/webp';
+  inp.onchange = async ()=>{
+    const f = inp.files && inp.files[0]; if(!f) return;
+    if(f.size > 8 * 1024 * 1024){ alert('That picture is too big (over 8 MB). Try a smaller copy of the logo.'); return; }
+    try{
+      const ext = (f.name.split('.').pop() || 'png').toLowerCase().replace(/[^a-z]/g, '') || 'png';
+      const ref = storage.ref().child(`sales-packets/${id}/cover-logo-${Date.now()}.${ext}`);
+      await ref.put(f, { contentType: f.type || 'image/png' });
+      const url = await ref.getDownloadURL();
+      await packetsCol.doc(id).update({ coverLogo: url });
+      p.coverLogo = url;
+      alert('Cover logo saved. Customers will see it on the cover the next time they open the packet.');
+    }catch(e){ console.error(e); alert("Couldn't save the logo: " + (e.message || e)); }
+  };
+  inp.click();
+}
 
 /* Lot map (lotmap.js): a packet whose name matches a map (e.g. "The Cliffs"), or one that already has a map */
 function mapFor(p){

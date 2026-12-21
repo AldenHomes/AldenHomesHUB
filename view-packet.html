@@ -147,7 +147,27 @@
   .catalog-nav-btn{z-index:4;}
   .magmode:not(.closeup) #mag{display:flex;}
   .magmode:not(.closeup) #book, .magmode:not(.closeup) .fullscreen-hint{display:none;}
-  .mag-tilt{transform:rotate(-1.2deg);}
+  .mag-tilt{transform:rotate(-1.2deg); will-change:transform;}
+  .peekmode .catalog-stage{overflow:hidden;}
+  .peekmode #mag{justify-content:center;}
+  .peekmode .mag-hint{display:none;}
+  /* magazine rack (all developments) */
+  body.rackmode .wrap{max-width:1100px;}
+  .rack{display:flex; flex-wrap:wrap; justify-content:center; padding:10px 0 0; margin:0 -6px;}
+  .slot{width:clamp(150px, 30vw, 212px); padding:22px 14px 0; position:relative; display:flex; flex-direction:column; align-items:center;
+    background:linear-gradient(to top, transparent 0, transparent 0) ;}
+  .ledge{align-self:stretch; margin:-4px -14px 0; height:18px; position:relative; z-index:0;
+    background:linear-gradient(180deg, #b0835a 0, #8a6039 40%, #6d4a2b 100%); box-shadow:0 10px 14px -6px rgba(40,25,10,.45);}
+  .mag-on-rack{position:relative; z-index:1; display:block; width:100%; padding:0; border:0; background:none; cursor:pointer; margin-bottom:6px;
+    transform-origin:50% 100%; transform:perspective(700px) rotateX(5deg) rotate(var(--r)); transition:transform .25s ease;}
+  .mag-on-rack canvas{width:100%; height:auto; display:block; border-radius:2px;
+    box-shadow:1px 1px 0 #e9e6dc, 2px 2px 0 #d8d4c8, 3px 3px 0 #ebe8de, 4px 4px 0 #cfcabd, 8px 14px 22px rgba(30,20,10,.35);}
+  .mag-on-rack:hover, .mag-on-rack:focus-visible{transform:perspective(700px) rotateX(0deg) rotate(0deg) translateY(-10px);}
+  .mag-on-rack:focus-visible{outline:3px solid var(--rust); outline-offset:4px;}
+  .plate{position:relative; z-index:1; margin-top:12px; font-size:14px; font-weight:700; color:var(--navy); text-align:center; line-height:1.3;}
+  .rack-pdf{position:relative; z-index:1; margin:4px 0 18px; background:none; border:0; color:var(--ink-soft); font-size:12.5px; text-decoration:underline; cursor:pointer; padding:4px 8px;}
+  .rack-hint{text-align:center; color:var(--ink-soft); font-size:14px; margin:18px 0 0;}
+  @media (max-width:560px){ .slot{width:50%; padding:18px 10px 0;} .ledge{margin:-4px -10px 0;} .plate{font-size:13px;} }
   .mag-book .pg{background:#fff; overflow:hidden;}
   .mag-book .pg canvas{width:100%; height:100%; display:block; max-width:none; max-height:none; box-shadow:none; border-radius:0;}
   .mag-book .pg .gut{position:absolute; top:0; bottom:0; width:12%; pointer-events:none;}
@@ -164,6 +184,12 @@
   .magmode:not(.closeup) #pageBar{display:none;}
   #mag, #mag *{-webkit-user-select:none; user-select:none; -webkit-touch-callout:none;}
   .closeup #closeBar{display:inline-flex;}
+  .mag-nav{display:none; font-size:22px; line-height:1; padding:4px 16px 7px;}
+  .mag-nav:disabled{opacity:.35;}
+  @media (hover:none), (max-width:640px){
+    .magmode:not(.closeup) .catalog-nav-btn{display:none;}
+    .magmode:not(.closeup) .mag-nav{display:inline-flex;}
+  }
   #magDl{display:inline-flex; gap:8px; flex-wrap:wrap; justify-content:center;}
   .mag-hint{opacity:.7; font-size:12.5px; width:100%; text-align:center;}
 </style>
@@ -203,7 +229,7 @@
       </button>
     </div>
     <div class="catalog-bottombar" id="catalogBottombar" style="display:none;">
-      <span id="magBar"><span id="magLabel"></span><span id="magDl"></span>
+      <span id="magBar"><button class="page-dl mag-nav" type="button" data-go="-1" aria-label="Previous page">&#8249;</button><span id="magLabel"></span><button class="page-dl mag-nav" type="button" data-go="1" aria-label="Next page">&#8250;</button><span id="magDl"></span>
         <button class="page-dl" id="magZoom" type="button" title="Look closer at a page">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="11" cy="11" r="7"/><path d="M21 21l-5-5M11 8v6M8 11h6"/></svg>Zoom in</button>
         <span class="mag-hint">Drag a page corner or use the arrows to turn. Double-tap a page to look closer.</span></span>
@@ -301,7 +327,7 @@ async function load(){
       if(packets.length === 0){ errorState.style.display = 'block'; return; }
       document.getElementById('pageTitle').textContent = 'Our Communities';
       document.getElementById('pageSubtitle').textContent = "Take a look at what each community has to offer.";
-      list.innerHTML = packets.map(renderPacketCard).join('');
+      renderRack(packets);
     } else {
       const doc = await db.collection('sales-packets').doc(devId).get();
       loading.style.display = 'none';
@@ -314,7 +340,7 @@ async function load(){
       wasInlineBeforeFullscreen = true;
       downloadRow.innerHTML = `<button class="download-btn download-link-btn" data-url="${p.fileUrl}">Prefer a PDF you can save or print? Download it here.</button>`;
       downloadRow.style.display = 'block';
-      openCatalog(p.fileUrl, p.name);
+      openCatalog(p.fileUrl, p.name, p);
     }
   } catch(err){
     console.error(err);
@@ -341,7 +367,8 @@ document.getElementById('downloadRow').addEventListener('click', e=>{
   if(dlBtn) window.open(dlBtn.dataset.url, '_blank');
 });
 
-async function openCatalog(url, name){
+async function openCatalog(url, name, p){
+  packetInfo = p || { name };
   const overlay = document.getElementById('catalogOverlay');
   const canvas = document.getElementById('catalogCanvas');
   const loadingEl = document.getElementById('catalogLoading');
@@ -374,7 +401,7 @@ async function openCatalog(url, name){
     canvas.style.display = 'block';
     bottombar.style.display = 'flex';
     renderPage(currentPage);
-    buildMag(1);
+    buildMag(0);
   } catch(err){
     console.error('PDF load failed:', err.name, err.message, err);
     loadingEl.textContent = "Couldn't load the catalog viewer — opening the PDF directly instead.";
@@ -457,6 +484,7 @@ function closeCatalog(){
     return;
   }
   overlay.classList.remove('show');
+  closeMag();
   pdfDoc = null;
 }
 document.getElementById('catalogClose').addEventListener('click', closeCatalog);
@@ -804,52 +832,171 @@ async function tearOut(){
 document.getElementById('pageDl').addEventListener('click', tearOut);
 
 /* ============================================================
-   MAGAZINE SPREAD (owner, 2026-12-21: "the page disappearing kind of kills the effect… like a page center fold")
-   page-flip 2.0.7 (StPageFlip, MIT, jsdelivr): cover alone on the right, then two-page spreads with a centre fold; pages curl over the
-   fold (drag a corner or use the arrows). Phones / upright iPad: one page at a time, same curl. Double-tap / double-click a page, or
-   "Zoom in", = the single-page close-up viewer above (pinch zoom). If the library can't load, the single-page viewer is used.
+   MAGAZINE (owner, 2026-12-21). page-flip 2.0.7 (StPageFlip, MIT, jsdelivr): pages curl and follow the finger / mouse.
+   Pages = a drawn COVER (the development's logo), a drawn WELCOME page (left, facing the packet's page 1, so the packet's own
+   two-page spreads stay paired), the packet's PDF pages, then a back cover (+ a blank page first when needed to keep pairs).
+   Modes (magSize): 'spread' = two pages and a centre fold (computers, iPad sideways); 'single' = one page (iPad upright);
+   'peek' = phones: still a spread, but bigger than the screen and slid so one page is in view and the facing page peeks in past
+   the fold. Next / a swipe first slides to the other page, then turns the page (our own touch handling drives the library's
+   startUserTouch / userMove / userStop so the page still follows the finger).
+   Double-tap / "Zoom in" = the single-page close-up viewer above (pinch zoom). If the library can't load, the single-page viewer is used.
    ============================================================ */
-let pf = null, magOn = false, closeup = false, magRatio = 1.294, magPages = [], magW = 0, magSpread = false, magBuilding = false;
+let pf = null, magOn = false, closeup = false, magRatio = 1.294, magPages = [], MP = [], magW = 0, magMode = 'spread', magBuilding = false;
+let focus = 'R', lastDir = 1, packetInfo = null;
 const overlayEl = ()=>document.getElementById('catalogOverlay');
+const FONT = '-apple-system,"Segoe UI","Helvetica Neue",Arial,sans-serif';
+// Development logos for the covers (a logo uploaded in Sales Packets → coverLogo wins)
+const COVER_LOGOS = { west:'covers/alden-west.png', on6:'covers/alden-on-6.png', cliffs:'covers/cornwall-cliffs.png',
+  northgate:'covers/northgate.png', meadows:'covers/mountain-meadows.png' };
+function coverLogoFor(p){
+  if(!p) return '';
+  if(p.coverLogo) return p.coverLogo;
+  const k = p.lotMap && p.lotMap.map; if(k && COVER_LOGOS[k]) return COVER_LOGOS[k];
+  const n = String(p.name || '').toLowerCase();
+  if(n.includes('west')) return COVER_LOGOS.west;
+  if(/on 6|on6|6th/.test(n)) return COVER_LOGOS.on6;
+  if(n.includes('cliffs')) return COVER_LOGOS.cliffs;
+  if(n.includes('northgate')) return COVER_LOGOS.northgate;
+  if(n.includes('meadow')) return COVER_LOGOS.meadows;
+  return '';
+}
+const imgCache = {};
+function loadImg(src){
+  if(!src) return Promise.resolve(null);
+  return imgCache[src] || (imgCache[src] = new Promise(ok=>{ const i = new Image(); i.onload = ()=>ok(i); i.onerror = ()=>ok(null); i.src = src; }));
+}
+function spaced(g, text, x, y, sp){
+  const ch = [...text], ws = ch.map(c=>g.measureText(c).width), tot = ws.reduce((a, b)=>a + b, 0) + sp * (ch.length - 1);
+  let cx = x - tot / 2; g.textAlign = 'left'; ch.forEach((c, i)=>{ g.fillText(c, cx, y); cx += ws[i] + sp; }); return tot;
+}
+function wrapText(g, text, maxW){
+  const out = []; let line = '';
+  text.split(' ').forEach(w=>{ const t = line ? line + ' ' + w : w; if(g.measureText(t).width > maxW && line){ out.push(line); line = w; } else line = t; });
+  if(line) out.push(line); return out;
+}
+function paper(g, W, H, a, b){ const gr = g.createLinearGradient(0, 0, W, H); gr.addColorStop(0, a); gr.addColorStop(1, b); g.fillStyle = gr; g.fillRect(0, 0, W, H); }
+async function drawCover(c, p, W, H){
+  const g = c.getContext('2d'); g.textBaseline = 'middle';
+  paper(g, W, H, '#ffffff', '#f1efe7');
+  const m = W * 0.045; g.strokeStyle = '#A3AA83'; g.lineWidth = Math.max(1, W * 0.003); g.strokeRect(m, m, W - 2 * m, H - 2 * m);
+  g.fillStyle = '#6b6f72'; g.font = `600 ${W * 0.024}px ${FONT}`; spaced(g, 'ALDEN HOMES PRESENTS', W / 2, H * 0.12, W * 0.011);
+  const logo = await loadImg(coverLogoFor(p));
+  if(logo){
+    const s = Math.min(W * 0.64 / logo.width, H * 0.36 / logo.height), lw = logo.width * s, lh = logo.height * s;
+    g.drawImage(logo, (W - lw) / 2, H * 0.41 - lh / 2, lw, lh);
+  } else {
+    const name = String((p && p.name) || 'Sales Packet').toUpperCase(), words = name.split(' ');
+    let lines = [name];
+    if(name.length > 11 && words.length > 1){ let best = 1, bd = 1e9; for(let i = 1; i < words.length; i++){ const d = Math.abs(words.slice(0, i).join(' ').length - words.slice(i).join(' ').length); if(d < bd){ bd = d; best = i; } } lines = [words.slice(0, best).join(' '), words.slice(best).join(' ')]; }
+    let size = W * 0.1; g.font = `300 ${size}px ${FONT}`;
+    const widest = ()=>Math.max(...lines.map(l=>[...l].reduce((a, ch)=>a + g.measureText(ch).width, 0) + size * 0.18 * (l.length - 1)));
+    while(widest() > W * 0.72 && size > 8){ size *= 0.94; g.font = `300 ${size}px ${FONT}`; }
+    lines.forEach((l, i)=>{ g.fillStyle = i ? '#6B7355' : '#33363a'; spaced(g, l, W / 2, H * 0.41 + (i - (lines.length - 1) / 2) * size * 1.25, size * 0.18); });
+  }
+  g.fillStyle = '#A3AA83'; g.fillRect(W * 0.43, H * 0.655, W * 0.14, Math.max(1, W * 0.004));
+  g.fillStyle = '#4B4F54'; g.font = `500 ${W * 0.027}px ${FONT}`; spaced(g, 'HOMES  ·  FLOOR PLANS  ·  COMMUNITY', W / 2, H * 0.705, W * 0.007);
+  const al = await loadImg('icons/logo.png');
+  if(al){ const lw = W * 0.3, lh = al.height * lw / al.width; g.drawImage(al, (W - lw) / 2, H * 0.86 - lh / 2, lw, lh); }
+}
+async function drawInside(c, p, W, H){
+  const g = c.getContext('2d'); g.textBaseline = 'middle';
+  paper(g, W, H, '#fbfaf6', '#f4f2eb');
+  const name = (p && p.name) || 'our community';
+  g.fillStyle = '#6b6f72'; g.font = `600 ${W * 0.026}px ${FONT}`; spaced(g, 'WELCOME TO', W / 2, H * 0.3, W * 0.012);
+  let size = W * 0.07; g.font = `600 ${size}px ${FONT}`; while(g.measureText(name).width > W * 0.76 && size > 8){ size *= 0.94; g.font = `600 ${size}px ${FONT}`; }
+  g.fillStyle = '#4B4F54'; g.textAlign = 'center'; g.fillText(name, W / 2, H * 0.37);
+  g.fillStyle = '#A3AA83'; g.fillRect(W * 0.44, H * 0.425, W * 0.12, Math.max(1, W * 0.004));
+  g.font = `400 ${W * 0.034}px ${FONT}`; g.fillStyle = '#4f5357';
+  const paras = [`Thank you for your interest in ${name}. Turn the pages to see the community, our homes and their floor plans.`,
+    'Want to keep a page? Press Download under it and it\u2019s yours to save or share.'];
+  let y = H * 0.49; const lh = W * 0.034 * 1.6;
+  paras.forEach(t=>{ wrapText(g, t, W * 0.7).forEach(l=>{ g.textAlign = 'center'; g.fillText(l, W / 2, y); y += lh; }); y += lh * 0.6; });
+  const al = await loadImg('icons/logo.png');
+  if(al){ const lw = W * 0.22, lhh = al.height * lw / al.width; g.globalAlpha = 0.85; g.drawImage(al, (W - lw) / 2, H * 0.88 - lhh / 2, lw, lhh); g.globalAlpha = 1; }
+}
+async function drawBack(c, p, W, H){
+  const g = c.getContext('2d'); g.textBaseline = 'middle';
+  paper(g, W, H, '#f4f2eb', '#e9e6dc');
+  const al = await loadImg('icons/logo.png');
+  if(al){ const lw = W * 0.44, lh = al.height * lw / al.width; g.drawImage(al, (W - lw) / 2, H * 0.45 - lh / 2, lw, lh); }
+  g.fillStyle = '#6b6f72'; g.font = `500 ${W * 0.03}px ${FONT}`; spaced(g, 'ALDENHOMES.COM', W / 2, H * 0.58, W * 0.012);
+}
 function loadSt(){
   if(window.St) return Promise.resolve();
   return new Promise((ok, no)=>{ const t = document.createElement('script'); t.src = 'https://cdn.jsdelivr.net/npm/page-flip@2.0.7/dist/js/page-flip.browser.js'; t.onload = ok; t.onerror = no; document.head.appendChild(t); });
 }
+function stageRect(){ return document.getElementById('catalogStage').getBoundingClientRect(); }
 function magSize(){
-  const r = document.getElementById('catalogStage').getBoundingClientRect();
+  const r = stageRect();
+  if(r.width < 640) return { w: Math.floor(Math.min(r.width * 0.76, r.height * 0.86 / magRatio)), mode:'peek' };
   const wS = Math.min(r.width * 0.9 / 2, r.height * 0.86 / magRatio), w1 = Math.min(r.width * 0.84, r.height * 0.86 / magRatio);
   const spread = r.width > 700 && wS >= w1 * 0.72;
-  return { w: Math.floor(spread ? wS : w1), spread };
+  return { w: Math.floor(spread ? wS : w1), mode: spread ? 'spread' : 'single' };
 }
-async function buildMag(keepPage){
+/* House + floor plan side by side (owner, 2026-12-21): read each page's words; a house page says "Elevation", a plan page says
+   "Floor". If most houses sit on odd pages (their plan on the next page), add a plain inside-cover page so they land on the LEFT
+   with the plan on the RIGHT. Scanned pages with no words leave the order as it is. */
+async function spreadParity(){
+  if(!pdfDoc) return 'even';
+  if(pdfDoc._par) return pdfDoc._par;
+  // set by the office in Sales Packets ("Page pairs") — needed for packets whose pages are pictures with no words
+  if(packetInfo && typeof packetInfo.pageShift === 'boolean') return (pdfDoc._par = packetInfo.pageShift ? 'odd' : 'even');
+  const n = pdfDoc.numPages, kind = [];
+  try{
+    for(let i = 1; i <= n; i++){
+      const tc = await (await pdfDoc.getPage(i)).getTextContent();
+      const t = tc.items.map(x=>x.str).join(' ');
+      kind[i] = /elevation/i.test(t) ? 'house' : /\bfloor\b/i.test(t) ? 'plan' : '';
+    }
+  }catch(e){ console.warn('page words', e); }
+  let odd = 0, even = 0;
+  for(let i = 1; i < n; i++) if(kind[i] === 'house' && kind[i + 1] === 'plan'){ if(i % 2) odd++; else even++; }
+  return (pdfDoc._par = odd > even ? 'odd' : 'even');
+}
+const magIdxOfPdf = n=>MP.findIndex(x=>x.k === 'pdf' && x.n === n);
+async function buildMag(keepIdx){
   if(!pdfDoc) return false;
   magBuilding = true;
   try{
     await loadSt();
     const n = pdfDoc.numPages;
-    const ref = await pdfDoc.getPage(n > 1 ? 2 : 1), vp = ref.getViewport({ scale:1 });
-    magRatio = vp.height / vp.width;
-    const { w, spread } = magSize(); magW = w; magSpread = spread;
+    // page shape = the shape most pages share (a wide site plan on page 2 shouldn't make every page wide)
+    if(!pdfDoc._ratio){
+      const rs = [];
+      for(let i = 1; i <= Math.min(n, 16); i++){ const v = (await pdfDoc.getPage(i)).getViewport({ scale:1 }); rs.push(v.height / v.width); }
+      rs.sort((a, b)=>a - b); pdfDoc._ratio = rs[Math.floor(rs.length / 2)];
+    }
+    magRatio = pdfDoc._ratio;
+    const { w, mode } = magSize(); magW = w; magMode = mode;
     const h = Math.round(w * magRatio);
     if(pf){ try{ pf.destroy(); }catch(e){} pf = null; }
+    const par = await spreadParity();
+    MP = par === 'odd' ? [{ k:'cover' }, { k:'blank' }, { k:'inside' }] : [{ k:'cover' }, { k:'inside' }];
+    for(let i = 1; i <= n; i++) MP.push({ k:'pdf', n:i });
+    if(MP.length % 2 === 0) MP.push({ k:'blank' });
+    MP.push({ k:'back' });
     const host = document.getElementById('mag'); host.innerHTML = '';
     const tilt = document.createElement('div'); tilt.className = 'mag-tilt'; host.appendChild(tilt);
-    const el = document.createElement('div'); el.className = 'mag-book'; el.style.width = (spread ? w * 2 : w) + 'px'; el.style.height = h + 'px'; tilt.appendChild(el);
-    magPages = [];
-    for(let i = 0; i < n; i++){
-      const d = document.createElement('div'); d.className = 'pg'; d.dataset.i = i;
+    const el = document.createElement('div'); el.className = 'mag-book'; el.style.width = (mode === 'single' ? w : w * 2) + 'px'; el.style.height = h + 'px'; tilt.appendChild(el);
+    magPages = MP.map((x, i)=>{
+      const d = document.createElement('div'); d.className = 'pg pg-' + x.k; d.dataset.i = i;
+      if(x.k === 'cover' || x.k === 'back') d.dataset.density = 'hard';
       d.innerHTML = '<canvas></canvas><div class="gut"></div>';
-      magPages.push(d); el.appendChild(d);
-    }
-    pf = new St.PageFlip(el, { width:w, height:h, size:'fixed', showCover:true, usePortrait:true, mobileScrollSupport:false,
-      maxShadowOpacity:0.5, flippingTime:900, drawShadow:true, autoSize:false, showPageCorners:true, startPage: Math.max(0, (keepPage || 1) - 1), swipeDistance:20 });
+      el.appendChild(d); return d;
+    });
+    const start = Math.max(0, Math.min(MP.length - 1, keepIdx || 0));
+    pf = new St.PageFlip(el, { width:w, height:h, size:'fixed', showCover:true, usePortrait: mode === 'single', mobileScrollSupport:false,
+      maxShadowOpacity:0.5, flippingTime:900, drawShadow:true, autoSize:false, showPageCorners: mode !== 'peek', startPage:start, swipeDistance:20 });
     pf.loadFromHTML(magPages);
-    pf.on('flip', ()=>magChanged());
+    pf.on('flip', ()=>{ if(magMode === 'peek') focus = settleFocus(); magChanged(); placeBook(true); });
     pf.on('changeOrientation', ()=>magChanged());
+    pf.on('changeState', e=>{ if(e.data === 'flipping' || e.data === 'user_fold') beginTurn(); });
     magOn = true; overlayEl().classList.add('magmode');
-    magChanged();
+    overlayEl().classList.toggle('peekmode', mode === 'peek');
+    focus = start === 0 ? 'R' : (start % 2 ? 'L' : 'R');
+    magChanged(); placeBook(false);
     return true;
-  }catch(e){ console.error('magazine view failed', e); magOn = false; overlayEl().classList.remove('magmode'); return false; }
+  }catch(e){ console.error('magazine view failed', e); magOn = false; overlayEl().classList.remove('magmode', 'peekmode'); return false; }
   finally{ magBuilding = false; }
 }
 function magVisible(){
@@ -859,38 +1006,146 @@ function magVisible(){
   const left = i % 2 ? i : i - 1;
   return [left, left + 1].filter(x=>x >= 0 && x < n);
 }
+// one page alone in a spread: the cover sits on the right half, the back cover on the left half
+function settleFocus(){ const v = magVisible(); if(v.length === 1) return v[0] === 0 ? 'R' : 'L'; return lastDir > 0 ? 'L' : 'R'; }
+// the pages being read right now (peek = just the one in view)
+function shownPages(){ const v = magVisible(); if(magMode !== 'peek' || v.length < 2) return v; return [focus === 'L' ? v[0] : v[1]]; }
+/* slide the book: centre a lone cover, and on phones bring the page in focus into view */
+function panFor(f){
+  const v = magVisible(), SW = stageRect().width, w = magW;
+  if(magMode === 'single') return 0;
+  if(v.length === 1) return v[0] === 0 ? -w / 2 : w / 2;       // closed: centre the cover / back cover
+  if(magMode !== 'peek') return 0;
+  const fold = f === 'R' ? SW * 0.97 - w : SW * 0.03 + w;      // the other page peeks past the fold
+  return fold - SW / 2;
+}
+let panNow = 0;
+function setPan(x, anim, ms){
+  const t = document.querySelector('#mag .mag-tilt'); if(!t) return;
+  panNow = x;
+  t.style.transition = anim ? `transform ${ms || 480}ms cubic-bezier(.3,.7,.3,1)` : 'none';
+  t.style.transform = `translateX(${x}px) rotate(-1.2deg)`;
+}
+function placeBook(anim){ setPan(panFor(focus), anim); }
+// a turn is starting: if the book is closed, open it out to the middle at the same time
+function beginTurn(){
+  const v = magVisible(); if(v.length !== 1 || magMode === 'single') return;
+  if(magMode === 'peek'){ const f = v[0] === 0 ? 'L' : 'R'; const SW = stageRect().width, w = magW; setPan((f === 'R' ? SW * 0.97 - w : SW * 0.03 + w) - SW / 2, true, 900); }
+  else setPan(0, true, 900);
+}
 const rendered = {};
 async function magRender(i){
-  const d = magPages[i]; if(!d) return;
+  const d = magPages[i], x = MP[i]; if(!d || !x) return;
   const dpr = Math.min(2.5, window.devicePixelRatio || 1), W = Math.round(magW * dpr * 1.25), H = Math.round(W * magRatio);
   const key = W + 'x' + H; if(d.dataset.r === key) return; d.dataset.r = key;
-  const page = await pdfDoc.getPage(i + 1), base = page.getViewport({ scale:1 });
+  const c = d.querySelector('canvas');
+  if(x.k !== 'pdf'){
+    c.width = W; c.height = H;
+    if(x.k === 'cover') await drawCover(c, packetInfo, W, H);
+    else if(x.k === 'inside') await drawInside(c, packetInfo, W, H);
+    else if(x.k === 'back') await drawBack(c, packetInfo, W, H);
+    else { const g = c.getContext('2d'); paper(g, W, H, '#fbfaf6', '#f4f2eb'); }
+    return;
+  }
+  const page = await pdfDoc.getPage(x.n), base = page.getViewport({ scale:1 });
   const s = Math.min(W / base.width, H / base.height), vp = page.getViewport({ scale:s });
   const tmp = document.createElement('canvas'); tmp.width = Math.round(vp.width); tmp.height = Math.round(vp.height);
   await page.render({ canvasContext: tmp.getContext('2d'), viewport: vp }).promise;
-  const c = d.querySelector('canvas'); c.width = W; c.height = H;
+  c.width = W; c.height = H;
   const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H);
   g.drawImage(tmp, Math.round((W - tmp.width) / 2), Math.round((H - tmp.height) / 2));
 }
 function magChanged(){
   if(!pf) return;
-  const land = pf.getOrientation() === 'landscape', n = magPages.length;
-  // centre fold shading: in a spread, odd pages are on the left, even ones (after the cover) on the right; one at a time = bound on the left
+  const land = pf.getOrientation() === 'landscape', n = magPages.length, np = pdfDoc ? pdfDoc.numPages : 0;
   magPages.forEach((d, i)=>{ const left = land && i > 0 && i % 2 === 1; d.classList.toggle('L', left); d.classList.toggle('R', !left); });
-  const vis = magVisible();
-  currentPage = vis[0] + 1;
-  const lab = vis.length > 1 ? 'Pages ' + (vis[0] + 1) + '–' + (vis[1] + 1) : 'Page ' + (vis[0] + 1);
-  document.getElementById('magLabel').textContent = lab + ' of ' + n;
-  document.getElementById('catalogPrev').disabled = vis[0] <= 0;
-  document.getElementById('catalogNext').disabled = vis[vis.length - 1] >= n - 1;
-  document.getElementById('magDl').innerHTML = vis.map(i=>`<button class="page-dl" type="button" data-dl="${i + 1}" title="Tear this page out and save it as a PDF">
+  const vis = magVisible(), shown = shownPages();
+  const nums = shown.map(i=>MP[i]).filter(x=>x && x.k === 'pdf').map(x=>x.n);
+  currentPage = nums[0] || (vis[0] === 0 ? 1 : np);
+  let lab;
+  if(nums.length > 1) lab = 'Pages ' + nums[0] + '–' + nums[nums.length - 1] + ' of ' + np;
+  else if(nums.length === 1) lab = 'Page ' + nums[0] + ' of ' + np;
+  else lab = shown.some(i=>MP[i].k === 'cover') ? 'Cover' : shown.some(i=>MP[i].k === 'back') ? 'Back cover' : 'Welcome';
+  document.getElementById('magLabel').textContent = lab;
+  const atStart = vis[0] === 0 && (magMode !== 'peek' || vis.length === 1 || focus === 'L');
+  const atEnd = vis[vis.length - 1] >= n - 1 && (magMode !== 'peek' || vis.length === 1 || focus === 'R');
+  document.getElementById('catalogPrev').disabled = atStart;
+  document.getElementById('catalogNext').disabled = atEnd;
+  document.querySelectorAll('.mag-nav').forEach(b=>{ b.disabled = +b.dataset.go < 0 ? atStart : atEnd; });
+  document.getElementById('magDl').innerHTML = shown.filter(i=>MP[i].k === 'pdf').map(i=>`<button class="page-dl" type="button" data-dl="${i}" title="Tear this page out and save it as a PDF">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 3v12M6 11l6 6 6-6M4 21h16"/></svg>
-      Download page ${i + 1}</button>`).join('');
-  // draw what's open and the next few, in order
+      Download page ${MP[i].n}</button>`).join('');
+  document.getElementById('magZoom').style.display = nums.length ? '' : 'none';
   const want = [...vis]; for(let k = 1; k <= 3; k++){ want.push(vis[vis.length - 1] + k, vis[0] - k); }
   (async ()=>{ for(const i of want) if(i >= 0 && i < n) await magRender(i); })();
 }
-function magGo(dir){ if(!pf) return; dir > 0 ? pf.flipNext() : pf.flipPrev(); }
+function magGo(dir){
+  if(!pf) return;
+  if(magMode === 'peek' && magVisible().length > 1){
+    if(dir > 0 && focus === 'L'){ focus = 'R'; magChanged(); placeBook(true); return; }
+    if(dir < 0 && focus === 'R'){ focus = 'L'; magChanged(); placeBook(true); return; }
+  }
+  lastDir = dir; dir > 0 ? pf.flipNext() : pf.flipPrev();
+}
+
+/* phones: our own touch handling — slide between the two pages, or turn the page with it following the finger */
+(function(){
+  const host = document.getElementById('mag');
+  let tg = null, tapAt = 0;
+  const on = ()=>magOn && magMode === 'peek' && !closeup && pf;
+  const blockRect = ()=>{ const b = host.querySelector('.stf__block') || host.querySelector('.mag-book'); return b.getBoundingClientRect(); };
+  host.addEventListener('touchstart', e=>{
+    if(!on()) return; e.stopPropagation();
+    if(e.touches.length !== 1){ tg = null; return; }
+    const t = e.touches[0]; tg = { x0:t.clientX, y0:t.clientY, t0:Date.now(), mode:null };
+  }, { capture:true, passive:true });
+  host.addEventListener('touchmove', e=>{
+    if(!on() || !tg) return; e.stopPropagation();
+    const t = e.touches[0], dx = t.clientX - tg.x0, dy = t.clientY - tg.y0;
+    if(!tg.mode){
+      if(Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+      if(Math.abs(dy) > Math.abs(dx)){ tg.mode = 'none'; return; }
+      const dir = dx < 0 ? 1 : -1, v = magVisible(), n = magPages.length;
+      if(v.length > 1 && ((dir > 0 && focus === 'L') || (dir < 0 && focus === 'R'))){ tg.mode = 'pan'; tg.base = panNow; tg.dir = dir; }
+      else if(pf.getState() === 'read' && (dir > 0 ? v[v.length - 1] < n - 1 : v[0] > 0)){
+        tg.mode = 'flip'; tg.dir = dir;
+        const R = blockRect();
+        tg.c = { x: dir > 0 ? R.width - 2 : 2, y: (tg.y0 - R.top) > R.height / 2 ? R.height - 2 : 2 };
+        lastDir = dir; pf.startUserTouch(tg.c);
+      } else tg.mode = 'none';
+    }
+    if(e.cancelable) e.preventDefault();
+    if(tg.mode === 'pan'){
+      const a = panFor('L'), b = panFor('R'), lo = Math.min(a, b), hi = Math.max(a, b);
+      let x = tg.base + dx; if(x < lo) x = lo - (lo - x) * 0.3; if(x > hi) x = hi + (x - hi) * 0.3;
+      setPan(x, false);
+    } else if(tg.mode === 'flip'){
+      pf.userMove({ x: tg.c.x + dx, y: tg.c.y + dy * 0.4 }, true);
+    }
+  }, { capture:true, passive:false });
+  const end = e=>{
+    if(!on() || !tg) return; e.stopPropagation();
+    const g = tg; tg = null;
+    const t = e.changedTouches[0], dx = t.clientX - g.x0, dy = t.clientY - g.y0, dt = Date.now() - g.t0, SW = stageRect().width;
+    if(g.mode === 'pan'){
+      const go = Math.abs(dx) > SW * 0.15 || (dt < 320 && Math.abs(dx) > 30);
+      if(go) focus = g.dir > 0 ? 'R' : 'L';
+      magChanged(); placeBook(true);
+    } else if(g.mode === 'flip'){
+      const R = blockRect(), go = Math.abs(dx) > SW * 0.3 || (dt < 380 && Math.abs(dx) > 40);
+      const pos = go ? { x: g.dir > 0 ? R.width * 0.18 : R.width * 0.82, y: g.c.y } : { x: g.c.x + dx, y: g.c.y };
+      if(go) pf.userMove(pos, true);
+      pf.userStop(pos);
+    } else if(!g.mode && Math.abs(dx) < 10 && Math.abs(dy) < 10 && dt < 400){
+      const d = e.target.closest && e.target.closest('.pg'), i = d ? +d.dataset.i : -1, shown = shownPages()[0];
+      const now = Date.now();
+      if(i >= 0 && i !== shown && magVisible().includes(i)){ focus = focus === 'L' ? 'R' : 'L'; magChanged(); placeBook(true); tapAt = 0; return; }   // tap the peeking page = bring it in
+      if(now - tapAt < 320){ tapAt = 0; if(i >= 0 && MP[i].k === 'pdf') openCloseup(MP[i].n); } else tapAt = now;
+    }
+  };
+  host.addEventListener('touchend', end, { capture:true });
+  host.addEventListener('touchcancel', e=>{ if(on() && tg){ e.stopPropagation(); if(tg.mode === 'flip') pf.userStop({ x: tg.c.x, y: tg.c.y }); tg = null; placeBook(true); } }, { capture:true });
+})();
 
 /* close-up: the single-page viewer (pinch / double-tap zoom) on one page */
 function openCloseup(num){
@@ -899,23 +1154,25 @@ function openCloseup(num){
 }
 function closeCloseup(){
   closeup = false; overlayEl().classList.remove('closeup'); resetZoom();
-  if(pf){ try{ pf.turnToPage(currentPage - 1); }catch(e){} magChanged(); }
+  const idx = magIdxOfPdf(currentPage);
+  if(pf && idx >= 0){ try{ pf.turnToPage(idx); }catch(e){} focus = idx % 2 ? 'L' : 'R'; magChanged(); placeBook(false); }
 }
 document.getElementById('mag').addEventListener('dblclick', e=>{
-  const d = e.target.closest('.pg'); if(d) openCloseup(+d.dataset.i + 1);
+  const d = e.target.closest('.pg'); if(d && MP[+d.dataset.i] && MP[+d.dataset.i].k === 'pdf') openCloseup(MP[+d.dataset.i].n);
 });
 let magTap = 0;
 document.getElementById('mag').addEventListener('touchend', e=>{
   const d = e.target.closest('.pg'); if(!d || e.changedTouches.length !== 1) return;
-  const now = Date.now(); if(now - magTap < 320){ magTap = 0; openCloseup(+d.dataset.i + 1); } else magTap = now;
+  const x = MP[+d.dataset.i]; if(!x || x.k !== 'pdf') return;
+  const now = Date.now(); if(now - magTap < 320){ magTap = 0; openCloseup(x.n); } else magTap = now;
 });
-document.getElementById('magZoom').addEventListener('click', ()=>openCloseup(magVisible()[0] + 1));
+document.getElementById('magZoom').addEventListener('click', ()=>{ const x = shownPages().map(i=>MP[i]).find(x=>x.k === 'pdf'); if(x) openCloseup(x.n); });
 document.getElementById('magBack').addEventListener('click', closeCloseup);
 
-/* tear a page out of the magazine (ragged at the fold) */
-async function tearMag(num){
+/* tear a page out of the magazine (ragged at the fold); mi = the page's place in the magazine */
+async function tearMag(mi){
   if(magBuilding || flipping) return;
-  const d = magPages[num - 1], c = d && d.querySelector('canvas'); if(!c) return;
+  const d = magPages[mi], c = d && d.querySelector('canvas'), num = MP[mi] && MP[mi].n; if(!c || !num) return;
   flipping = true;
   const making = onePagePdf(num);
   try{
@@ -924,7 +1181,6 @@ async function tearMag(num){
       const x0 = left ? W - 14 : 14, edge = tornEdge(H, x0, num * 77 + 13);
       const piece = document.createElement('canvas'), stub = document.createElement('canvas');
       piece.width = stub.width = c.width; piece.height = stub.height = c.height;
-      // keepAway: the part away from the fold flies off; the strip at the fold stays
       const cut = (ctx, away)=>{ ctx.save(); ctx.scale(k, k); ctx.beginPath();
         const far = (left ? !away : away) ? W : 0;
         ctx.moveTo(far, 0); edge.forEach(([x, y])=>ctx.lineTo(x, y)); ctx.lineTo(far, H); ctx.closePath(); ctx.clip();
@@ -962,15 +1218,52 @@ async function tearMag(num){
   }
   flipping = false;
 }
+document.getElementById('magBar').addEventListener('click', e=>{ const b = e.target.closest('[data-go]'); if(b) magGo(+b.dataset.go); });
 document.getElementById('magDl').addEventListener('click', e=>{ const b = e.target.closest('[data-dl]'); if(b) tearMag(+b.dataset.dl); });
 
+function closeMag(){
+  if(pf){ try{ pf.destroy(); }catch(e){} pf = null; }
+  magOn = false; closeup = false; MP = []; magPages = [];
+  document.getElementById('mag').innerHTML = '';
+  overlayEl().classList.remove('magmode', 'peekmode', 'closeup');
+}
 let magResizeT = null;
 function relayoutMag(){
   if(!magOn) return;
   clearTimeout(magResizeT);
-  magResizeT = setTimeout(()=>{ const { w, spread } = magSize(); if(Math.abs(w - magW) > 4 || spread !== magSpread) buildMag(currentPage); }, 200);
+  magResizeT = setTimeout(()=>{
+    const { w, mode } = magSize();
+    if(Math.abs(w - magW) > 4 || mode !== magMode) buildMag(pf ? pf.getCurrentPageIndex() : 0);
+    else placeBook(false);
+  }, 200);
 }
 window.addEventListener('resize', relayoutMag);
+
+/* ============================================================
+   MAGAZINE RACK (owner, 2026-12-21): the "all developments" link shows every packet as a magazine standing on a wooden rack;
+   tap one to read it, × puts it back on the rack.
+   ============================================================ */
+async function renderRack(packets){
+  const list = document.getElementById('packetList');
+  document.body.classList.add('rackmode');
+  list.innerHTML = `<div class="rack">${packets.map((p, i)=>`
+    <div class="slot">
+      <button class="mag-on-rack" type="button" data-i="${i}" style="--r:${[-2.2, 1.6, -1, 2.4, -1.8, 0.8][i % 6]}deg" aria-label="Open ${(p.name || 'Sales Packet').replace(/"/g, '&quot;')}">
+        <canvas width="300" height="388"></canvas>
+      </button>
+      <div class="ledge"></div>
+      <div class="plate">${p.name || 'Sales Packet'}</div>
+      <button class="rack-pdf download-link-btn" type="button" data-url="${p.fileUrl}">PDF</button>
+    </div>`).join('')}</div>
+    <p class="rack-hint">Tap a magazine to look through it.</p>`;
+  list.querySelectorAll('.mag-on-rack').forEach(b=>{
+    const p = packets[+b.dataset.i], c = b.querySelector('canvas');
+    const dpr = Math.min(2, window.devicePixelRatio || 1); c.width = 300 * dpr; c.height = 388 * dpr;
+    drawCover(c, p, c.width, c.height);
+    b.addEventListener('click', ()=>{ wasInlineBeforeFullscreen = false; overlayEl().classList.remove('inline-mode'); openCatalog(p.fileUrl, p.name, p); });
+  });
+}
+
 
 </script>
 </body>
