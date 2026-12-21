@@ -689,6 +689,7 @@
   @media (max-width:1180px){ .nr-grid{grid-template-columns:1fr}.nr-side{position:static;max-height:none}.nr-lines{max-height:320px} }
   @media (max-width:820px){ .nr-main .rooms{grid-template-columns:1fr}.nr-who{display:none}.nr-title{text-align:left} }
 .nr-sched{background:#3f7a4e;border-color:#3f7a4e;color:#fff} .nr-sched.on{background:#eef4ef;color:#3f7a4e;text-decoration:none}
+.ff-note{margin:0 0 10px; padding:10px 12px; border:1px solid #e7cf9b; border-left:4px solid #c08a2b; background:#fdf7ea; border-radius:var(--radius, 3px); font-size:14px; color:var(--ink, #222);}
 </style>
 <link rel="stylesheet" href="apple.css?v=34">
 <script src="apple.js?v=14"></script>
@@ -1815,6 +1816,22 @@ function txtRow(q, c, L, lock){
 // FRONT DOOR 8' (owner, 2026-12-03): an 8' front door's part number has an 8 after the S (S4816 -> S84816)
 const fd8 = L=>{ const q = ALL_QS.find(x=>x.bt === '231'); return !!q && q.c.some((c, i)=>/8'/.test(c.t) && !/6' 8/.test(c.t) && (L.answers[q.id + '#' + i] || {}).qty); };
 const fdLabel = (c, L)=>fd8(L) ? c.t.replace(c.model, c.model.replace(/^S/, 'S8')) + " (8' door)" : c.t;
+/* First floor bigger / smaller → flooring reminder (owner, 2026-12-21: "adding square footage to first floor or making it smaller should
+   effect the flooring calculator, should have a note about the added square footage on that question to remind them"). Sums BT 248's
+   expand (+) and smaller (−) sq ft; shown at the top of the Flooring question. A reminder only: nothing is added to the flooring. */
+function firstFloorChange(L){
+  let n = 0;
+  ALL_QS.filter(q=>q.bt === '248').forEach(q=>q.c.forEach((c, i)=>{ const a = L.answers[q.id + '#' + i], v = a && a.qty || 0;
+    if(v) n += /smaller/i.test(c.t) ? -v : /expand/i.test(c.t) ? v : 0; }));
+  return n;
+}
+function firstFloorNote(L){
+  const n = firstFloorChange(L); if(!n) return '';
+  const x = Math.abs(n).toLocaleString();
+  return `<div class="ff-note">${n > 0
+    ? `<b>The first floor is ${x} sq ft bigger</b> (picked at Pricing). Remember to add flooring for the extra ${x} sq ft.`
+    : `<b>The first floor is ${x} sq ft smaller</b> (picked at Pricing). Remember there's ${x} sq ft less floor to cover.`}</div>`;
+}
 function floorRows(q, L, lock){
   const cs = choicesOf(q, L), cust = view === 'customer';
   const have = cs.filter(c=>{ const a = L.answers[q.id + '#' + c.i]; return !c.txt && a && (a.qty || (c.rate && a.price)); });
@@ -1831,13 +1848,13 @@ function floorRows(q, L, lock){
   const stdSw = cust || lock ? '' : `<div class="cho" style="flex-wrap:wrap;gap:8px"><span class="ct"><b>Standard flooring for this home</b></span>
     <select data-floor-std aria-label="Standard flooring for this home"><option value="">Vinyl / carpet</option><option value="lvp10" ${floorL10(L) ? 'selected' : ''}>LVP Level 10</option></select>
     <span class="muted" style="font-size:13px">${floorL10(L) ? 'LVP Level 10 is no charge; other levels cost only the difference over it.' : 'LVP Level 10 is an upgrade.'}</span></div>`;
-  if(lock) return rows;
+  if(lock) return firstFloorNote(L) + rows;
   const ft = FLOOR_TYPES.find(x=>x.key === floorPick.type) || FLOOR_TYPES[0];
   const lv = ft.levels.includes(floorPick.level) ? floorPick.level : ft.levels[0] || 0;
   const pc = cs.find(c=>c.ft === ft.key && c.lv === lv);
   const each = cust || !pc ? '' : pc.rate ? '<span class="muted" style="font-size:13px">price typed once added</span>'
     : pc.p == null ? '<span class="cp tbd">price to come</span>' : `<span class="cp">${pc.p ? (pc.p < 0 ? '− ' + money2(-pc.p) + ' credit' : '+ ' + money2(pc.p)) : 'no charge'} / sq ft</span>`;
-  return stdSw + rows + `<div class="cho floor-add" style="flex-wrap:wrap;gap:8px"><span class="ct"><b>Add a flooring area</b></span>
+  return firstFloorNote(L) + stdSw + rows + `<div class="cho floor-add" style="flex-wrap:wrap;gap:8px"><span class="ct"><b>Add a flooring area</b></span>
     <select data-floor-type aria-label="Flooring type">${FLOOR_TYPES.map(x=>`<option value="${x.key}" ${x.key === ft.key ? 'selected' : ''}>${esc(x.t)}</option>`).join('')}</select>
     ${ft.levels.length ? `<select data-floor-level aria-label="Level">${ft.levels.map(n=>`<option value="${n}" ${n === lv ? 'selected' : ''}>Level ${n}</option>`).join('')}</select>` : ''}
     <input type="number" min="0" step="1" id="floorSq" placeholder="0" style="width:90px" aria-label="Square feet"><span class="muted" style="font-size:13px">sq ft</span>${each}
