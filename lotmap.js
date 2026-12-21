@@ -4,7 +4,8 @@
    - fills: lots recoloured by hand (yellow / green), x,y in the base picture's own pixels
    - sold: lots with a red circle. Signing a selection sheet adds the lot here by itself (LotMap.markSold, from selections.html)
    - page: which page of the packet PDF is the map; saving rebuilds the packet PDF with that page redrawn.
-   To add a development's map: put its picture in lotmaps/, list where each lot's number circle is (base pixels) in MAPS. */
+    - green: the map's own lot colour, so "Make lot green" puts a lot back the way the plan drew it (owner, 2026-12-21); default = the Cliffs green.
+  To add a development's map: put its picture in lotmaps/, list where each lot's number circle is (base pixels) in MAPS. */
 (function(){
 'use strict';
 
@@ -22,7 +23,7 @@ const MAPS = {
   // Alden on 6 (Womelsdorf; owner, 2026-12-21): Pioneer's 8-14-26 plan with the new logo top-left (typed title, line and township line
   // taken off). Development code A6 (owner, 2026-12-21): signing an A6 home marks its lot sold here too. No parcel chart (sq ft is on the lots).
   on6: {
-    name: 'Alden on 6', dev: 'A6', base: 'lotmaps/alden-on-6-base.png', chart: false, circle: [250,242,234],
+    name: 'Alden on 6', dev: 'A6', base: 'lotmaps/alden-on-6-base.png', chart: false, circle: [250,242,234], green: [212,232,154],
     lots: {"1":[689,2466],"2":[713,2304],"3":[746,2162],"4":[774,2025],"5":[1221,1859],"6":[1376,1798],"7":[1510,1738],"8":[1672,1701],"9":[1826,1667],"10":[1977,1633],"11":[2128,1598],"12":[2285,1557],"13":[2432,1516],"14":[2570,1472],"15":[2729,1422],"16":[2898,1382],"17":[3061,1382],"18":[3278,1388],"19":[3324,1595],"20":[3388,1761],"21":[3344,1930],"22":[3353,2066],"23":[3032,2434],"24":[2903,2476],"25":[2776,2519],"26":[2648,2568],"27":[2527,2602],"28":[2400,2637],"29":[2268,2673],"30":[2149,2708],"31":[2022,2736],"32":[1900,2772],"33":[1773,2808],"34":[1641,2838],"35":[1116,2475],"36":[1242,2521],"37":[1385,2500],"38":[1528,2464],"39":[1654,2429],"40":[1809,2391],"41":[1944,2333],"42":[2087,2293],"43":[2264,2245],"44":[2436,2193],"45":[2576,2160],"46":[2745,2108],"47":[2861,2062],"48":[2951,1970],"49":[2922,1807],"50":[2774,1830],"51":[2622,1849],"52":[2474,1899],"53":[2308,1955],"54":[2135,1993],"55":[1990,2039],"56":[1849,2074],"57":[1707,2099],"58":[1574,2158],"59":[1437,2204],"60":[1308,2245],"61":[1163,2309]},
     init: { sold: [], fills: [], chart: null }
   },
@@ -30,7 +31,7 @@ const MAPS = {
   // Alden West logo on the right + Alden Homes logo bottom right. 48 lots. Development code AW (owner, 2026-12-21)
   // Signing an AW home marks its lot sold. No parcel chart (sq ft is on the lots).
   west: {
-    name: 'Alden West', dev: 'AW', base: 'lotmaps/alden-west-base.png', chart: false,
+    name: 'Alden West', dev: 'AW', base: 'lotmaps/alden-west-base.png', chart: false, green: [196,204,108],
     lots: {"1":[1614,1624],"2":[1853,1517],"3":[1999,1531],"4":[2072,1559],"5":[2202,1568],"6":[2308,1588],"7":[2416,1605],"8":[2526,1611],"9":[2642,1616],"10":[2751,1620],"11":[2881,1622],"12":[3063,1662],"13":[3201,1755],"14":[3239,2050],"15":[3214,2167],"16":[2962,2359],"17":[2796,2381],"18":[2703,2357],"19":[2595,2332],"20":[2488,2312],"21":[2375,2314],"22":[2226,2304],"23":[2129,2283],"24":[2022,2256],"25":[1912,2236],"26":[1798,2223],"27":[1670,2213],"28":[1519,1995],"29":[1807,3266],"30":[1740,3351],"31":[1833,3587],"32":[1610,3447],"33":[1506,3438],"34":[1367,3432],"35":[1274,3438],"36":[1013,3591],"37":[949,3729],"38":[958,4037],"39":[1108,4120],"40":[1291,4232],"41":[1445,4191],"42":[1555,4177],"43":[1646,4169],"44":[1874,4122],"45":[2029,4078],"46":[2129,3942],"47":[2255,3881],"48":[2313,3783]},
     init: { sold: [], fills: [], chart: null }
   }
@@ -73,7 +74,7 @@ function blocked(R, q){
 const lum = (r,g,b)=>r+g+b;
 /* flood fill from (px,py) in canvas pixels; same rules as the artifact editor */
 function fill(R, px, py, m){
-  const { W, H, K, ctx } = R, d = R.img.data, target = (m === 'white' && R.cfg.circle) || COLORS[m], circle = !!CIRCLE[m];
+  const { W, H, K, ctx } = R, d = R.img.data, target = (m === 'white' && R.cfg.circle) || (m === 'green' && R.cfg.green) || COLORS[m], circle = !!CIRCLE[m];
   px = Math.round(px); py = Math.round(py);
   if(px<0 || py<0 || px>=W || py>=H) return { ok:false, msg:'That spot is off the map.' };
   const i0 = (py*W+px)*4, src = [d[i0], d[i0+1], d[i0+2]];
@@ -100,7 +101,9 @@ function fill(R, px, py, m){
   if(circle){ const bw=x1-x0, bh=y1-y0;
     if(bw>90*K || bh>90*K || bw<8*K || bh<8*K || Math.max(bw,bh) > 1.6*Math.min(bw,bh)) return { ok:false, msg:'That isn\'t a number circle.' }; }
   const sL = lum(...src);
+  const back = m === 'green' && R.orig;   // maps with their own lot colour: green = put the lot back the way the plan drew it
   const recolor = q=>{ const i=q*4, v = lum(d[i],d[i+1],d[i+2]) / sL;
+    if(back){ const o = R.orig; d[i]=o[i]; d[i+1]=o[i+1]; d[i+2]=o[i+2]; return; }
     d[i]=Math.min(255,target[0]*v); d[i+1]=Math.min(255,target[1]*v); d[i+2]=Math.min(255,target[2]*v); };
   const extra = [];
   if(!circle){ let front = region.slice();
@@ -115,6 +118,13 @@ function fill(R, px, py, m){
       if((x-cx)**2+(y-cy)**2 <= r*r && near(q*4,70)){ seen[q]=2; extra.push(q); } } }
   for(const q of region) recolor(q);
   for(const q of extra) recolor(q);
+  if(back){ // the yellow left on the edge pixels along the lot's lines (owner, 2026-12-21: green must match the untouched lots)
+    const o = R.orig, r = 3;
+    for(let y=Math.max(0,y0-r); y<=Math.min(H-1,y1+r); y++) for(let x=Math.max(0,x0-r); x<=Math.min(W-1,x1+r); x++){ const q=y*W+x, i=q*4;
+      if(seen[q] || (d[i]===o[i] && d[i+1]===o[i+1] && d[i+2]===o[i+2])) continue;
+      let nearLot = false;
+      for(let yy=Math.max(0,y-r); yy<=Math.min(H-1,y+r) && !nearLot; yy++) for(let xx=Math.max(0,x-r); xx<=Math.min(W-1,x+r); xx++) if(seen[yy*W+xx]){ nearLot = true; break; }
+      if(nearLot){ d[i]=o[i]; d[i+1]=o[i+1]; d[i+2]=o[i+2]; } } }
   const ux0=Math.max(0,x0-3), uy0=Math.max(0,y0-3), ux1=Math.min(W-1,x1+3), uy1=Math.min(H-1,y1+3);
   ctx.putImageData(R.img, 0, 0, ux0, uy0, ux1-ux0+1, uy1-uy0+1);
   markDark(R, ux0, uy0, ux1, uy1);
@@ -182,6 +192,7 @@ function drawChart(R, chart){
 function paint(R, state){
   R.ctx.drawImage(R.im, 0, 0, R.W, R.H);
   R.img = R.ctx.getImageData(0, 0, R.W, R.H);
+  R.orig = R.cfg.green ? new Uint8ClampedArray(R.img.data) : null;   // the plan's own colours, for "Make lot green"
   R.dark = new Uint8Array(R.W*R.H); markDark(R, 0, 0, R.W-1, R.H-1);
   for(const f of state.fills || []) fill(R, f.x*R.sc, f.y*R.sc, f.m);
   const sold = new Set((state.sold || []).map(lotKey));
@@ -301,7 +312,7 @@ function edit(p, opt){
     <h2>${esc(cfg.name)} lot map</h2>
     <div class="g" role="group" aria-label="Click tool">
       <button class="mode" data-mode="yellow" aria-pressed="true"><span class="sw" style="background:#ffff00"></span>Make lot yellow</button>
-      <button class="mode" data-mode="green" aria-pressed="false"><span class="sw" style="background:#84c077"></span>Make lot green</button>
+      <button class="mode" data-mode="green" aria-pressed="false"><span class="sw" style="background:rgb(${(cfg.green || COLORS.green).join()})"></span>Make lot green</button>
       <button class="mode" data-mode="red" aria-pressed="false"><span class="sw dot" style="background:#e11e1e"></span>Mark sold</button>
       <button class="mode" data-mode="white" aria-pressed="false"><span class="sw dot" style="background:#fff"></span>Unmark sold</button>
     </div><span class="sep"></span>
