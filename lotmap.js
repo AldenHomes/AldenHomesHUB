@@ -224,7 +224,7 @@ async function rebuild(p, state, opt){
   doc.removePage(idx);
   placeOn(doc.insertPage(idx, [width, height]), img, width, height);
   const ref = storage.ref().child(`sales-packets/${p.id}/${p.fileName || 'packet.pdf'}`);
-  await ref.put(new Blob([await doc.save()], { type:'application/pdf' }));
+  await ref.put(new Blob([await doc.save()], { type:'application/pdf' }), { contentType:'application/pdf', cacheControl:'no-cache' });  // no-cache: browsers check for the redrawn map
   const url = await ref.getDownloadURL(), now = new Date().toISOString();
   const lotMap = { map: state.map, dev: state.dev, page: idx + 1, fills: state.fills, sold: state.sold.map(String), chart: state.chart ? JSON.stringify(state.chart) : null, builtAt: now, by: by || '' };
   await db.collection('sales-packets').doc(p.id).update({ fileUrl: url, uploadedAt: now, lotMap });
