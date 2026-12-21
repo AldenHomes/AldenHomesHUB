@@ -1717,6 +1717,14 @@ function buildCatalog(cat){
       sec.qs.splice(at + 1, 0, { ...q, id:'bsmt720', num:146, t:'Basement Stairs', bsmtStair:true,
         c:[...q.c.map(c=>c.t === 'Standard carpet stairs' ? { ...c, t:'Unfinished basement stairs', p:0 } : { ...c }),
           { t:'Carpet stairs', k:'bsmt-carpet', p:null, unit:'' }] }); } }   // carpet (owner, 2026-12-03), at the end so picks keep their place; price on the server
+  /* SPINDLE TYPE (owner, 2026-12-21): Selections side, Stairs section, right after the stair railing. Round / square no charge; cable, metal
+     tube and wrought iron pickets are priced on the server (k keys, Home styles → Every price / Other option prices; unset = price to come). */
+  { const sec = SECTIONS.find(r=>r.id === 'stairs'), rail = sec ? sec.qs.findIndex(q=>q.bt === '726') : -1, r0 = sec ? sec.qs.findIndex(q=>q.bt === '724') : -1, at = rail >= 0 ? rail : r0;
+    if(at >= 0){ const ref = sec.qs[at];
+      sec.qs.splice(at + 1, 0, { id:'spindle', bt:'', num:ref.num, t:'Spindle Type', cc:ref.cc, line:'', room:sec, opt:1, type:'bt', v1:0, one:true, c:[
+        { t:'Round spindles', p:0, unit:'' }, { t:'Square spindles', p:0, unit:'' },
+        { t:'Cable railing', k:'spindle-cable', p:null, unit:'' }, { t:'Metal tube spindles', k:'spindle-tube', p:null, unit:'' },
+        { t:'Wrought iron pickets', k:'spindle-iron', p:null, unit:'' }] }); } }
   // foundation wall height is one choice: 8' standard, or 9' or 10'
   { const q = SECTIONS.flatMap(r=>r.qs).find(q=>q.bt === '128'); if(q) q.one = true; }
   SECTIONS.flatMap(r=>r.qs).filter(q=>q.bt === '126').forEach(q=>{ q.one = true; }); // the priced basement or the no-charge one, never both
@@ -2623,6 +2631,9 @@ function bathCard(){
     ${KITCHEN.flatMap(x=>x.items.filter(it=>!['bar', 'pot', 'soap'].includes(it[3])).flatMap(([m, d, fins])=>fins.split(',').map(fk=>row('kf-' + m.toLowerCase() + '-' + fk, x.name + ' · ' + d + ' · ' + FIN_LABEL[fk], /^AC-|ACR/.test(m) ? 'Kitchen' : 'Moen ' + m)))).join('')}
     ${row('ff-less-sf', 'Smaller first floor, credit per sq ft', 'A credit: type it as a minus number')}
     ${row('bsmt-carpet', 'Basement stairs: carpet', 'Stairs section, Basement Stairs question')}
+    ${row('spindle-cable', 'Stair spindles: cable railing', 'Stairs section, Spindle Type question')}
+    ${row('spindle-tube', 'Stair spindles: metal tube', 'Stairs section, Spindle Type question')}
+    ${row('spindle-iron', 'Stair spindles: wrought iron pickets', 'Stairs section, Spindle Type question')}
     ${row('porch-comp-sf', 'Front porch: add composite, per sq ft', 'Homes where a concrete porch is standard')}
     ${row('porch-credit-sf', 'Front porch: credit for no composite, per sq ft', 'Homes where composite is standard; always taken off as a credit')}
     ${row('sump-inground', 'Sump: credit for an in-ground basement', 'A credit: type it as a minus number')}
