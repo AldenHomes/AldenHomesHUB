@@ -979,7 +979,7 @@ async function buildMag(keepIdx){
     /* Wide pages (owner, 2026-12-21: "the wide page could go across both pages across the centrefold"): on spreads a page
        noticeably wider than the others is split over the left + right pages (halves 'L' / 'R'). Every other page keeps the side
        the house / plan pairing wants (spreadParity), with a plain page added in front of it when it would land on the wrong side. */
-    const wideAt = i=>mode === 'spread' && pdfDoc._ratios[i] < magRatio * 0.8;
+    const wideAt = i=>mode !== 'single' && pdfDoc._ratios[i] < magRatio * 0.8;
     const wantLeft = i=>(i % 2 === 1) === (par === 'odd');
     MP = [{ k:'cover' }];
     const firstLeft = wideAt(1) || wantLeft(1);
@@ -1024,7 +1024,12 @@ function magVisible(){
   return [left, left + 1].filter(x=>x >= 0 && x < n);
 }
 // one page alone in a spread: the cover sits on the right half, the back cover on the left half
-function settleFocus(){ const v = magVisible(); if(v.length === 1) return v[0] === 0 ? 'R' : 'L'; return lastDir > 0 ? 'L' : 'R'; }
+function settleFocus(){
+  const v = magVisible(); if(v.length === 1) return v[0] === 0 ? 'R' : 'L';
+  const f = lastDir > 0 ? 'L' : 'R', other = f === 'L' ? 'R' : 'L';
+  return blankAt(f === 'L' ? v[0] : v[1]) && !blankAt(other === 'L' ? v[0] : v[1]) ? other : f;   // phones skip filler pages
+}
+const blankAt = i=>!!(MP[i] && MP[i].k === 'blank');
 // the pages being read right now (peek = just the one in view)
 function shownPages(){ const v = magVisible(); if(magMode !== 'peek' || v.length < 2) return v; return [focus === 'L' ? v[0] : v[1]]; }
 /* slide the book: centre a lone cover, and on phones bring the page in focus into view */
@@ -1100,8 +1105,9 @@ function magChanged(){
 function magGo(dir){
   if(!pf) return;
   if(magMode === 'peek' && magVisible().length > 1){
-    if(dir > 0 && focus === 'L'){ focus = 'R'; magChanged(); placeBook(true); return; }
-    if(dir < 0 && focus === 'R'){ focus = 'L'; magChanged(); placeBook(true); return; }
+    const v = magVisible();
+    if(dir > 0 && focus === 'L' && !blankAt(v[1])){ focus = 'R'; magChanged(); placeBook(true); return; }
+    if(dir < 0 && focus === 'R' && !blankAt(v[0])){ focus = 'L'; magChanged(); placeBook(true); return; }
   }
   lastDir = dir; dir > 0 ? pf.flipNext() : pf.flipPrev();
 }
@@ -1124,7 +1130,7 @@ function magGo(dir){
       if(Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
       if(Math.abs(dy) > Math.abs(dx)){ tg.mode = 'none'; return; }
       const dir = dx < 0 ? 1 : -1, v = magVisible(), n = magPages.length;
-      if(v.length > 1 && ((dir > 0 && focus === 'L') || (dir < 0 && focus === 'R'))){ tg.mode = 'pan'; tg.base = panNow; tg.dir = dir; }
+      if(v.length > 1 && ((dir > 0 && focus === 'L' && !blankAt(v[1])) || (dir < 0 && focus === 'R' && !blankAt(v[0])))){ tg.mode = 'pan'; tg.base = panNow; tg.dir = dir; }
       else if(pf.getState() === 'read' && (dir > 0 ? v[v.length - 1] < n - 1 : v[0] > 0)){
         tg.mode = 'flip'; tg.dir = dir;
         const R = blockRect();
