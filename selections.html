@@ -1803,6 +1803,7 @@ const stdOf = (q, L)=>mmPorch(q, L) ? { label:'L10 composite front porch', idx: 
   : q.bt === '780' ? { label:'Interior paint - flat ceiling/flat walls' }
   : q.bt === '790' ? { label: floorL10(L) ? 'LVP Level 10 (standard for this home)' : 'Standard flooring (vinyl / carpet)', keep:true }
   : q.bt === '175' ? { label:'2 standard hose bibs', keep:true }
+  : q.bt === '200' && isForge(L) ? { label:"8' interior doors (standard on the Forge)", order:true }
   : DEF_LABEL[q.bt] && q.v1 ? { label:DEF_LABEL[q.bt] } : null;
 /* Flooring areas (owner, 2026-10-19): like the calculator's rows — each added area is a type + level with its sq ft; the form
    below adds another (the same type + level again adds to its sq ft). */
@@ -1815,6 +1816,22 @@ function txtRow(q, c, L, lock){
 }
 // FRONT DOOR 8' (owner, 2026-12-03): an 8' front door's part number has an 8 after the S (S4816 -> S84816)
 const fd8 = L=>{ const q = ALL_QS.find(x=>x.bt === '231'); return !!q && q.c.some((c, i)=>/8'/.test(c.t) && !/6' 8/.test(c.t) && (L.answers[q.id + '#' + i] || {}).qty); };
+/* 8' INTERIOR DOORS = PRIMED STILE & RAIL (owner, 2026-12-21: "the 8' height doors would default to that style and mark the part number,
+   note it 1-3/8 on the vendor sheets"). The styles are Steves molded doors sold by Reeb; their 8' doors come as Reeb's primed stile & rail
+   twin of the same layout (matched from the two Reeb catalogs; Camdale has no textured twin → PR82A, same as Connelly). When BT 200
+   "Add 8' interior door" has a count, the Interior Door Style line says how many 8' doors and their PR number, 1-3/8". */
+const ID_PRIMED = { Maddox:'PR8720', Montgomery:'PR8782', Cambrian:'PR82R', Connelly:'PR82A', Camdale:'PR82A', Crayburn:'PR8760', Conmivo:'PR8755', Rochele:'PR55R', Colburn:'PR66' };
+const id8Count = L=>{ const q = ALL_QS.find(x=>x.bt === '200'); if(!q) return 0; let n = 0; q.c.forEach((c, i)=>{ if(/8' interior door/i.test(c.t)) n += (L.answers[q.id + '#' + i] || {}).qty || 0; }); return n; };
+/* The Forge always has 8' interior doors (owner, 2026-12-21): default "8' interior doors (standard on the Forge)" on BT 200 (printed),
+   the paid "Add 8' interior door" choice hidden there, and every door is the primed stile & rail twin. */
+const isForge = L=>!!L && /^forge/i.test(L.model || '');
+const idLabel = (c, L)=>{ const pr = ID_PRIMED[c.t]; if(!pr) return c.t;
+  if(isForge(L)) return c.t + " — all doors 8' (Forge standard): Reeb primed stile & rail " + pr + ' (1-3/8")';
+  const n = id8Count(L); return n ? c.t + " — 8' doors (" + n + '): Reeb primed stile & rail ' + pr + ' (1-3/8")' : c.t; };
+const idNote = L=>{
+  if(isForge(L)) return "<div class=\"ff-note\"><b>The Forge comes with 8' interior doors.</b> They come as the primed stile &amp; rail version of the style picked here.</div>";
+  const n = id8Count(L); if(!n) return '';
+  return `<div class="ff-note"><b>${n} interior door${n === 1 ? ' is' : 's are'} 8' tall</b> (picked at Pricing). The 8' door${n === 1 ? ' comes' : 's come'} as the primed stile &amp; rail version of the style picked here.</div>`; };
 const fdLabel = (c, L)=>fd8(L) ? c.t.replace(c.model, c.model.replace(/^S/, 'S8')) + " (8' door)" : c.t;
 /* First floor bigger / smaller → flooring reminder (owner, 2026-12-21: "adding square footage to first floor or making it smaller should
    effect the flooring calculator, should have a note about the added square footage on that question to remind them"). Sums BT 248's
@@ -1908,6 +1925,7 @@ const choicesOf = (q, L)=>{ if(q.id === 'dhfin' && L){ const st = hwStyleOf(L), 
     return q.mix && mixOpen[q.id] ? mine.concat(all.filter(c=>!mine.includes(c))) : mine; }
   if(q.ceil) return q.c.map((c, i)=>({ ...c, i, t: c.ceilAdd ? 'Add a foot of ceiling height' : c.h + "' ceilings (standard height)", p: c.ceilAdd ? ceilFt() : 0 }));
   const all = q.c.map((c, i)=>({ ...c, i, ...(c.k ? { p: q.bt === '790' ? floorPrice(c, L) : optPrice(c.k) } : {}), ...(c.kf && L ? { p:optPrice(headPriceKey(c, L, q)) } : {}) }));
+  if(q.bt === '200' && isForge(L)) return all.filter(c=>!/8' interior door/i.test(c.t) || (L.answers[q.id + '#' + c.i] || {}).qty);   // the Forge: all doors are 8' already
   if(mmPorch(q, L)) return all.filter(c=>c.credit || (L.answers[q.id + '#' + c.i] || {}).qty);   // MM: the L10 default + the typed credit (owner, 2026-12-03)
   if(q.bt === '182') return all.filter(c=>(L.answers[q.id + '#' + c.i] || {}).qty || (compPorch(q, L) ? c.credit || (L.line === 'MCC' && /l10/i.test(c.t)) : !c.credit));
   if(q.bt === '642'){ const cov = ALL_QS.find(x=>x.bt === '640'); const got = cov ? cov.c.map((c, i)=>(L.answers[cov.id + '#' + i] || {}).qty ? c.t : '').filter(Boolean).join(' ') : '';
@@ -1944,7 +1962,7 @@ function lines(L){
       const k = q.id + '#' + i, a = L.answers[k]; if(!a || !a.qty) return;
       if(/^no man door/i.test(c.t)) return;
       if((c.t === 'None' || c.t === 'No stone') && q.room.id === 'ext') return;   // "None" picked in Exterior isn't printed (owner, 2026-12-02)   // nothing to build or order, so it stays off the sheets (owner, 2026-12-02)
-      out.push({ key:k, q, where:'', label:(q.col && FAUCET_COUNT[q.room.id] ? c.t + ' — ' + FAUCET_COUNT[q.room.id] : q.ceil ? ceilLabel(L, c, a.qty) : (q.fauc || q.sh || c.gb) && (c.model || c.kit) ? orderLabel(q, c, L) : q.id === 'fdcolor' ? 'Benjamin Moore ' + (a.label || '(name to come)') : c.txt ? c.t + ': ' + (a.label || '') : q.id === 'fdstyle' && c.model ? fdLabel(c, L) : c.spec ? (c.show || c.t) + ' — ' + c.spec : c.t) + (c.unit ? ' · ' + a.qty.toLocaleString('en-US') + ' ' + c.unit : a.qty > 1 && !c.ceilAdd ? ' × ' + a.qty : ''), price:a.price * a.qty, cost:0, std:false, count:a.qty, tbd: c.kf ? optPrice(headPriceKey(c, L, q)) == null : c.k ? optPrice(c.k) == null : c.ceilAdd ? ceilFt() == null : c.p == null });
+      out.push({ key:k, q, where:'', label:(q.col && FAUCET_COUNT[q.room.id] ? c.t + ' — ' + FAUCET_COUNT[q.room.id] : q.ceil ? ceilLabel(L, c, a.qty) : (q.fauc || q.sh || c.gb) && (c.model || c.kit) ? orderLabel(q, c, L) : q.id === 'fdcolor' ? 'Benjamin Moore ' + (a.label || '(name to come)') : c.txt ? c.t + ': ' + (a.label || '') : q.id === 'fdstyle' && c.model ? fdLabel(c, L) : q.id === 'idstyle' ? idLabel(c, L) : c.spec ? (c.show || c.t) + ' — ' + c.spec : c.t) + (c.unit ? ' · ' + a.qty.toLocaleString('en-US') + ' ' + c.unit : a.qty > 1 && !c.ceilAdd ? ' × ' + a.qty : ''), price:a.price * a.qty, cost:0, std:false, count:a.qty, tbd: c.kf ? optPrice(headPriceKey(c, L, q)) == null : c.k ? optPrice(c.k) == null : c.ceilAdd ? ceilFt() == null : c.p == null });
       });
       const so = stdOf(q, L);
       if(so && so.order && !q.c.some((c, i)=>(L.answers[q.id + '#' + i] || {}).qty)){
@@ -2071,7 +2089,7 @@ function prow(q, L, force){
   return `<div class="sel ${isOpen ? 'open' : ''}" id="q-${q.id}"><button type="button" class="sel-h" ${force ? '' : `data-sel="${esc(q.id)}"`} aria-expanded="${isOpen}"><b>${esc(qTitle(q))}</b>${autoNow ? '<span class="chip plain">same as master bath</span>' : ''}${q.line && LINE_NAMES[q.line] ? '' : (q.line ? `<span class="chip plain">${esc(q.line)}</span>` : '')}${isOpen ? '' : picked}${changed}
       ${staff ? `<span class="staffline" style="display:inline-block">BT ${esc(q.bt || '—')} · code ${q.cc}</span>` : ''}${isOpen || got.length || std ? '' : `<span class="cnt">${shown.length} choice${shown.length === 1 ? '' : 's'}</span>`}
       <svg class="arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg></button>
-    ${isOpen ? tvBtn(q) + stdNote + plainRow + (rows ||'<div class="q-sub">No choices are set up for this one yet.</div>') : ''}</div>`;
+    ${isOpen ? tvBtn(q) + (q.id === 'idstyle' ? idNote(L) : '') + stdNote + plainRow + (rows ||'<div class="q-sub">No choices are set up for this one yet.</div>') : ''}</div>`;
 }
 
 // follow-up: how soon, in words and colour
