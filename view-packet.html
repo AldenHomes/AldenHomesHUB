@@ -881,6 +881,12 @@ function wrapText(g, text, maxW){
 function paper(g, W, H, a, b){ const gr = g.createLinearGradient(0, 0, W, H); gr.addColorStop(0, a); gr.addColorStop(1, b); g.fillStyle = gr; g.fillRect(0, 0, W, H); }
 async function drawCover(c, p, W, H){
   const g = c.getContext('2d'); g.textBaseline = 'middle';
+  /* A designed cover picture (owner, 2026-12-21: the Forge Collection / Alden on Six covers): packet.coverImage fills the front cover
+     (rack and magazine). With coverInPdf the same picture is page 1 of the PDF, which the magazine then skips. */
+  if(p && p.coverImage){
+    const im = await loadImg(p.coverImage);
+    if(im){ const s = Math.max(W / im.width, H / im.height), w = im.width * s, h = im.height * s; g.drawImage(im, (W - w) / 2, (H - h) / 2, w, h); return; }
+  }
   paper(g, W, H, '#ffffff', '#f1efe7');
   const m = W * 0.045; g.strokeStyle = '#A3AA83'; g.lineWidth = Math.max(1, W * 0.003); g.strokeRect(m, m, W - 2 * m, H - 2 * m);
   g.fillStyle = '#6b6f72'; g.font = `600 ${W * 0.024}px ${FONT}`; spaced(g, 'ALDEN HOMES PRESENTS', W / 2, H * 0.12, W * 0.011);
@@ -982,10 +988,11 @@ async function buildMag(keepIdx){
     const wideAt = i=>mode !== 'single' && pdfDoc._ratios[i] < magRatio * 0.8;
     const wantLeft = i=>(i % 2 === 1) === (par === 'odd');
     MP = [{ k:'cover' }];
-    const firstLeft = wideAt(1) || wantLeft(1);
+    const first = packetInfo && packetInfo.coverInPdf && n > 1 ? 2 : 1;   // page 1 is the cover picture, already the front cover
+    const firstLeft = wideAt(first) || wantLeft(first);
     MP.push(...(firstLeft ? [{ k:'blank' }, { k:'inside' }] : [{ k:'inside' }]));
     const leftSlot = ()=>MP.length % 2 === 1;
-    for(let i = 1; i <= n; i++){
+    for(let i = first; i <= n; i++){
       if(wideAt(i)){ if(!leftSlot()) MP.push({ k:'blank' }); MP.push({ k:'pdf', n:i, half:'L' }, { k:'pdf', n:i, half:'R' }); continue; }
       if(mode !== 'single' && leftSlot() !== wantLeft(i)) MP.push({ k:'blank' });
       MP.push({ k:'pdf', n:i });
