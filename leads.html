@@ -252,6 +252,16 @@ function followInfo(l){
   const days = Math.round((new Date(l.follow.date + 'T12:00') - new Date(todayIso() + 'T12:00')) / 86400000);
   return { days, cls: days < 0 ? 'due' : days === 0 ? 'due' : days <= 3 ? 'soon' : '', when: days < 0 ? 'Follow up · ' + -days + ' day' + (days === -1 ? '' : 's') + ' late' : days === 0 ? 'Follow up today' : 'Follow up ' + nice(l.follow.date) };
 }
+/* BuilderTrend activity history (owner, 2026-12-21: "contact info and status and any relevant notes or history"): history [{ at, type
+   Email|Website Form|Phone Call, text, by, with, open = still scheduled }], newest first; mostly mass emails. Newest 5 shown, "Show all" opens the rest. */
+let histAll = new Set();
+function historyBox(x){
+  const h = x.history || []; if(!h.length) return '';
+  const list = histAll.has(x.id) ? h : h.slice(0, 5);
+  return `<div class="box"><h3>History from BuilderTrend (${h.length})</h3>
+    ${list.map(e=>`<div class="note"><span class="who">${esc(nice(e.at))} · <b>${esc(e.type)}</b>${e.by ? ' · ' + esc(e.by) : ''}${e.with ? ' with ' + esc(e.with) : ''}${e.open ? ' · <span class="chip soon">never marked done</span>' : ''}</span>${esc(e.text.length > 600 ? e.text.slice(0, 600) + '…' : e.text)}</div>`).join('')}
+    ${h.length > 5 ? `<button type="button" class="btn sm" data-hist="${esc(x.id)}" style="margin-top:8px">${histAll.has(x.id) ? 'Show fewer' : 'Show all ' + h.length}</button>` : ''}</div>`;
+}
 const devName = c=>c ? (DEV_NAMES[c] ? c + ' — ' + DEV_NAMES[c] : c) : '';
 
 /* ---- saving ---- */
@@ -358,6 +368,7 @@ function leadDetail(l){
           <div class="addnote"><textarea data-note-new placeholder="Called, wants a ranch at Alden West…"></textarea><button type="button" class="btn sm primary" data-note-add>Add</button></div>
           <div class="notes">${notesOf(l).map((n, i)=>`<div class="note"><span class="who">${esc(nice(n.at))}${n.by && n.by.name ? ' · ' + esc(n.by.name) : ''}${me() && n.by && n.by.uid === me().uid ? `<button type="button" class="x" data-note-del="${esc(n.at)}" title="Remove this note">&times;</button>` : ''}</span>${esc(n.text)}</div>`).join('') || '<div class="hint">No notes yet.</div>'}</div>
         </div>
+        ${historyBox(l)}
         <div class="box"><h3>Pricing</h3>
           ${(l.sheets || []).length ? l.sheets.map((s, i)=>`<div class="sheet-link"><span>${l.sheets.length > 1 ? 'Home ' + (i + 1) : 'Pricing sheet'}</span><a href="selections.html?open=${encodeURIComponent(s)}">Open in Selections →</a></div>`).join('') : '<div class="hint">Not priced yet.</div>'}
           ${l.houseId ? `<div class="sheet-link"><span>Signed home</span><a href="house.html?id=${encodeURIComponent(l.houseId)}">Open the home →</a></div>` : ''}
@@ -400,7 +411,7 @@ function agentDetail(a){
       </div>
       <div><div class="box"><h3>Notes</h3>
         <div class="addnote"><textarea data-note-new placeholder="Met at the open house, sends a lot of first-time buyers…"></textarea><button type="button" class="btn sm primary" data-note-add>Add</button></div>
-        <div class="notes">${notesOf(a).map(n=>`<div class="note"><span class="who">${esc(nice(n.at))}${n.by && n.by.name ? ' · ' + esc(n.by.name) : ''}${me() && n.by && n.by.uid === me().uid ? `<button type="button" class="x" data-note-del="${esc(n.at)}" title="Remove this note">&times;</button>` : ''}</span>${esc(n.text)}</div>`).join('') || '<div class="hint">No notes yet.</div>'}</div></div></div>
+        <div class="notes">${notesOf(a).map(n=>`<div class="note"><span class="who">${esc(nice(n.at))}${n.by && n.by.name ? ' · ' + esc(n.by.name) : ''}${me() && n.by && n.by.uid === me().uid ? `<button type="button" class="x" data-note-del="${esc(n.at)}" title="Remove this note">&times;</button>` : ''}</span>${esc(n.text)}</div>`).join('') || '<div class="hint">No notes yet.</div>'}</div></div>${historyBox(a)}</div>
     </div>
     <div class="detail-foot"><span class="hint">Changes save as you type.</span><span class="grow"></span><button type="button" class="btn sm warn" data-del-agent>Delete this agent</button><button type="button" class="btn sm" data-close>Close</button></div>
   </div>`;
@@ -454,6 +465,7 @@ document.addEventListener('click', async e=>{
     }
     formOpen = false; openId = id; fFind = ''; fStatus = 'active'; render(); toast('Saved'); return;
   }
+  const hb = t.closest('[data-hist]'); if(hb){ const id = hb.dataset.hist; histAll.has(id) ? histAll.delete(id) : histAll.add(id); drawList(); return; }
   if(t.closest('[data-more]')){ shown += 100; drawList(); return; }
   if(t.closest('[data-stop]')) return;
   if(t.closest('[data-close]')){ openId = null; drawList(); return; }
