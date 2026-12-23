@@ -989,6 +989,7 @@ const MIRROR_IMG1 = MIRROR_IMG.map(x=>x[1] === 'mirror-plate-one' ? [x[0], 'mirr
 /* SAME LOOK AS THE FAUCETS (owner, 2026-10-29: "make the toilets present like the faucets… the questions to all have the same feel"): these
    lines are drawn as photo tiles (q.photo) instead of rows — tap a tile to choose, the product in small type under the name, the standard
    shown as "✓ Standard" until something else is picked, prices on the tiles in Office view. */
+const SHOWER_BT = ['256', '300', '340'];
 const TILE_BT = ['273', '313', '353', '379', '277', '317', '357', '383', '156', '152', '256', '300', '340', '258'];
 const CHOICE_IMG = { '273':TOILET_IMG, '313':TOILET_IMG, '353':TOILET_IMG, '379':TOILET_IMG, '156':[[/^laundry tub$/i, 'laundry-tub-2', 'Mustee 18W Utilatub laundry tub with Moen 74998 Chateau faucet (chrome)'],
     [/^rough in for laundry tub$/i, '', 'Water and drain lines only, ready for a tub later', 'Plumbing rough-in only', 'Pipes only'], [/^move the laundry tub/i, '', 'Put it in the laundry room instead of the garage', 'Move it to the laundry room', 'Laundry room']], '518':[[/^wood pantry shelves/i, 'pantry-wood'], [/appliance shelf/i, 'pantry-wire-wood-appliance']],
@@ -1654,7 +1655,7 @@ function buildCatalog(cat){
     const line = ONE_LINE.includes(s.bt) ? '' : s.line || (twins[s.bt + '|' + s.t] ? 'ALDEN' : '');
     const tw = BATHS.includes(sec.id) ? s.t.replace(/\s*-\s*(Master|Main|Third|Powder) (Bath|Room).*$/i, '').trim() : '';
     const std = STD_FIRST[s.bt] || [];
-    sec.qs.push({ id, bt:s.bt, num, t:faucPlural(s.bt, sec.id, ({ '128':'Foundation Walls', '168':'Metal Roof', '662':'Screened Porch - Extra Sq Ft', '674':'Sun Room - Extra Sq Ft', '686':'3 Season Room - Extra Sq Ft', '564':'Fireplace Extras', '764':'Finish Attic Room', '768':'Enlarge Attic Room', '790':'Flooring' })[s.bt] || s.t), cc:s.cc, line, room:sec, opt:1, type:'bt', tw, one: std.length > 0 || !!PHOTO_SETS[s.bt] || FAUCET_ONE.includes(FAUCET_KIND[s.bt]) || !!KITCHEN_KIND[s.bt] || s.bt === '522' || TILE_BT.includes(s.bt) || ['263', '303', '343', '218', '460', '480', '538', '545', '728', '140', '152', '526', '600', '640', '608', '701', '740', '764', '766', '768', '182', '248', '724'].includes(s.bt), photo: !!PHOTO_SETS[s.bt] || !!FAUCET_KIND[s.bt] || !!KITCHEN_KIND[s.bt] || s.bt === '522' || TILE_BT.includes(s.bt), want: !!WANT_FIRST[s.bt], vesta: !!(PHOTO_SETS[s.bt] || {}).none, fauc: !!FAUCET_KIND[s.bt] || !!KITCHEN_KIND[s.bt], mix: ['hwset', 'hwset-m', 'hwadd', 'hook'].includes(FAUCET_KIND[s.bt]), v1: PRICING_BT.has(num) || /lot premium/i.test(s.t) ? 1 : 0,
+    sec.qs.push({ id, bt:s.bt, num, t:faucPlural(s.bt, sec.id, ({ '128':'Foundation Walls', '168':'Metal Roof', '662':'Screened Porch - Extra Sq Ft', '674':'Sun Room - Extra Sq Ft', '686':'3 Season Room - Extra Sq Ft', '564':'Fireplace Extras', '764':'Finish Attic Room', '768':'Enlarge Attic Room', '790':'Flooring' })[s.bt] || s.t), cc:SHOWER_BT.includes(s.bt) ? 50 : s.cc, line, room:sec, opt:1, type:'bt', tw, one: std.length > 0 || !!PHOTO_SETS[s.bt] || FAUCET_ONE.includes(FAUCET_KIND[s.bt]) || !!KITCHEN_KIND[s.bt] || s.bt === '522' || TILE_BT.includes(s.bt) || ['263', '303', '343', '218', '460', '480', '538', '545', '728', '140', '152', '526', '600', '640', '608', '701', '740', '764', '766', '768', '182', '248', '724'].includes(s.bt), photo: !!PHOTO_SETS[s.bt] || !!FAUCET_KIND[s.bt] || !!KITCHEN_KIND[s.bt] || s.bt === '522' || TILE_BT.includes(s.bt), want: !!WANT_FIRST[s.bt], vesta: !!(PHOTO_SETS[s.bt] || {}).none, fauc: !!FAUCET_KIND[s.bt] || !!KITCHEN_KIND[s.bt], mix: ['hwset', 'hwset-m', 'hwadd', 'hook'].includes(FAUCET_KIND[s.bt]), v1: PRICING_BT.has(num) || /lot premium/i.test(s.t) ? 1 : 0,
       // shower options: BuilderTrend's "Custom Shower" is left off (owner: a custom item covers it)
       c:splitChoices(s.bt, [...std.map(t=>({ t, p:0, unit:'' })), ...s.c.filter(c=>!(/^Shower Options/i.test(s.t) && /^custom shower$/i.test(String(c.t).trim())))]).map(c=>({ t:c.t, p:c.p, p0:c.p, grp:c.grp, k:c.k, typed:c.typed, credit:c.credit, nonePick:c.nonePick, side:c.side, rate:c.rate, ft:c.ft, lv:c.lv, mv:c.mv, img:c.img, brand:c.brand, note:c.note, model:c.model, fins:c.fins, fkind:c.fkind, disp:c.disp, sub:c.sub, kf:c.kf, up:c.up, kitm:c.kitm, kit:c.kit, gb:c.gb, show:c.show, noimg:c.noimg, txt:c.txt, ph:c.ph,
         ...(!c.img && CHOICE_IMG[s.bt] ? (m=>m ? { ...(m[1] ? { img:MISC + m[1] + '.jpg' } : {}), ...(m[2] ? { spec:m[2] } : {}), ...(m[3] ? { show:m[3] } : {}), ...(m[4] ? { noimg:m[4] } : {}) } : {})(CHOICE_IMG[s.bt].find(([re])=>re.test(String(c.t).trim()))) : {}), unit: c.unit === 'ft' || c.unit === 'sq ft' ? c.unit : c.unit === '' ? '' : /sq\.? ?ft|\/ ?sf\b|per sf/i.test(c.t) ? 'sq ft' : /\blf\b|linear|per ft|\/ ?ft\b/i.test(c.t) ? 'ft' : '' })) });
@@ -2178,6 +2179,10 @@ function lineExtra(q, L){
   return '';
 }
 // the collection line is left off the printed sheets once its faucets are on them (owner, 2026-12-23)
+/* Tubs and one-piece showers are the plumber's (code 50; BuilderTrend files Shower Options under 72 Floor Covering). A tile shower stays with
+   the tile crew (72), and For vendors lists it under plumbing too (owner, 2026-12-23). */
+const isTileShower = l=>SHOWER_BT.includes(l.q.bt) && /tile shower/i.test(l.label);
+const ccOf = l=>isTileShower(l) ? 72 : l.q.cc;
 const colDone = (l, L)=>l.q.id === 'btrack' || (!!l.q.col && ALL_QS.some(q=>q.fauc && q.room.id === l.q.room.id && ['lav', 'shower'].includes(FAUCET_KIND[q.bt]) && pickedIdx(q, L) >= 0));   // the track colour is on the barn door's own line
 const tubMoved = (q, L)=>{ const i = q.c.findIndex(c=>c.mv); return i >= 0 && !!(L.answers[q.id + '#' + i] || {}).qty; };
 // each room's own details (extra sq ft, walls, ceiling, custom) only once THAT room is added (owner, 2026-12-23)
@@ -4182,18 +4187,18 @@ function quickSheet(L, kind){
 }
 function vendors(L){
   const by = {};
-  lines(L).filter(l=>!colDone(l, L)).forEach(l=>{ const v = l.q.vendor || ((CODE_NAMES[l.q.cc] || 'Other') + ' (trade)'); (by[v] = by[v] || []).push(l); });
+  lines(L).filter(l=>!colDone(l, L)).forEach(l=>{ (l.q.vendor ? [l.q.vendor] : (isTileShower(l) ? [72, 50] : [ccOf(l)]).map(c=>(CODE_NAMES[c] || 'Other') + ' (trade)')).forEach(v=>(by[v] = by[v] || []).push(l)); });
   const nm = l=>l.qn ? String(l.label).replace(/ (?:· [\d,.]+ [a-z ]+$|× \d+(?= ·|$))/i, '') : l.label;   // the quantity has its own column
   return `<div class="banner staff"><p><strong>What each vendor needs.</strong> Once the sheet is signed, each vendor would see their part on their own link in the hub, with no retyping. Prices are left off.</p></div>
     ${Object.keys(by).sort().map(v=>`<div class="card"><h2>${esc(v)}</h2><table style="margin-top:8px"><thead><tr><th style="width:92px">Qty</th><th style="width:36%">For</th><th>What to order</th><th></th></tr></thead><tbody>
-      ${by[v].map(l=>`<tr><td style="font-weight:700;font-size:${/ /.test(l.qn || '') ? '14px' : '16px'};white-space:nowrap">${esc(l.qn || '')}</td><td>${esc(l.title || l.q.t)}${l.where ? ` <span class="muted">· ${esc(l.where)}</span>` : ''}</td><td><strong>${esc(nm(l))}${l.place ? ' · ' + esc(l.place) : ''}</strong>${l.std ? ' <span class="muted">(standard)</span>' : ''}</td><td class="muted" style="width:90px">code ${l.q.cc}</td></tr>`).join('')}
+      ${by[v].map(l=>`<tr><td style="font-weight:700;font-size:${/ /.test(l.qn || '') ? '14px' : '16px'};white-space:nowrap">${esc(l.qn || '')}</td><td>${esc(l.title || l.q.t)}${l.where ? ` <span class="muted">· ${esc(l.where)}</span>` : ''}</td><td><strong>${esc(nm(l))}${l.place ? ' · ' + esc(l.place) : ''}</strong>${l.std ? ' <span class="muted">(standard)</span>' : ''}</td><td class="muted" style="width:90px">code ${ccOf(l)}</td></tr>`).join('')}
     </tbody></table></div>`).join('')}`;
 }
 
 function codes(L){
   const by = {};
   const put = (cc, price, cost)=>{ by[cc] = by[cc] || { price:0, cost:0 }; by[cc].price += price; by[cc].cost += cost; };
-  lines(L).forEach(l=>put(l.q.cc, l.price, l.cost));
+  lines(L).forEach(l=>put(ccOf(l), l.price, l.cost));
   L.custom.forEach(c=>put(c.cc, c.price, c.cost));
   L.cos.forEach(c=>put(c.cc, c.price, c.cost));
   if(L.cos.length) put(90, L.cos.length * CO_FEE, 0);
@@ -5133,7 +5138,7 @@ async function savePicks(L){
   if(!L.houseId) return;
   try{
     const secOf = {}; SECTIONS.forEach(r=>r.qs.forEach(q=>{ secOf[q.id] = r.id; }));
-    const picks = lines(L).filter(l=>l.q && secOf[l.q.id] !== 'lot').map(l=>({ s: secOf[l.q.id] || '', sn: (SECTIONS.find(r=>r.id === secOf[l.q.id]) || {}).name || '', q: l.q.id, bt: String(l.q.bt || ''), cc: Number(l.q.cc) || 0,
+    const picks = lines(L).filter(l=>l.q && secOf[l.q.id] !== 'lot').map(l=>({ s: secOf[l.q.id] || '', sn: (SECTIONS.find(r=>r.id === secOf[l.q.id]) || {}).name || '', q: l.q.id, bt: String(l.q.bt || ''), cc: Number(ccOf(l)) || 0,
       t: l.title || qTitle(l.q), c: (String(l.label || '') + (l.place ? ' · ' + l.place : '')).slice(0, 300) }))
       .concat(L.custom.filter(c=>!c.pending).map(c=>({ s: c.room || '', sn: '', q: c.q || '', bt: '', cc: Number(c.cc) || 0, t: 'Custom item', c: String(c.desc || '').slice(0, 300) })));
     await firebase.firestore().collection('jobs').doc(L.houseId).set({ selPicks: { sheetId: L.id, at: new Date().toISOString(), picks: picks.slice(0, 900) } }, { merge: true });
@@ -5148,7 +5153,7 @@ async function saveBudget(L){
     const secOf = {}; SECTIONS.forEach(r=>r.qs.forEach(q=>{ secOf[q.id] = r.id; }));
     const byCode = {}; let total = 0;
     const add = (cc, p)=>{ p = Number(p) || 0; if(!p) return; const k = Number(cc) ? String(Number(cc)) : 'none'; byCode[k] = Math.round(((byCode[k] || 0) + p) * 100) / 100; total += p; };
-    lines(L).filter(l=>l.q && !l.typed && secOf[l.q.id] !== 'lot').forEach(l=>add(l.q.cc, l.price));
+    lines(L).filter(l=>l.q && !l.typed && secOf[l.q.id] !== 'lot').forEach(l=>add(ccOf(l), l.price));
     L.custom.filter(c=>!c.pending).forEach(c=>add(c.cc, c.price));
     if(sheetElev(L)){ const jr = firebase.firestore().collection('jobs').doc(L.houseId), j = (await jr.get()).data() || {}; if(!j.model || j.model === L.model) await jr.set({ model: styleShort(L) }, { merge: true }); }   // "Percy B", like the rest of the hub
     const up = { selCost: { sheetId: L.id, at: new Date().toISOString(), total: Math.round(total * 100) / 100, byCode } };
