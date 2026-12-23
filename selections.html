@@ -1623,7 +1623,7 @@ function buildCatalog(cat){
           c:[{ t:'XE Satin Etch glass', p:0, unit:'' }, { t:'Clear glass', p:0, unit:'' }] },
         { id:'fdcolor', bt:'', num:231, t:'Front Door Color (Benjamin Moore)', cc:60, line:'', room:sec, opt:1, type:'bt', v1:0, one:true, door:true, c:paintChoices() }); } }
   { const w = SECTIONS.flatMap(r=>r.qs).find(q=>q.bt === '510'); if(w){ const sec = w.room; sec.qs.splice(sec.qs.indexOf(w), 0, { id:'kadd', bt:'', num:510, t:'Kitchen Extras', cc:w.cc, line:'', room:sec, opt:1, type:'bt', v1:1, one:false,
-      c:KADD.map(([bt, t])=>({ t, k:'want-' + bt, p:null, unit:'', side:true, kadd:bt })) }); } }
+      c:KADD.map(([bt, t])=>({ t, k:'want-' + bt, p:null, unit:'', side:true, kadd:bt })).concat([{ t:'Kitchen extras allowance', p:0, unit:'', side:true, typed:true }]) }); } }   // typed allowance (owner, 2026-12-23)
   // garage door style + colour + double pane glass (see garageStage), right after BT 161 (garage door size) in the garage section
   { const gar = SECTIONS.find(r=>r.id === 'gar');
     if(gar){ const at = gar.qs.findIndex(q=>q.bt === '161'), cc = at >= 0 ? gar.qs[at].cc : 0;
