@@ -2003,6 +2003,7 @@ const choicesOf = (q, L)=>{ if(q.id === 'dhfin' && L){ const st = hwStyleOf(L), 
     return q.mix && mixOpen[q.id] ? mine.concat(all.filter(c=>!mine.includes(c))) : mine; }
   if(q.ceil) return q.c.map((c, i)=>({ ...c, i, t: c.ceilAdd ? 'Add a foot of ceiling height' : c.h + "' ceilings (standard height)", p: c.ceilAdd ? ceilFt() : 0 }));
   const all = q.c.map((c, i)=>({ ...c, i, ...(c.k ? { p: q.bt === '790' ? floorPrice(c, L) : optPrice(c.k) } : {}), ...(c.kf && L ? { p:optPrice(headPriceKey(c, L, q)) } : {}) }));
+  if(q.bt === '518') return all.filter(c=>!/^(adjustable wire|adjustable melamine|cali closet)/i.test(c.t) || (L.answers[q.id + '#' + c.i] || {}).qty);   // pantry: these three taken off (owner, 2026-12-23); hidden, not removed, so older answers keep their place
   if(q.bt === '432' && smartIncl(L)) return all.filter(c=>!/lutron/i.test(c.t) || (L.answers[q.id + '#' + c.i] || {}).qty);   // the package is already included
   if(q.bt === '184' && metalPorch(L)) return all.filter(c=>(L.answers[q.id + '#' + c.i] || {}).qty);   // metal porch roof is already standard here
   if(q.bt === '200' && isForge(L)) return all.filter(c=>!/8' interior door/i.test(c.t) || (L.answers[q.id + '#' + c.i] || {}).qty);   // the Forge: all doors are 8' already
