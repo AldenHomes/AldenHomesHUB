@@ -1479,7 +1479,7 @@ function houseAttrs(L, opt = {}){
 const PART_NO = /\b(?=[A-Z0-9-]*\d)[A-Z0-9]+(?:-[A-Z0-9]+)*\b(?!['’"″])/g;
 const notPart = t=>(!/[A-Z]/.test(t) && !/\d{4}/.test(t)) || /^R-?\d+$|^CAT\d|^\d+X\d+$|^\d{1,3}(ST|ND|RD|TH)$|^L\d{1,2}$|^\dSR$/.test(t);
 const noPart = str=>String(str == null ? '' : str).replace(/:?\s*F10[A-Z]{3}\d* hall\/closet, F40[A-Z]{3}\d* bed\/bath/g, '').replace(PART_NO, t=>notPart(t) ? t : '')
-  .replace(/\s\+\s*(?=$|·|\))/g, '').replace(/\s*·\s*order\b(?=\s*(?:·|$))/g, '').replace(/\s*\(order every part in [^)]*\)/g, '')
+  .replace(/\s\+\s*(?=$|·|\))/g, '').replace(/\s*·\s*order\b(?=\s*(?:·|×|$))/g, '').replace(/\s*\(order every part in [^)]*\)/g, '')
   .replace(/\(\s*[,·+\s]*\)/g, '').replace(/\(\s*[,·+]?\s*/g, '(').replace(/\s*[,·+]?\s*\)/g, ')')
   .replace(/(,\s*)+,/g, ',').replace(/\s+,/g, ',').replace(/·\s*·/g, '·').replace(/:\s*,\s*/g, ': ').replace(/\s{2,}/g, ' ')
   .replace(/^[\s·,:-]+|[\s·,+-]+$/g, '').trim();
@@ -1681,6 +1681,9 @@ function buildCatalog(cat){
     add('206', { id:'b206p', t:'Pocket Door Location', locOf:[['206']], c:[{ t:'Pocket door location', p:0, unit:'', txt:true, ph:'Which rooms, e.g. pantry and master bath', part:'location' }] });
     add('224', { id:'b224p', t:'Built-In Location', locOf:[['194', '224', '552'], /bench|desk|built/i], c:[{ t:'Built-in location', p:0, unit:'', txt:true, ph:'e.g. mudroom bench and pegs, office desk', part:'location' }] });
     add('553', { id:'b553p', t:'Shiplap Details', locOf:[['553']], c:[{ t:'Shiplap location', p:0, unit:'', txt:true, ph:'Which wall or room', part:'location' }, { t:'5.5" shiplap boards', p:0, unit:'', grp:'size', part:'board size', head:'Board size' }, { t:'7.25" shiplap boards', p:0, unit:'', grp:'size', part:'board size' }] }); }
+  // barn door track colour, typed; prints on the barn door's own line (lineExtra)
+  { const w = SECTIONS.flatMap(r=>r.qs).find(q=>q.bt === '210'); if(w){ const sec = w.room; sec.qs.splice(sec.qs.indexOf(w) + 1, 0, { id:'btrack', bt:'', num:w.num, t:'Barn Door Track Color', cc:w.cc, line:'', room:sec, opt:1, type:'bt', v1:0, one:true, locOf:[['208']],
+      c:[{ t:'Barn door track color', p:0, unit:'', txt:true, ph:'Type the track color' }] }); } }
   // PANTRY DOOR (owner, 2026-12-23, from the paper sheet): on Pricing because glass costs extra — the same price as Interior Door's glass door upgrade
   { const w = SECTIONS.flatMap(r=>r.qs).find(q=>q.bt === '200'), g = w && w.c.find(c=>/glass door/i.test(c.t)); if(w){ const sec = w.room, p = g ? g.p : null; sec.qs.splice(sec.qs.indexOf(w) + 1, 0, { id:'pdoor', bt:'', num:200, t:'Pantry Door', cc:w.cc, line:'', room:sec, opt:1, type:'bt', v1:1, one:true,
       c:[{ t:'Clear glass pantry door', p, p0:p, unit:'' }, { t:'Obscure glass pantry door', p, p0:p, unit:'' }] }); } }
@@ -2145,6 +2148,16 @@ function stdRow(q, L, std, active, lock){
 // a selection that belongs to the other collection isn't asked
 const isLotPrem = q=>!q.num && /lot premium/i.test(q.t);
 // the laundry tub: in the garage unless "Move the laundry tub to the laundry room" is picked, then in the laundry section
+// what a line also has to say (owner, 2026-12-23): the handle's colour, and the barn door's track and colours
+function lineExtra(q, L){
+  const pick = id=>{ const x = ALL_QS.find(y=>y.id === id || y.bt === id), i = x ? pickedIdx(x, L) : -1; return i >= 0 ? x.c[i].t : ''; };
+  if(q.id === 'dhstyle'){ const f = pick('dhfin'); return f ? ' · ' + f : ''; }
+  if(/^door_/.test(q.id)) return ' · ' + FIN_LABEL[bathFin(L, q.room.id)] + ' finish';   // the shower door follows the bath's fixture finish
+  if(q.bt === '208'){ const tc = String((L.answers['btrack#0'] || {}).label || '').trim(); return (pick('210') ? ' · hidden track' : '') + (tc ? ' · track color: ' + tc : '') + (pick('212') ? ' · dark color' : ''); }
+  return '';
+}
+// the collection line is left off the printed sheets once its faucets are on them (owner, 2026-12-23)
+const colDone = (l, L)=>l.q.id === 'btrack' || (!!l.q.col && ALL_QS.some(q=>q.fauc && q.room.id === l.q.room.id && ['lav', 'shower'].includes(FAUCET_KIND[q.bt]) && pickedIdx(q, L) >= 0));   // the track colour is on the barn door's own line
 const tubMoved = (q, L)=>{ const i = q.c.findIndex(c=>c.mv); return i >= 0 && !!(L.answers[q.id + '#' + i] || {}).qty; };
 // each room's own details (extra sq ft, walls, ceiling, custom) only once THAT room is added (owner, 2026-12-23)
 const ROOM_OF = { '662':'660', '664':'660', '666':'660', '668':'660', '674':'672', '676':'672', '678':'672', '680':'672', '686':'684', '688':'684', '690':'684', '694':'684' };
@@ -2264,9 +2277,10 @@ function lines(L){
       if(!a || !a.qty) return;
       if(q.vis && !q.vis(q, c, L)) return;   // a tile detail that no longer applies
       if(/^no man door/i.test(c.t)) return;
+      if(c.mv) return;   // "move the tub": the tub prints under the room it goes in, and vendors get its place (owner, 2026-12-23)
       if((c.t === 'None' || c.t === 'No stone') && q.room.id === 'ext') return;   // "None" picked in Exterior isn't printed (owner, 2026-12-02)   // nothing to build or order, so it stays off the sheets (owner, 2026-12-02)
-      out.push({ key:k, q, where:'', qn:c.txt || q.parts || q.col || /\b(color|finish|size|style|glass)\b/i.test(q.t) && !c.unit ? '' : c.unit ? a.qty.toLocaleString('en-US') + ' ' + c.unit : isAllow(q, c) ? '' : String(a.qty * perBath(q, L)),
-        label:(q.col && FAUCET_COUNT[q.room.id] && !lavPicked(L, q.room.id) ? c.t + ' — ' + FAUCET_COUNT[q.room.id] : q.ceil ? ceilLabel(L, c, a.qty) : (q.fauc || q.sh || c.gb) && (c.model || c.kit) ? orderLabel(q, c, L) : q.id === 'fdcolor' ? 'Benjamin Moore ' + (a.label || '(name to come)') : c.txt ? c.t + ': ' + (a.label || '') : q.id === 'fdstyle' && c.model ? fdLabel(c, L) : q.id === 'idstyle' ? idLabel(c, L) : c.gbFin ? gbLabel(q, c, L) : c.hwFin ? hwLabel(c, L) : c.spec ? (c.show || c.t) + ' — ' + c.spec : c.t) + (c.unit ? ' · ' + a.qty.toLocaleString('en-US') + ' ' + c.unit : a.qty * perBath(q, L) > 1 && !c.ceilAdd ? ' × ' + a.qty * perBath(q, L) : ''), price:a.price * a.qty * priceMult(q, L), cost:0, std:false, count:a.qty, tbd: c.kf ? optPrice(headPriceKey(c, L, q)) == null : c.k ? optPrice(c.k) == null : c.ceilAdd ? ceilFt() == null : c.p == null });
+      out.push({ key:k, q, where:'', place:q.bt === '156' ? (tubMoved(q, L) ? 'goes in the laundry room' : 'goes in the garage') : '', qn:c.txt || q.parts || q.col || /\b(color|finish|size|style|glass)\b/i.test(q.t) && !c.unit ? '' : c.unit ? a.qty.toLocaleString('en-US') + ' ' + c.unit : isAllow(q, c) ? '' : String(a.qty * perBath(q, L)),
+        label:(q.col && FAUCET_COUNT[q.room.id] && !lavPicked(L, q.room.id) ? c.t + ' — ' + FAUCET_COUNT[q.room.id] : q.ceil ? ceilLabel(L, c, a.qty) : (q.fauc || q.sh || c.gb) && (c.model || c.kit) ? orderLabel(q, c, L) : q.id === 'fdcolor' ? 'Benjamin Moore ' + (a.label || '(name to come)') : c.txt ? c.t + ': ' + (a.label || '') : q.id === 'fdstyle' && c.model ? fdLabel(c, L) : q.id === 'idstyle' ? idLabel(c, L) : c.gbFin ? gbLabel(q, c, L) : c.hwFin ? hwLabel(c, L) : c.spec ? (c.show || c.t) + ' — ' + c.spec : c.t) + (c.unit ? ' · ' + a.qty.toLocaleString('en-US') + ' ' + c.unit : a.qty * perBath(q, L) > 1 && !c.ceilAdd ? ' × ' + a.qty * perBath(q, L) : '') + lineExtra(q, L), price:a.price * a.qty * priceMult(q, L), cost:0, std:false, count:a.qty, tbd: c.kf ? optPrice(headPriceKey(c, L, q)) == null : c.k ? optPrice(c.k) == null : c.ceilAdd ? ceilFt() == null : c.p == null });
       });
       if(q.roomFloor) out.push(...frLines(q, L));
       const so = stdOf(q, L);
@@ -3387,7 +3401,7 @@ function qAns(q, L){
 // NEEDS TO BE CHOSEN vs OPTION (owner, 2026-12-23): on the Selections side a question with no pick and no default is either something the
 // buyer must pick (a style or colour: mirror, siding colour…) → red "Needs to be chosen", or an extra they may add (surge protector, extra
 // outlets, custom lines) → yellow "Option". Extra = add / custom / misc / upgrade in the title, a single choice, or every choice costs money.
-const SEL_NEED = ['fdcolor', 'gdcolor', 'b206p', 'b224p', 'b553p', 'b780c', 'b523w', 'b523x', 'b523y', 'b523t', 'b790t', 'b720t'], SEL_OPT = ['204'];   // by question id or BT number: front door colour + master shower tile must be chosen; interior door details are extras
+const SEL_NEED = ['fdcolor', 'gdcolor', 'b206p', 'b224p', 'b553p', 'b780c', 'b523w', 'b523x', 'b523y', 'b523t', 'b790t', 'b720t'], SEL_OPT = ['btrack', '204'];   // by question id or BT number: front door colour + master shower tile must be chosen; interior door details are extras
 function qOptional(q, L){
   if(q.id === 'bstain') return !bsmtWood(L);
   if(SEL_NEED.includes(q.id) || SEL_NEED.includes(q.bt)) return false;
@@ -3563,7 +3577,9 @@ function quoteDoc(L, forCustomer, opts){
   const canPh = ph && !PRESENT && !QUOTE && !SHOW && !forCustomer;
   const phCell = l=>{ if(!ph) return ''; const u = l ? linePhoto(l, L) : '', own = l && l.key && L.linePhotos && L.linePhotos[l.key];
     return `<td class="dph">${u ? `<img src="${esc(u)}" alt="">` : ''}${canPh && l && l.key ? `<label class="dph-add noprint" title="${u ? 'Use a different photo' : 'Add a photo'}">+<input type="file" accept="image/*" data-lphoto="${esc(l.key)}" hidden></label>${own ? `<button type="button" class="dph-del noprint" data-lphoto-del="${esc(l.key)}" title="Remove this photo">&times;</button>` : ''}` : ''}</td>`; };
-  const ls = lines(L);
+  // printed sheet: no collection line, no separate handle colour line for the buyer (it's on the style line), and faucets always say how many
+  const ls = lines(L).filter(l=>!colDone(l, L) && !(l.q.id === 'dhfin' && !office && pickedIdx(qById('dhstyle'), L) >= 0))
+    .map(l=>l.q.fauc && l.qn && !/ × \d+$/.test(l.label) ? { ...l, label:l.label + ' × ' + l.qn } : l);
   const dname = (DEVS.find(d=>d.code === L.dev) || {}).name || '';
   const phase = (L.answers.phase || {}).label || '';
   const stdRow = q=>{                                 // a line nobody touched, for the "every line" version
@@ -4143,11 +4159,11 @@ function quickSheet(L, kind){
 }
 function vendors(L){
   const by = {};
-  lines(L).forEach(l=>{ const v = l.q.vendor || ((CODE_NAMES[l.q.cc] || 'Other') + ' (trade)'); (by[v] = by[v] || []).push(l); });
-  const nm = l=>l.qn ? String(l.label).replace(/ (?:· [\d,.]+ [a-z ]+|× \d+)$/i, '') : l.label;   // the quantity has its own column
+  lines(L).filter(l=>!colDone(l, L)).forEach(l=>{ const v = l.q.vendor || ((CODE_NAMES[l.q.cc] || 'Other') + ' (trade)'); (by[v] = by[v] || []).push(l); });
+  const nm = l=>l.qn ? String(l.label).replace(/ (?:· [\d,.]+ [a-z ]+$|× \d+(?= ·|$))/i, '') : l.label;   // the quantity has its own column
   return `<div class="banner staff"><p><strong>What each vendor needs.</strong> Once the sheet is signed, each vendor would see their part on their own link in the hub, with no retyping. Prices are left off.</p></div>
     ${Object.keys(by).sort().map(v=>`<div class="card"><h2>${esc(v)}</h2><table style="margin-top:8px"><thead><tr><th style="width:92px">Qty</th><th style="width:36%">For</th><th>What to order</th><th></th></tr></thead><tbody>
-      ${by[v].map(l=>`<tr><td style="font-weight:700;font-size:${/ /.test(l.qn || '') ? '14px' : '16px'};white-space:nowrap">${esc(l.qn || '')}</td><td>${esc(l.title || l.q.t)}${l.where ? ` <span class="muted">· ${esc(l.where)}</span>` : ''}</td><td><strong>${esc(nm(l))}</strong>${l.std ? ' <span class="muted">(standard)</span>' : ''}</td><td class="muted" style="width:90px">code ${l.q.cc}</td></tr>`).join('')}
+      ${by[v].map(l=>`<tr><td style="font-weight:700;font-size:${/ /.test(l.qn || '') ? '14px' : '16px'};white-space:nowrap">${esc(l.qn || '')}</td><td>${esc(l.title || l.q.t)}${l.where ? ` <span class="muted">· ${esc(l.where)}</span>` : ''}</td><td><strong>${esc(nm(l))}${l.place ? ' · ' + esc(l.place) : ''}</strong>${l.std ? ' <span class="muted">(standard)</span>' : ''}</td><td class="muted" style="width:90px">code ${l.q.cc}</td></tr>`).join('')}
     </tbody></table></div>`).join('')}`;
 }
 
@@ -5073,7 +5089,7 @@ async function savePicks(L){
   try{
     const secOf = {}; SECTIONS.forEach(r=>r.qs.forEach(q=>{ secOf[q.id] = r.id; }));
     const picks = lines(L).filter(l=>l.q && secOf[l.q.id] !== 'lot').map(l=>({ s: secOf[l.q.id] || '', sn: (SECTIONS.find(r=>r.id === secOf[l.q.id]) || {}).name || '', q: l.q.id, bt: String(l.q.bt || ''), cc: Number(l.q.cc) || 0,
-      t: l.title || qTitle(l.q), c: String(l.label || '').slice(0, 300) }))
+      t: l.title || qTitle(l.q), c: (String(l.label || '') + (l.place ? ' · ' + l.place : '')).slice(0, 300) }))
       .concat(L.custom.filter(c=>!c.pending).map(c=>({ s: c.room || '', sn: '', q: c.q || '', bt: '', cc: Number(c.cc) || 0, t: 'Custom item', c: String(c.desc || '').slice(0, 300) })));
     await firebase.firestore().collection('jobs').doc(L.houseId).set({ selPicks: { sheetId: L.id, at: new Date().toISOString(), picks: picks.slice(0, 900) } }, { merge: true });
   } catch(err){ console.error('Could not put the selections on the home', err); }
