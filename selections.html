@@ -1624,6 +1624,9 @@ function buildCatalog(cat){
         { id:'fdglass', bt:'', num:231, t:'Front Door Glass', cc:32, line:'', room:sec, opt:1, type:'bt', v1:0, one:true, after:['fdstyle'],
           c:[{ t:'XE Satin Etch glass', p:0, unit:'' }, { t:'Clear glass', p:0, unit:'' }] },
         { id:'fdcolor', bt:'', num:231, t:'Front Door Color (Benjamin Moore)', cc:60, line:'', room:sec, opt:1, type:'bt', v1:0, one:true, door:true, c:paintChoices() }); } }
+  // backsplash tile, typed (owner, 2026-12-23); the id b523t also lands on the schedule's Backsplash job (SEL_FOR_TASK 'q:b523')
+  { const w = SECTIONS.flatMap(r=>r.qs).find(q=>q.bt === '523'); if(w){ const sec = w.room; sec.qs.splice(sec.qs.indexOf(w) + 1, 0, { id:'b523t', bt:'', num:523, t:'Backsplash Tile', cc:w.cc, line:'', room:sec, opt:1, type:'bt', v1:0, one:true,
+      c:[{ t:'Backsplash tile', p:0, unit:'', txt:true, ph:'Type the tile color or kind' }] }); } }
   { const w = SECTIONS.flatMap(r=>r.qs).find(q=>q.bt === '510'); if(w){ const sec = w.room; sec.qs.splice(sec.qs.indexOf(w), 0, { id:'kadd', bt:'', num:510, t:'Kitchen Extras', cc:w.cc, line:'', room:sec, opt:1, type:'bt', v1:1, one:false,
       c:KADD.map(([bt, t])=>({ t, k:'want-' + bt, p:null, unit:'', side:true, kadd:bt })).concat([{ t:'Kitchen extras allowance', p:0, unit:'', side:true, typed:true }]) }); } }   // typed allowance (owner, 2026-12-23)
   // garage door style + colour + double pane glass (see garageStage), right after BT 161 (garage door size) in the garage section
@@ -1821,7 +1824,7 @@ const mmPorch = (q, L)=>q.bt === '182' && !!L && L.dev === 'MM' && (!q.line || q
 const compPorch = (q, L)=>q.bt === '182' && !!L && !mmPorch(q, L) && (!q.line || q.line === vl(L)) && (L.line === 'MCC' || /^forge/i.test(L.model || ''));
 const stdOf = (q, L)=>/^door_/.test(q.id) && L && tileShower(L, q.room.id) ? { label:tileDoorLabel(L, q.room.id), order:true }
   : q.bt === '432' && smartIncl(L) ? { label:'Lutron Caseta smart package, 5 scenes (included)', order:true }
-  : q.bt === '523' ? { label:'Level 10 backsplash (standard)', order:true } : stdOf0(q, L);
+  : q.bt === '523' ? (bsStd(L) ? { label:'Standard backsplash', order:true } : { label:'None' }) : stdOf0(q, L);
 const stdOf0 = (q, L)=>mmPorch(q, L) ? { label:'L10 composite front porch', idx: q.c.findIndex(c=>/l10/i.test(c.t)), order:true, orderLabel:'L10 composite front porch (Mountain Meadows standard)' } : compPorch(q, L) ? { label:'Composite front porch', order:true } : q.bt === '182' ? { label:'Standard concrete porch', order:true } : q.bt === '160' ? { label:'No glass' } /* owner, 2026-12-02 */ : DEF_ID[q.id] ? { label:DEF_ID[q.id] } : q.id === 'gdupg' ? { label:'Standard Haas door (style picked at selections)' } : q.id === 'gdwood' ? { label:'Standard colors (picked at selections)' } : q.bt === '134' || NONE_BT.includes(q.bt) || q.id === 'kadd' ? { label: NONE_LABEL[q.bt] || 'None' } /* owner, 2026-12-02: default None, not 'As per plan' */ : q.bt === '152' ? { label:'No man door', idx:2 }
   : q.bt === '256' ? { label:'Standard shower', idx: q.c.findIndex(c=>c.t === 'Standard shower'), order:true }
   : ['300', '340'].includes(q.bt) ? { label:'Standard tub/shower', idx: q.c.findIndex(c=>c.t === 'Standard tub/shower'), order:true } : q.id === 'gdstyle' ? { label:q.c[gdList(L)[0]].t, idx:gdList(L)[0], order:true } : q.id === 'gdcolor' && gdWood(L) ? null : q.id === 'gdcolor' ? { label:GD_STD_COLOR, idx:q.c.findIndex(c=>c.t === GD_STD_COLOR), order:true } : q.ceil ? { label: ceilStd(L) + "' ceilings (standard height)", idx: q.c.findIndex(c=>c.h === ceilStd(L)) } : q.fin ? { label:'Chrome' }
@@ -1874,6 +1877,10 @@ const isForge = L=>!!L && /^forge/i.test(L.model || '');
 // METAL FRONT PORCH ROOF (owner, 2026-12-23): standard on the Modern Cottage Collection, the Forge, Alden on 6 (A6) and Alden West (AW)
 // LUTRON CASETA INCLUDED (owner, 2026-12-23): the Modern Cottage Collection, The Cliffs (CL), Alden on 6 (A6) and Alden West (AW) get the
 // Lutron Caseta smart package (5 scenes) at no charge — BT 432's default there; extra scenes can still be added
+// STANDARD BACKSPLASH (owner, 2026-12-23): every home comes with one except the Alden Collection (default None, typed allowance). The Forge is
+// its own collection here. The tile itself is typed at Selections (b523t), asked whenever the home has a backsplash (standard, bought or allowance).
+const bsStd = L=>!!L && (isForge(L) || (!!L.line && L.line !== 'ALDEN'));
+const bsHas = L=>!!L && (bsStd(L) || ALL_QS.some(q=>(q.bt === '523' || q.bt === '524') && (!q.line || q.line === vl(L)) && q.c.some((c, i)=>(L.answers[q.id + '#' + i] || {}).qty)));
 const smartIncl = L=>!!L && (L.line === 'MCC' || ['CL', 'A6', 'AW'].includes(String(L.dev || '').toUpperCase()));
 const metalPorch = L=>!!L && (L.line === 'MCC' || isForge(L) || ['A6', 'AW'].includes(String(L.dev || '').toUpperCase()));
 /* Pictures of the primed doors (owner, 2026-12-21: "add the primed door pictures… if they look different"): Reeb's own drawings from its
@@ -1965,6 +1972,7 @@ const isLotPrem = q=>!q.num && /lot premium/i.test(q.t);
 // the laundry tub: in the garage unless "Move the laundry tub to the laundry room" is picked, then in the laundry section
 const tubMoved = (q, L)=>{ const i = q.c.findIndex(c=>c.mv); return i >= 0 && !!(L.answers[q.id + '#' + i] || {}).qty; };
 const asked = (q, L)=>{
+  if(q.id === 'b523t' && !bsHas(L)) return false;   // no backsplash, no tile to pick
   if(q.bt === '157') return false;   // Laundry Tub Faucet not asked (owner, 2026-12-23)
   if(q.bt === '467') return false;   // Humidifier not asked: every home gets one now (owner, 2026-12-23)
   if(!q.num && !isLotPrem(q)) return false;
@@ -2006,7 +2014,7 @@ const choicesOf = (q, L)=>{ if(q.id === 'dhfin' && L){ const st = hwStyleOf(L), 
     return q.mix && mixOpen[q.id] ? mine.concat(all.filter(c=>!mine.includes(c))) : mine; }
   if(q.ceil) return q.c.map((c, i)=>({ ...c, i, t: c.ceilAdd ? 'Add a foot of ceiling height' : c.h + "' ceilings (standard height)", p: c.ceilAdd ? ceilFt() : 0 }));
   const all = q.c.map((c, i)=>({ ...c, i, ...(c.k ? { p: q.bt === '790' ? floorPrice(c, L) : optPrice(c.k) } : {}), ...(c.kf && L ? { p:optPrice(headPriceKey(c, L, q)) } : {}) }));
-  if(q.bt === '523') return all.filter(c=>c.typed || (L.answers[q.id + '#' + c.i] || {}).qty);   // the Level 10 backsplash is standard now; only the allowance is offered
+  if(q.bt === '523') return all.filter(c=>c.typed || (L.answers[q.id + '#' + c.i] || {}).qty);   // only the typed allowance is offered (BuilderTrend's $ line shows only where it was already picked)
   if(q.bt === '518') return all.filter(c=>!/^(adjustable wire|adjustable melamine|cali closet)/i.test(c.t) || (L.answers[q.id + '#' + c.i] || {}).qty);   // pantry: these three taken off (owner, 2026-12-23); hidden, not removed, so older answers keep their place
   if(q.bt === '432' && smartIncl(L)) return all.filter(c=>!/lutron/i.test(c.t) || (L.answers[q.id + '#' + c.i] || {}).qty);   // the package is already included
   if(q.bt === '184' && metalPorch(L)) return all.filter(c=>(L.answers[q.id + '#' + c.i] || {}).qty);   // metal porch roof is already standard here
@@ -3071,7 +3079,7 @@ const DEF_LABEL = { '130':'Standard Superior Wall texture', '136':'Unfinished ba
   '384':'Standard faucet (style picked at selections)', '520':'Standard faucet (style picked at selections)',
   '282':'Standard hardware set (style picked at selections)', '322':'Standard hardware set (style picked at selections)', '362':'Standard hardware set (style picked at selections)',
   '388':'Standard hardware set (style picked at selections)', '420':'Standard lighting', '424':'None', '426':'None', '446':'None', '450':'Energy Star (standard)',
-  '480':'Standard water heater', '500':'Standard cabinets and countertops', '514':'None', '516':'Electric range (no gas line)', '523':'Level 10 backsplash (standard)',
+  '480':'Standard water heater', '500':'Standard cabinets and countertops', '514':'None', '516':'Electric range (no gas line)', '523':'None',
   '550':'No fireplace', '552':'None', '553':'None', '554':'None', '556':'None', '558':'None', '560':'None', '600':'Standard patio', '606':'Plain concrete',
   '610':'None', '612':'None', '616':"Standard 6' sliding patio door", '618':'None', '620':'None', '622':'None', '640':'None', '642':'None', '644':'Flat ceiling',
   '660':'None', '664':'Standard screened walls', '666':'Flat ceiling', '672':'None', '676':'Flat ceiling', '684':'None', '688':'Standard walls', '690':'Flat ceiling',
@@ -3168,7 +3176,7 @@ function qAns(q, L){
 // NEEDS TO BE CHOSEN vs OPTION (owner, 2026-12-23): on the Selections side a question with no pick and no default is either something the
 // buyer must pick (a style or colour: mirror, siding colour…) → red "Needs to be chosen", or an extra they may add (surge protector, extra
 // outlets, custom lines) → yellow "Option". Extra = add / custom / misc / upgrade in the title, a single choice, or every choice costs money.
-const SEL_NEED = ['fdcolor', '260'], SEL_OPT = ['204'];   // by question id or BT number: front door colour + master shower tile must be chosen; interior door details are extras
+const SEL_NEED = ['fdcolor', '260', 'b523t'], SEL_OPT = ['204'];   // by question id or BT number: front door colour + master shower tile must be chosen; interior door details are extras
 function qOptional(q, L){
   if(SEL_NEED.includes(q.id) || SEL_NEED.includes(q.bt)) return false;
   if(SEL_OPT.includes(q.id) || SEL_OPT.includes(q.bt)) return true;
