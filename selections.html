@@ -1154,7 +1154,7 @@ function patioChoices(bt, list){
   if(bt === '164') return list.filter(c=>!/zero entry/i.test(c.t));
   // sump credit (owner, 2026-12-03): the in-ground basement choice is a credit, price on the server (OPT_PRICES 'sump-inground', -500)
   if(bt === '140') return [...list, { t:'Credit: standard sump for in-ground basement', k:'sump-inground', p:null, unit:'' }];
-  if(bt === '600') return [{ t:'Patio', p:rawPrice('602', /patio/i), unit:'sq ft' }, { t:'Deck', p:rawPrice('602', /deck/i), unit:'sq ft' }];
+  if(bt === '600') return [{ t:'Patio', p:rawPrice('602', /patio/i), unit:'sq ft' }, { t:'Deck', p:rawPrice('602', /deck/i), unit:'sq ft' }, { t:'Default deck (no charge)', p:0, unit:'' }];   // a standard deck in place of the standard patio (owner, 2026-12-23)
   if(bt === '640') return list.flatMap(c=>/add covered/i.test(c.t) ? [{ ...c, t:'Covered patio (10x14)', unit:'' }, { ...c, t:'Covered deck (10x14)', unit:'' }] : [c]);
   if(bt === '642') return list.map(c=>({ ...c, t: /patio/i.test(c.t) ? 'Additional sq ft - covered patio' : /deck/i.test(c.t) ? 'Additional sq ft - covered deck' : c.t, unit:'sq ft' }));
   // railing (owner, 2026-10-19): asked by the linear foot, at the price set in the back end (OPT_PRICES['rail-lf']); BT's black spindle stays
