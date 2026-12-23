@@ -1962,6 +1962,7 @@ const isLotPrem = q=>!q.num && /lot premium/i.test(q.t);
 const tubMoved = (q, L)=>{ const i = q.c.findIndex(c=>c.mv); return i >= 0 && !!(L.answers[q.id + '#' + i] || {}).qty; };
 const asked = (q, L)=>{
   if(q.bt === '157') return false;   // Laundry Tub Faucet not asked (owner, 2026-12-23)
+  if(q.bt === '467') return false;   // Humidifier not asked: every home gets one now (owner, 2026-12-23)
   if(!q.num && !isLotPrem(q)) return false;
   if(q.mvHome && tubMoved(q, L)) return false;
   if(q.want && KADD_BT.includes(q.bt) && !kaddOn(q.bt, L) && !wanted0(q, L)) return false;   // asked only once added at pricing (owner, 2026-12-17)
