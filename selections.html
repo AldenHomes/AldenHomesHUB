@@ -2009,7 +2009,9 @@ function firstFloorNote(L){
 const FR_ROOMS = [['kitchen', 'Kitchen', 'h'], ['dining', 'Dining', 'h'], ['foyer', 'Foyer', 'h'], ['great', 'Great room', 'h'], ['sun', 'Sunroom', 'h', L=>boughtRe(L, ['672'], /./)],
   ['hall1', 'First floor hall', 'h'], ['laundry', 'Laundry', 'h'], ['powder', 'Powder room', 'h', L=>hasFeat(L, FEATURES.find(f=>f.id === 'powder'))], ['mbath', 'Master bath', 'h'], ['bath2', 'Main bath', 'h'],
   ['bath3', 'Third bath', 'h', L=>hasFeat(L, FEATURES.find(f=>f.id === 'bath3'))], ['mbed', 'Master bedroom', 'c'], ['wic', 'Walk-in closet', 'c'], ['bed2', 'Bedroom 2', 'c'], ['bed3', 'Bedroom 3', 'c'],
-  ['bed4', 'Bedroom 4', 'c', ()=>false], ['office', 'Office', 'c', ()=>false], ['loft', 'Loft', 'c', ()=>false], ['hall2', 'Second floor hall', 'h', ()=>false], ['landing', 'Stair landing', 'c', ()=>false]];
+  ['bed4', 'Bedroom 4', 'c', ()=>false], ['office', 'Office', 'c', ()=>false], ['loft', 'Loft', 'c', ()=>false], ['hall2', 'Second floor hall', 'h', ()=>false], ['stairs', 'Stairs', 'c', L=>stairCarpet(L)], ['landing', 'Stair landing', 'c', ()=>false]];
+// Stairs (owner, 2026-12-23): a room here while the steps are carpet (picked in the Stairs section; wood steps have no row), always carpet
+const frNoStairs = (L, r)=>r.id === 'stairs' && !stairCarpet(L);
 const frA = (L, k)=>String((L.answers['fr:' + k] || {}).label || '').trim();
 const frLevels = (L, t)=>{ const q = ALL_QS.find(x=>x.bt === '790'); return q ? q.c.filter((c, i)=>c.ft === t && (L.answers[q.id + '#' + i] || {}).qty).map(c=>c.lv).filter(Boolean) : []; };
 const frBought = L=>{ const q = ALL_QS.find(x=>x.bt === '790'); return q ? [...new Set(q.c.filter((c, i)=>c.ft && (L.answers[q.id + '#' + i] || {}).qty).map(c=>c.ft))] : []; };
@@ -2017,7 +2019,7 @@ const frStdHard = L=>floorL10(L) ? 'lvp' : 'vinyl';
 const frHard = L=>frBought(L).includes('lvp') ? 'lvp' : frStdHard(L);
 function frRooms(L){
   const all = FR_ROOMS.map(([id, t, d, on])=>({ id, t, d, on:on ? on(L) : true })).concat(['x1', 'x2', 'x3', 'x4'].filter(x=>frA(L, 'n:' + x)).map(x=>({ id:x, t:frA(L, 'n:' + x), d:'h', on:true, own:true })));
-  return all.map(r=>{ const v = frA(L, 'r:' + r.id); return { ...r, on:v ? v !== 'off' : r.on, f:v && v !== 'off' ? v : r.d === 'c' ? 'carpet' : frHard(L), col:frA(L, 'c:' + r.id) }; });
+  return all.filter(r=>!frNoStairs(L, r)).map(r=>{ const v0 = frA(L, 'r:' + r.id), v = r.id === 'stairs' && v0 !== 'off' ? '' : v0; return { ...r, on:v ? v !== 'off' : r.on, f:v && v !== 'off' ? v : r.d === 'c' ? 'carpet' : frHard(L), col:frA(L, 'c:' + r.id) }; });
 }
 const frTypes = (L, rooms)=>{ const have = [frHard(L), 'carpet', frStdHard(L), ...frBought(L), ...rooms.filter(r=>r.on).map(r=>r.f)]; return FLOOR_TYPES.filter(x=>have.includes(x.key)).map(x=>x.key); };
 const frName = (L, t)=>{ const ft = FLOOR_TYPES.find(x=>x.key === t) || { t }, lv = frLevels(L, t), base = t === 'tile' ? 'Tile' : ft.t; return lv.length ? base + ' Level ' + lv.join(' / ') : t === 'lvp' && floorL10(L) ? 'LVP Level 10' : base; };
@@ -2039,7 +2041,7 @@ function frHtml(q, L, lock){
   const box = (k, ph, dflt)=>`<input type="text" id="fr-${esc(k.replace(/:/g, '-'))}" data-fr="${esc(k)}" value="${esc(frA(L, k) || dflt || '')}" placeholder="${esc(ph)}" aria-label="${esc(ph)}" maxlength="120" ${dis}>`;
   const sel = (k, opts)=>`<select data-fr="${esc(k)}" aria-label="Thickness" ${dis}><option value="">Thickness</option>${opts.map(o=>`<option ${frA(L, k) === o ? 'selected' : ''}>${o}</option>`).join('')}</select>`;
   const floors = used.map(t=>`<div class="fr-f ${frA(L, 'k:' + t) ? 'on' : ''}"><b>${esc(frName(L, t))}</b><div class="fr-in">${box('m:' + t, 'Manufacturer')}${box('k:' + t, 'Color / code')}${t === 'tile' ? box('g:tile', 'Grout color') : ''}${t === 'hw' ? sel('t:hw', ['3/8', '1/2', '5/8', '3/4']) : t === 'lvp' ? sel('t:lvp', ['0', '1/4', '3/8']) : ''}${t === 'hw' || t === 'lvp' ? box('d:' + t, 'Direction (optional)') : ''}${t === 'carpet' ? `<label class="fr-pad">Padding ${box('pad', 'Padding', '8 lb')}</label>` : ''}</div></div>`).join('');
-  const row = r=>`<div class="fr-r"><span class="fr-n">${esc(r.t)}</span><span class="fr-b" role="group" aria-label="${esc(r.t)} floor">${types.map(t=>`<button type="button" data-fr-set="${esc(r.id)}|${t}" class="${r.f === t ? 'on' : ''}" aria-pressed="${r.f === t}" ${dis}>${esc((FLOOR_TYPES.find(x=>x.key === t) || {}).key === 'tile' ? 'Tile' : FLOOR_TYPES.find(x=>x.key === t).t)}</button>`).join('')}</span>
+  const row = r=>`<div class="fr-r"><span class="fr-n">${esc(r.t)}</span><span class="fr-b" role="group" aria-label="${esc(r.t)} floor">${types.filter(t=>r.id !== 'stairs' || t === 'carpet').map(t=>`<button type="button" data-fr-set="${esc(r.id)}|${t}" class="${r.f === t ? 'on' : ''}" aria-pressed="${r.f === t}" ${dis}>${esc((FLOOR_TYPES.find(x=>x.key === t) || {}).key === 'tile' ? 'Tile' : FLOOR_TYPES.find(x=>x.key === t).t)}</button>`).join('')}</span>
     ${lock ? '' : `<span class="fr-x">${r.col || frOwn[r.id] ? '' : `<button type="button" class="fr-l" data-fr-own="${esc(r.id)}">Different color</button>`}<button type="button" class="fr-l" data-fr-off="${esc(r.id)}" aria-label="Take ${esc(r.t)} off" title="Not in this home">&times;</button></span>`}
     ${r.col || frOwn[r.id] ? `<span class="fr-own">${box('c:' + r.id, 'Color for ' + r.t + ' only')}</span>` : ''}</div>`;
   return `<div class="fr"><div class="cho-head">1. Type each floor's color once</div>${floors}
@@ -2108,7 +2110,7 @@ const asked = (q, L)=>{
   if(q.id === 'b193p'){ const w = ALL_QS.find(x=>x.bt === '193'); if(!w || !(w.c.some((c, i)=>(L.answers[w.id + '#' + i] || {}).qty) || (L.custom || []).some(c=>c.q === w.id) || isIncl(w, L))) return false; }
   if(q.bt === '210' || q.bt === '212'){ const w = ALL_QS.find(x=>x.bt === '208'); if(w && !w.c.some((c, i)=>(L.answers[w.id + '#' + i] || {}).qty) && !(L.custom || []).some(c=>c.q === w.id) && !isIncl(w, L)) return false; }   // barn door track / color only with a barn door
   if(q.bt === '234'){ const w = ALL_QS.find(x=>x.bt === '164'); if(w && w.c.some((c, i)=>/dead ?bolt/i.test(c.t) && (L.answers[w.id + '#' + i] || {}).qty)) return false; }   // already bought at Pricing
-  if(q.id === 'b720t' && !stairCarpet(L)) return false;
+  if(q.id === 'b720t' && !(stairCarpet(L) && (L.answers['b720t#0'] || {}).qty)) return false;   // stair carpet is typed in Flooring by Room now; kept only where already filled in
   if(q.bathTile && !bathTiled(L, q.room.id)) return false;
   if(q.bt === '260') return false;   // Shower Tile is its own card now (b523w)
   if(q.id === 'b523t' && !bsHas(L)) return false;   // no backsplash, no tile to pick
