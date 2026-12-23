@@ -496,6 +496,7 @@
   /* a BuilderTrend selection: its choices as rows you tap */
   .sel{padding:14px 0;border-top:1px solid var(--line-soft)}
   /* quiet list (2026-12-18) */
+  .note-add{border:0;background:none;padding:8px 2px;font:inherit;font-size:14px;font-weight:600;color:var(--navy);cursor:pointer;text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--line)} .note-add:hover{text-decoration-color:currentColor} .secnote{margin-top:10px} .secnote .qnote{margin-top:0}
   .qg-h{padding:12px 16px 7px;font-size:13px;font-weight:700;color:var(--navy);background:#faf9f6;border-bottom:1px solid var(--line-soft)} .qg-h.red{color:#b3452f} .qg-h.ok{color:var(--good)} .qr + .qg-h{border-top:1px solid var(--line-soft)}
   .qg-more{display:flex;align-items:center;gap:14px;width:100%;padding:13px 16px;border:0;border-top:1px solid var(--line-soft);background:#faf9f6;text-align:left;font:inherit;color:var(--ink);cursor:pointer} .qg-more:hover{background:#f3f1ea} .qg-more span{flex:1;min-width:0} .qg-more b{font-size:15px} .qg-more small{display:block;font-size:13px;color:var(--ink-soft);margin-top:2px;line-height:1.4} .qg-more em{font-style:normal;font-weight:700;font-size:13.5px;color:var(--navy)}
   .qlist{background:var(--paper-2);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;margin-top:12px}
@@ -2190,7 +2191,7 @@ function frHtml(q, L, lock){
     ${cv || lock ? '' : '<div class="q-sub">Need another kind of floor (hardwood, tile, LVP)? Add its square feet in Flooring on Pricing and it shows up here.</div>'}</div>`;
 }
 // redraw without losing the box being typed in, or the tap that ended the typing
-function calmRender(){ setTimeout(()=>{ const go = ()=>{ const ae = document.activeElement, sel = ae && ae.dataset ? (ae.dataset.bmName ? '[data-bm-name="' + ae.dataset.bmName + '"]' : ae.dataset.fr ? '[data-fr="' + ae.dataset.fr + '"]' : ae.id === 'frNew' ? '#frNew' : '') : '', y = window.scrollY;
+function calmRender(){ setTimeout(()=>{ const go = ()=>{ const ae = document.activeElement, sel = ae && ae.dataset ? (ae.dataset.bmName ? '[data-bm-name="' + ae.dataset.bmName + '"]' : ae.dataset.fr ? '[data-fr="' + ae.dataset.fr + '"]' : ae.id === 'frNew' ? '#frNew' : ['note', 'btNum', 'allow', 'rate', 'lotprem'].reduce((r, d)=>r || (ae.dataset[d] ? '[data-' + d.replace(/[A-Z]/g, x=>'-' + x.toLowerCase()) + '="' + ae.dataset[d] + '"]' : ''), '')) : '', y = window.scrollY;
   render(); window.scrollTo(0, y); const nx = sel && document.querySelector(sel); if(nx) nx.focus({ preventScroll:true }); };
   if(ptrDown) window.addEventListener('click', ()=>setTimeout(go, 0), { once:true }); else go(); }, 0); }
 function floorRows(q, L, lock){
@@ -3213,16 +3214,18 @@ function nrChecks(L, k){
     if(un.length) soft.push({ t:(un.length === 1 ? '1 section' : un.length + ' sections') + ' not opened yet: ' + un.slice(0, 3).map(x=>x.name).join(', ') + (un.length > 3 ? '…' : ''), room:un[0].id, q:'' }); }
   return { must, need, soft };
 }
+// a pick's short name for the side sheet (owner, 2026-12-23): no part numbers or product details, those stay on the printed sheets
+const sideName = l=>{ const t = l.q.id === 'fdcolor' || l.typed ? l.label : noPart(String(l.label).replace(/ · order [^·×]*/i, ' ')), k = t.indexOf(' — '); return (l.typed || k < 1 ? t : t.slice(0, k) + ((/ × \d+$/.exec(t.slice(k)) || [''])[0])).replace(/\s+/g, ' ').trim(); };
 function nrSide(L, k){
-  const list = nrList(L, k), ls = nrLines(L, k), cu = nrCustom(L, k);
+  const list = nrList(L, k), ls = nrLines(L, k).filter(l=>custView() || (!colDone(l, L) && !(l.q.id === 'dhfin' && pickedIdx(qById('dhstyle'), L) >= 0))), cu = nrCustom(L, k);
   const group = fn=>list.map(x=>{ const rows = ls.filter(l=>l.q.room.id === x.id).map(l=>fn(l)).concat(cu.filter(c=>c.room === x.id).map(c=>fn(null, c))).join(''); return rows ? `<div class="nr-gh">${esc(x.name)}</div>${rows}` : ''; }).join('');
   if(custView()){
     const row = (l, c)=>{ let img = ''; if(l){ try{ img = linePhoto(l, L) || ((l.q.c[Number(String(l.key).split('#')[1])] || {}).nrThumb) || ''; } catch(e){} } const name = l ? noPart(l.label) : c.desc, sub = l ? qTitle(l.q) : 'Custom item';
       return `<div class="nr-ch">${img ? `<img src="${esc(img)}" alt="">` : '<i></i>'}<span>${esc(name)}<small>${esc(sub)}</small></span></div>`; };
     return `<aside class="nr-side"><div class="nr-sh"><b>Your choices</b></div><div class="nr-lines">${group(row) || '<p class="muted" style="padding:8px 6px;font-size:14px">Your choices will show here.</p>'}</div></aside>`;
   }
-  const row = (l, c)=>{ const r = l ? l.q.room.id : c.room, q = l ? l.q.id : c.q || '', warn = l ? l.tbd : c.pending, price = l ? (l.tbd ? 'price to come' : l.price ? (l.price < 0 ? '− ' + money(-l.price) : '+ ' + money(l.price)) : '$0') : c.pending ? 'needs a price' : c.price < 0 ? '− ' + money(-c.price) : '+ ' + money(c.price);
-    return `<button type="button" class="nr-ln ${warn ? 'warn' : ''}" data-nr-jump="${esc(r)}|${esc(q)}"><span>${esc(l ? l.label : c.desc)}<small>${esc(l ? l.title || qTitle(l.q) : 'Custom item')}</small></span><em>${esc(price)}</em></button>`; };
+  const row = (l, c)=>{ const r = l ? l.q.room.id : c.room, q = l ? l.q.id : c.q || '', warn = l ? l.tbd : c.pending, price = l ? (l.tbd ? 'price to come' : l.price ? (l.price < 0 ? '− ' + money(-l.price) : '+ ' + money(l.price)) : '') : c.pending ? 'needs a price' : c.price < 0 ? '− ' + money(-c.price) : '+ ' + money(c.price);
+    return `<button type="button" class="nr-ln ${warn ? 'warn' : ''}" data-nr-jump="${esc(r)}|${esc(q)}"><span>${esc(l ? sideName(l) : c.desc)}<small>${esc(l ? l.title || qTitle(l.q) : 'Custom item')}</small></span>${price ? `<em>${esc(price)}</em>` : ''}</button>`; };
   const ck = nrChecks(L, k), lock = locked(L), done = !!L.quoteOk;
   const items = [...ck.must, ...ck.need, ...ck.soft], shown = issAll ? items : items.slice(0, 5), miss = [...ck.must, ...ck.need].reduce((t, x)=>t + (x.n || 1), 0);
   const issue = (x, i)=>`<button type="button" class="nr-iss ${i < ck.must.length ? 'must' : i < ck.must.length + ck.need.length ? 'need' : ''}" data-nr-jump="${esc(x.room)}|${esc(x.q)}">${esc(x.t)}</button>`;
@@ -3559,6 +3562,13 @@ function groupCard(){
   return `<div class="card noprint"><h2 style="font-size:18px">Question lists</h2>
     <label style="display:flex;gap:9px;align-items:flex-start;margin-top:8px;font-size:14.5px"><input type="checkbox" id="grpOn" style="margin-top:4px" ${GROUPED ? 'checked' : ''}> <span><b>Group the questions in each section</b><br><span class="muted" style="font-size:13.5px">What needs to be chosen comes first, then what's on this home, and the optional extras fold into one line. Untick to list every question in the order of the paper sheet. This changes it for everyone.</span></span></label></div>`;
 }
+/* A note is just a link until someone wants one (owner, 2026-12-23) */
+let noteOpen = '';
+function noteBox(key, L, lock, link, label, ph){
+  const n = L.answers[key], txt = n && n.label || '';
+  if(!txt && noteOpen !== key) return lock ? '' : `<button type="button" class="note-add noprint" data-note-open="${esc(key)}">+ ${esc(link)}</button>`;
+  return `<div class="qnote noprint"><label class="f">${esc(label)}</label><textarea data-note="${esc(key)}" maxlength="600" placeholder="${esc(ph)}" ${lock ? 'disabled' : ''}>${esc(txt)}</textarea></div>`;
+}
 function quietRow(q, L, r, k, seen, lock){
   const open = qIsOpen(q, r, k), a = qAns(q, L), cv = custView();
   const isSeen = k === 'full' ? !!a.ch : (seen.has(q.id) || a.ch || !!L.answers[qNoteKey(q)]);
@@ -3571,7 +3581,7 @@ function quietRow(q, L, r, k, seen, lock){
     ${nrGalleryHtml(q)}${prow(q, L, true)}
     ${!picked && !lock && !q.roomFloor && !stdOf(q, L) && !isIncl(q, L) && !q.v1 ? '<div class="g-std">Nothing picked yet.</div>' : ''}
     ${customBlock(L, r, q)}
-    ${!PRESENT && !cv ? `<div class="qnote noprint"><label class="f">Note for this question</label><textarea data-note="${esc(qNoteKey(q))}" maxlength="600" placeholder="Anything to remember about ${esc(qTitle(q))}" ${lock ? 'disabled' : ''}>${esc(note ? note.label : '')}</textarea></div>` : ''}
+    ${!PRESENT && !cv ? noteBox(qNoteKey(q), L, lock, 'Add a note', 'Note for this question', 'Anything to remember about ' + qTitle(q)) : ''}
     <div class="qr-f noprint">${tvTourHere(q, L)}<button type="button" class="btn sm" data-qr-close="1">Done</button></div></div></div>`;
 }
 
@@ -3599,7 +3609,7 @@ function sheetView(L, kind){
   meetBar = PRESENT || custView() ? '' : `<div class="hasbar noprint"><span>On this home:</span>${onF.length ? onF.map(f=>`<span class="ftag">${esc(f.name)}${lock ? '' : `<button type="button" data-has="${f.id}" title="Take ${esc(f.name.toLowerCase())} off this home" aria-label="Take ${esc(f.name)} off">&times;</button>`}</span>`).join('') : '<span class="muted">nothing extra yet</span>'}
       ${lock || onF.length === FEATURES.length ? '' : '<button type="button" class="btn sm addhome-btn" data-add-open="1">+ Add to this home</button>'}
       <div class="grow"></div>${tvTourStart(L)}<button type="button" class="sqc-open" data-sqc-open="1">Sq ft</button><div class="modesw"><button type="button" class="${guide ? 'on' : ''}" data-mode="guide">One at a time</button><button type="button" class="${guide ? '' : 'on'}" data-mode="list">Whole section</button></div></div>`;
-  const notes = custView() ? '' : `<div class="sel"><div class="sel-h" style="cursor:default"><b style="font-size:15.5px;font-family:inherit">Notes for ${esc(r.name)}</b></div><textarea data-note="${esc(nk)}" maxlength="600" style="margin-top:8px;min-height:54px;resize:vertical" ${lock ? 'disabled' : ''}>${esc(note ? note.label : '')}</textarea></div>`;
+  const notes = custView() || PRESENT ? '' : `<div class="secnote">${noteBox(nk, L, lock, 'Add a note for ' + r.name, 'Notes for ' + r.name, 'Anything to remember about ' + r.name)}</div>`;
   const finish = false ? `<div class="card noprint" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
       <p style="flex:1 1 260px"><strong>That's the whole pricing sheet.</strong> Anything left untouched stays at standard. It's saved as a lead either way, and everything picked here is already on the selections sheet for the next meeting.</p>
       ${PRESENT ? '' : '<button type="button" class="btn" id="saveClose">Save &amp; close</button>'}
@@ -3616,12 +3626,12 @@ function sheetView(L, kind){
       <div class="q">${nrGalleryHtml(q)}${q ? prow(q, L, true) : '<p class="muted">Nothing to choose here for this home.</p>'}
         ${q && !picked && !lock && !stdOf(q, L) && !isIncl(q, L) ? '<div class="g-std">Nothing picked means this stays standard.</div>' : ''}
         ${q ? customBlock(L, r, q) : ''}
-        ${q && !PRESENT && !custView() ? (n=>`<div class="qnote noprint"><label class="f">Note for this question</label><textarea data-note="${esc(qNoteKey(q))}" maxlength="600" placeholder="Anything to remember about ${esc(q.t)}" ${lock ? 'disabled' : ''}>${esc(n ? n.label : '')}</textarea></div>`)(L.answers[qNoteKey(q)]) : ''}</div>
+        ${q && !PRESENT && !custView() ? noteBox(qNoteKey(q), L, lock, 'Add a note', 'Note for this question', 'Anything to remember about ' + qTitle(q)) : ''}</div>
       <div class="g-nav noprint">
         ${gIdx > 0 || prev ? `<button type="button" class="btn g-back" data-g="-1">&larr; Back</button>` : ''}
         <div class="grow"></div>
         <button type="button" class="btn primary g-next" data-g="1">${fwdTop ? `<small>${esc(fwdTop)}</small>` : ''}<span>${esc(fwd)} &rarr;</span></button></div>
-      ${atEnd ? `<div class="q" style="padding:6px 18px 12px;margin-top:16px">${notes}</div>${customBlock(L, r, null, true)}${finish}` : ''}
+      ${atEnd ? `${notes}${customBlock(L, r, null, true)}${finish}` : ''}
     </div>`;
   } else {
     if(qOpen && !qs.some(q=>qIsOpen(q, r, kind))) qOpen = null;
@@ -3629,7 +3639,7 @@ function sheetView(L, kind){
     const seenNow = qSeenSet(L, kind), left = pricing ? qs.filter(q=>!seenNow.has(q.id) && !qAns(q, L).ch).length : qs.filter(q=>qAns(q, L).need).length;
     body = `<div class="qlist">${groupRows(L, r, kind, qs, q=>quietRow(q, L, r, kind, seenNow, lock)) || '<p class="muted" style="padding:14px 16px">Nothing to choose here for this home.</p>'}</div>
       ${qs.length && !PRESENT && !custView() ? `<div class="qr-all noprint"><span>${pricing ? (left ? left + ' of ' + qs.length + ' still to go through' : 'All ' + qs.length + ' gone through') : (left ? left + (left === 1 ? ' still needs' : ' still need') + ' to be chosen' : 'Everything needed here is chosen')}</span>${left && pricing ? `<button type="button" class="btn sm" data-qr-all="1">No other changes here</button>` : ''}</div>` : ''}
-      <div class="q" style="padding:6px 18px 12px;margin-top:14px">${notes}</div>
+      ${notes}
       ${customBlock(L, r, null, true)}
       ${finish}
       <div class="noprint" style="display:flex;gap:10px;margin-top:18px;flex-wrap:wrap">
@@ -4665,6 +4675,7 @@ document.addEventListener('click', async e=>{
     const list = tvTourList(L0, tab), order = (tab === 'v1' ? PRICING : ROOMS).map(x=>x.id), here = order.indexOf(roomId);
     const first = list.find(x=>order.indexOf(x.r.id) >= here) || list[0]; if(first) tvTourGo(L0, first); return; }
   const tvst = t.closest('[data-tv-step]'); if(tvst && tvTour){ const L0 = lead(); if(!L0) return; const list = tvTourList(L0, tab), i = list.findIndex(x=>x.q.id === tvTour.q), nx = list[i + Number(tvst.dataset.tvStep)]; if(nx) tvTourGo(L0, nx); return; }
+  const no = t.closest('[data-note-open]'); if(no){ noteOpen = no.dataset.noteOpen; const y = window.scrollY; render(); window.scrollTo(0, y); const b = [...document.querySelectorAll('textarea[data-note]')].find(x=>x.dataset.note === noteOpen); if(b) b.focus({ preventScroll:true }); return; }
   if(t.closest('[data-qg-open]')){ if(qGroup) qGroup.open = !qGroup.open; const y = window.scrollY; render(); window.scrollTo(0, y); return; }
   if(t.closest('[data-tvj-fold]')){ tvjOpen = !tvjOpen; render(); const n = document.querySelector('.roomnav'), f = document.querySelector('.tvj-fold'); if(tvjOpen && n && f) n.scrollTop += f.getBoundingClientRect().top - n.getBoundingClientRect().top - 8; return; }
   if(t.closest('[data-sqc-open]')){ const b = document.getElementById('sqcTab'); if(b) b.click(); return; }
@@ -4909,7 +4920,7 @@ document.addEventListener('change', e=>{
     const q3 = qOfKey(k), c3 = q3 && q3.c[Number(k.split('#')[1])];
     if(c3 && c3.grp && e.target.value !== '') q3.c.forEach((x, j)=>{ if(x.grp === c3.grp && q3.id + '#' + j !== k) delete L3.answers[q3.id + '#' + j]; });
     if(e.target.value === '') delete L3.answers[k]; else L3.answers[k] = { ...(L3.answers[k] || {}), qty:1, price: c3 && c3.credit ? -v : v };
-    touch(L3); const y = window.scrollY; render(); window.scrollTo(0, y); return;
+    touch(L3); calmRender(); return;
   }
   if(e.target.matches && e.target.matches('[data-floor-std]')){
     const L = lead(); if(!L || locked(L)) return; const q = ALL_QS.find(x=>x.bt === '790'); if(!q) return;
@@ -4929,7 +4940,7 @@ document.addEventListener('change', e=>{
     const k = e.target.dataset.rate, v = Math.max(0, Math.round((Number(e.target.value) || 0) * 100) / 100); markOwn(L4, qOfKey(k));
     L4.answers[k] = { ...(L4.answers[k] || { qty:0 }), price:v };
     if(!L4.answers[k].qty && !v) delete L4.answers[k];
-    touch(L4); const y = window.scrollY; render(); window.scrollTo(0, y); return;
+    touch(L4); calmRender(); return;
   }
   if(e.target.dataset && e.target.dataset.allowdef){
     const v = Math.round(Number(e.target.value));
@@ -4951,13 +4962,13 @@ document.addEventListener('change', e=>{
     if(!label){ delete L3.answers[k]; }
     else { const tc = q.c[Number(k.split('#')[1])]; if(q.door || (q.one && tc && !tc.side)) q.c.forEach((x, j)=>{ if(q.id + '#' + j !== k) delete L3.answers[q.id + '#' + j]; }); L3.answers[k] = { qty:1, price:0, label }; }
     if(q.parts){ touch(L3); calmRender(); return; }
-    touch(L3); const y = window.scrollY; render(); window.scrollTo(0, y); return;
+    touch(L3); calmRender(); return;
   }
   if(e.target.dataset && e.target.dataset.lotprem){
     const L2 = lead(); if(!L2 || locked(L2)) return;
     const k = e.target.dataset.lotprem + '#0', v = Math.max(0, Math.round(Number(e.target.value) || 0));
     if(v) L2.answers[k] = { qty:1, price:v }; else delete L2.answers[k];
-    touch(L2); const y = window.scrollY; render(); window.scrollTo(0, y); return;
+    touch(L2); calmRender(); return;
   }
   if(e.target.dataset && (e.target.dataset.btNum || e.target.dataset.note)){
     const L1 = lead(); if(!L1 || locked(L1)) return;
@@ -4968,7 +4979,7 @@ document.addEventListener('change', e=>{
       const v = Math.max(0, Math.min(99999, Math.round(Number(e.target.value) || 0)));
       if(!v){ if(c.rate && L1.answers[k] && L1.answers[k].price) L1.answers[k].qty = 0; else delete L1.answers[k]; }
       else { const a = L1.answers[k] || { price:choicePrice(q, Number(k.split('#')[1]), L1) }; a.qty = v; L1.answers[k] = a; } }
-    touch(L1); const y = window.scrollY; render(); window.scrollTo(0, y); return;
+    touch(L1); calmRender(); return;
   }
   if(e.target.name === 'cuMode'){ const keep = ($('cuDesc') || {}).value || ''; cuMode = e.target.value; render(); if($('cuDesc')) $('cuDesc').value = keep; return; }
   if(e.target.id === 'docAll'){ docAll = e.target.checked; const y = window.scrollY; render(); window.scrollTo(0, y); return; }
