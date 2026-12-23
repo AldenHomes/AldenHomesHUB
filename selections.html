@@ -1636,6 +1636,10 @@ function buildCatalog(cat){
   // floor tile style, typed at Selections once a tile floor area is on the sheet (owner, 2026-12-23); b790t also lands on the Hard Floors job
   { const w = SECTIONS.flatMap(r=>r.qs).find(q=>q.bt === '790'); if(w){ const sec = w.room; sec.qs.splice(sec.qs.indexOf(w) + 1, 0, { id:'b790t', bt:'', num:790, t:'Floor Tile Style', cc:w.cc, line:'', room:sec, opt:1, type:'bt', v1:0, one:true,
       c:[{ t:'Floor tile style', p:0, unit:'', txt:true, ph:'Type the tile style, color and size' }] }); } }
+  // laundry plumbing above / below the countertop, once a laundry countertop is on the sheet (owner, 2026-12-23); cost code 50 = the plumber,
+  // and the id b193p also lands on the countertop jobs
+  { const w = SECTIONS.flatMap(r=>r.qs).find(q=>q.bt === '193'); if(w){ const sec = w.room; sec.qs.splice(sec.qs.indexOf(w) + 1, 0, { id:'b193p', bt:'', num:193, t:'Laundry Plumbing', cc:50, line:'', room:sec, opt:1, type:'bt', v1:0, one:true,
+      c:[{ t:'Plumbing above the countertop', p:0, unit:'' }, { t:'Plumbing below the countertop', p:0, unit:'' }] }); } }
   // backsplash tile, typed (owner, 2026-12-23); the id b523t also lands on the schedule's Backsplash job (SEL_FOR_TASK 'q:b523')
   { const w = SECTIONS.flatMap(r=>r.qs).find(q=>q.bt === '523'); if(w){ const sec = w.room; sec.qs.splice(sec.qs.indexOf(w) + 1, 0, { id:'b523t', bt:'', num:523, t:'Backsplash Tile', cc:w.cc, line:'', room:sec, opt:1, type:'bt', v1:0, one:true,
       c:[{ t:'Backsplash tile', p:0, unit:'', txt:true, ph:'Type the tile color or kind' }] }); } }
@@ -1996,6 +2000,7 @@ const ROOM_OF = { '662':'660', '664':'660', '666':'660', '668':'660', '674':'672
 const asked = (q, L)=>{
   if(ROOM_OF[q.bt]){ const rq = ALL_QS.find(x=>x.bt === ROOM_OF[q.bt]); if(rq && !isIncl(rq, L) && !rq.c.some((c, i)=>(L.answers[rq.id + '#' + i] || {}).qty)) return false; }
   if(q.id === 'b790t'){ const w = ALL_QS.find(x=>x.bt === '790'), i = w ? w.c.findIndex(c=>c.ft === 'tile') : -1; if(i < 0 || !(L.answers[w.id + '#' + i] || {}).qty) return false; }
+  if(q.id === 'b193p'){ const w = ALL_QS.find(x=>x.bt === '193'); if(!w || !(w.c.some((c, i)=>(L.answers[w.id + '#' + i] || {}).qty) || (L.custom || []).some(c=>c.q === w.id) || isIncl(w, L))) return false; }
   if(q.id === 'b720t' && !stairCarpet(L)) return false;
   if(q.id === 'b523t' && !bsHas(L)) return false;   // no backsplash, no tile to pick
   if(q.bt === '157') return false;   // Laundry Tub Faucet not asked (owner, 2026-12-23)
