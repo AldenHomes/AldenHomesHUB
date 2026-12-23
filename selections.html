@@ -1188,6 +1188,7 @@ function patioChoices(bt, list){
   if(bt === '248') return [...list.map(c=>/expand/i.test(c.t) ? { ...c, t:'Expand the first floor footprint (per sq ft)', unit:'sq ft' } : c),
     { t:'Make the first floor smaller (credit per sq ft)', k:'ff-less-sf', p:null, unit:'sq ft' }];
   // pet space (owner, 2026-10-21): just an allowance the rep types (named "…allowance", so isAllow treats it as one)
+  if(bt === '168') return [{ t:'Additional metal roof (per sq ft)', k:'metal-roof-sf', p:null, unit:'sq ft' }];   // priced in Other option prices (owner, 2026-12-23)
   if(bt === '154') return list.map((c, i)=>i === 0 ? { ...c, t:'Add sq ft to the garage depth (per sq ft)', unit:'sq ft' } : c).concat(list[0] ? [{ ...list[0], t:'Add sq ft to the garage width (per sq ft)', unit:'sq ft' }] : []);   // depth and width as separate options (owner, 2026-12-23)
   if(bt === '196') return [{ t:'Pet space allowance', p:0, unit:'' }];
   if(bt === '132') return [{ t:'Custom structural allowance', p:0, unit:'', typed:true }];   // typed dollar allowance (owner, 2026-12-23)
@@ -1566,7 +1567,7 @@ function buildCatalog(cat){
   SECTIONS = SECTION_RANGES.map(([id, name])=>({ id, name, qs:[] }));
   let ceilDone = false;
   cat.forEach((s, i)=>{
-    const num = parseInt(s.bt, 10) || 0;
+    const num = s.bt === '168' ? 179 : (parseInt(s.bt, 10) || 0);   // metal roof moved from Garage to Exterior (owner, 2026-12-23)
     const sec = SECTIONS[SECTION_RANGES.findIndex(r=>num >= r[2] && num <= r[3])] || SECTIONS[0];
     if(skipBt.has(s.bt)) return;
     if(['264', '304', '344'].includes(s.bt)){        // shower door: types instead of BuilderTrend's blank "Shower Door Type:"
@@ -1584,7 +1585,7 @@ function buildCatalog(cat){
     const line = s.line || (twins[s.bt + '|' + s.t] ? 'ALDEN' : '');
     const tw = BATHS.includes(sec.id) ? s.t.replace(/\s*-\s*(Master|Main|Third|Powder) (Bath|Room).*$/i, '').trim() : '';
     const std = STD_FIRST[s.bt] || [];
-    sec.qs.push({ id, bt:s.bt, num, t:faucPlural(s.bt, sec.id, ({ '764':'Finish Attic Room', '768':'Enlarge Attic Room', '790':'Flooring' })[s.bt] || s.t), cc:s.cc, line, room:sec, opt:1, type:'bt', tw, one: std.length > 0 || !!PHOTO_SETS[s.bt] || FAUCET_ONE.includes(FAUCET_KIND[s.bt]) || !!KITCHEN_KIND[s.bt] || s.bt === '522' || TILE_BT.includes(s.bt) || ['263', '303', '343', '218', '460', '538', '545', '728', '140', '152', '526', '600', '640', '608', '701', '740', '764', '766', '768', '182', '248', '724'].includes(s.bt), photo: !!PHOTO_SETS[s.bt] || !!FAUCET_KIND[s.bt] || !!KITCHEN_KIND[s.bt] || s.bt === '522' || TILE_BT.includes(s.bt), want: !!WANT_FIRST[s.bt], vesta: !!(PHOTO_SETS[s.bt] || {}).none, fauc: !!FAUCET_KIND[s.bt] || !!KITCHEN_KIND[s.bt], mix: ['hwset', 'hwset-m', 'hwadd', 'hook'].includes(FAUCET_KIND[s.bt]), v1: PRICING_BT.has(num) || /lot premium/i.test(s.t) ? 1 : 0,
+    sec.qs.push({ id, bt:s.bt, num, t:faucPlural(s.bt, sec.id, ({ '168':'Metal Roof', '764':'Finish Attic Room', '768':'Enlarge Attic Room', '790':'Flooring' })[s.bt] || s.t), cc:s.cc, line, room:sec, opt:1, type:'bt', tw, one: std.length > 0 || !!PHOTO_SETS[s.bt] || FAUCET_ONE.includes(FAUCET_KIND[s.bt]) || !!KITCHEN_KIND[s.bt] || s.bt === '522' || TILE_BT.includes(s.bt) || ['263', '303', '343', '218', '460', '538', '545', '728', '140', '152', '526', '600', '640', '608', '701', '740', '764', '766', '768', '182', '248', '724'].includes(s.bt), photo: !!PHOTO_SETS[s.bt] || !!FAUCET_KIND[s.bt] || !!KITCHEN_KIND[s.bt] || s.bt === '522' || TILE_BT.includes(s.bt), want: !!WANT_FIRST[s.bt], vesta: !!(PHOTO_SETS[s.bt] || {}).none, fauc: !!FAUCET_KIND[s.bt] || !!KITCHEN_KIND[s.bt], mix: ['hwset', 'hwset-m', 'hwadd', 'hook'].includes(FAUCET_KIND[s.bt]), v1: PRICING_BT.has(num) || /lot premium/i.test(s.t) ? 1 : 0,
       // shower options: BuilderTrend's "Custom Shower" is left off (owner: a custom item covers it)
       c:splitChoices(s.bt, [...std.map(t=>({ t, p:0, unit:'' })), ...s.c.filter(c=>!(/^Shower Options/i.test(s.t) && /^custom shower$/i.test(String(c.t).trim())))]).map(c=>({ t:c.t, p:c.p, p0:c.p, grp:c.grp, k:c.k, typed:c.typed, credit:c.credit, side:c.side, rate:c.rate, ft:c.ft, lv:c.lv, mv:c.mv, img:c.img, brand:c.brand, note:c.note, model:c.model, fins:c.fins, disp:c.disp, sub:c.sub, kf:c.kf, up:c.up, kitm:c.kitm, kit:c.kit, gb:c.gb, show:c.show, noimg:c.noimg, txt:c.txt, ph:c.ph,
         ...(!c.img && CHOICE_IMG[s.bt] ? (m=>m ? { ...(m[1] ? { img:MISC + m[1] + '.jpg' } : {}), ...(m[2] ? { spec:m[2] } : {}), ...(m[3] ? { show:m[3] } : {}), ...(m[4] ? { noimg:m[4] } : {}) } : {})(CHOICE_IMG[s.bt].find(([re])=>re.test(String(c.t).trim()))) : {}), unit: c.unit === 'ft' || c.unit === 'sq ft' ? c.unit : c.unit === '' ? '' : /sq\.? ?ft|\/ ?sf\b|per sf/i.test(c.t) ? 'sq ft' : /\blf\b|linear|per ft|\/ ?ft\b/i.test(c.t) ? 'ft' : '' })) });
@@ -2630,6 +2631,7 @@ function bathCard(){
     ${row('gd-dblpane','Garage door: double pane glass', 'Haas windows are single pane as standard; this upgrades the garage door windows (price from Shank Door)')}
     ${row('hosebib', 'Additional hose bib, each', 'Exterior section; 2 are standard')}
     ${row('walk-sf', 'Additional walkway, per sq ft', 'Front porch & entrance section')}
+    ${row('metal-roof-sf', 'Additional metal roof, per sq ft', 'Exterior section, Metal Roof question')}
     ${row('found-brick-sf', 'Exposed foundation: brick, per sq ft', 'Foundation section')}
     ${row('found-stone-sf', 'Exposed foundation: stone, per sq ft', 'Foundation section')}
     ${row('found-tcs-sf', 'Exposed foundation: TCS, per sq ft', 'Foundation section')}
@@ -3011,12 +3013,12 @@ const pickedOn = (q, L)=>choicesOf(q, L).some(c=>{ const a = L.answers[q.id + '#
    to show up to be finalized and actually selected during selections"): a pricing question whose default is "as per plan" (the plain
    "Default: As per plan" line, or a named default like "Standard as per plan") is asked again on the Selections side, where the default is
    NOT preset: they pick a choice or press "Keep as per plan" (answers['plan:<id>']), and Confirm selections waits until they have. */
-const NONE_BT = ['132', '146', '164', '168', '176', '178', '179', '183', '185', '190', '228', '258', '301', '341', '386', '422', '432', '464', '466', '467', '482', '508', '524', '528', '564', '604', '613', '614', '645', '662', '674', '678', '686', '766'];   // moved add-ons: default None (owner, 2026-12-17)
+const NONE_BT = ['132', '146', '164', '176', '178', '179', '183', '185', '190', '228', '258', '301', '341', '386', '422', '432', '464', '466', '467', '482', '508', '524', '528', '564', '604', '613', '614', '645', '662', '674', '678', '686', '766'];   // moved add-ons: default None (owner, 2026-12-17)
 /* NO "AS PER PLAN" (owner, 2026-12-17: "there isn't a real as per plan option, everything should have a default"): each pricing line's own
    default (not printed; nothing to order). Lines not listed here fall back to "Standard". Front door (231) and stair railing (724) still have
    two standards with no preset until the office says which one is the default. */
 const DEF_LABEL = { '130':'Standard Superior Wall texture', '136':'Unfinished basement', '138':'No basement bathroom', '147':'None', '153':'None',
-  '154':'Standard garage size', '156':'No laundry tub', '170':'As per plan', '180':'Standard front porch', '181':'Standard concrete walkway',
+  '154':'Standard garage size', '156':'No laundry tub', '168':'As per plan', '170':'As per plan', '180':'Standard front porch', '181':'Standard concrete walkway',
   '184':'Standard shingle roof', '188':'Electric dryer hookup', '193':'None', '194':'Standard shelving', '196':'None', '200':'Standard interior doors',
   '206':'None', '207':'None', '208':'None', '220':'White trim', '224':'None', '236':'None', '246':'Standard flat ceilings', '248':'Standard footprint',
   '274':'Standard toilet seat', '314':'Standard toilet seat', '354':'Standard toilet seat', '380':'Standard toilet seat', '280':'None', '320':'None', '360':'None',
