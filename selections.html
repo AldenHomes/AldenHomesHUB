@@ -793,7 +793,7 @@ const SECTION_RANGES = [['lot','Contract & lot',0,121],['bsmt','Foundation & bas
   ['attic','Attic & storage',760,779],['paint','Paint',780,789],['flr','Flooring',790,999]];
 // the BT numbers that appear on the Alden Collection Pricing Sheet
 /* MOVED TO PRICING (owner, 2026-12-17, the office's ticked list: "trying to avoid cost increase questions during selections") */
-const PRICING_BT = new Set([130,146,164,168,176,178,179,183,185,190,220,228,258,301,341,386,422,432,464,466,467,480,482,508,524,528,556,558,564,604,613,614,645,662,666,674,676,678,686,688,690,766,170,126,128,134,136,138,140,147,150,152,153,154,156,160,161,175,180,181,182,184,188,193,194,196,200,206,207,208,224,231,236,244,246,248,
+const PRICING_BT = new Set([130,132,146,164,168,176,178,179,183,185,190,220,228,258,301,341,386,422,432,464,466,467,480,482,508,524,528,556,558,564,604,613,614,645,662,666,674,676,678,686,688,690,766,170,126,128,134,136,138,140,147,150,152,153,154,156,160,161,175,180,181,182,184,188,193,194,196,200,206,207,208,224,231,236,244,246,248,
   256,264,270,272,273,274,278,280,282,300,304,310,312,313,314,318,320,322,340,344,350,352,353,354,358,360,362,379,380,384,388,420,424,426,446,450,500,514,516,518,520,523,526,
   550,552,553,554,560,600,602,606,608,610,612,616,618,620,622,640,642,644,660,664,672,684,700,701,702,704,720,722,724,726,740,744,760,762,764,768,780,790]);
 // home styles, as they appear on the basement line (126) of each collection
@@ -1938,6 +1938,7 @@ const isLotPrem = q=>!q.num && /lot premium/i.test(q.t);
 // the laundry tub: in the garage unless "Move the laundry tub to the laundry room" is picked, then in the laundry section
 const tubMoved = (q, L)=>{ const i = q.c.findIndex(c=>c.mv); return i >= 0 && !!(L.answers[q.id + '#' + i] || {}).qty; };
 const asked = (q, L)=>{
+  if(q.bt === '157') return false;   // Laundry Tub Faucet not asked (owner, 2026-12-23)
   if(!q.num && !isLotPrem(q)) return false;
   if(q.mvHome && tubMoved(q, L)) return false;
   if(q.want && KADD_BT.includes(q.bt) && !kaddOn(q.bt, L) && !wanted0(q, L)) return false;   // asked only once added at pricing (owner, 2026-12-17)
@@ -3007,7 +3008,7 @@ const pickedOn = (q, L)=>choicesOf(q, L).some(c=>{ const a = L.answers[q.id + '#
    to show up to be finalized and actually selected during selections"): a pricing question whose default is "as per plan" (the plain
    "Default: As per plan" line, or a named default like "Standard as per plan") is asked again on the Selections side, where the default is
    NOT preset: they pick a choice or press "Keep as per plan" (answers['plan:<id>']), and Confirm selections waits until they have. */
-const NONE_BT = ['146', '164', '168', '176', '178', '179', '183', '185', '190', '228', '258', '301', '341', '386', '422', '432', '464', '466', '467', '482', '508', '524', '528', '564', '604', '613', '614', '645', '662', '674', '678', '686', '766'];   // moved add-ons: default None (owner, 2026-12-17)
+const NONE_BT = ['132', '146', '164', '168', '176', '178', '179', '183', '185', '190', '228', '258', '301', '341', '386', '422', '432', '464', '466', '467', '482', '508', '524', '528', '564', '604', '613', '614', '645', '662', '674', '678', '686', '766'];   // moved add-ons: default None (owner, 2026-12-17)
 /* NO "AS PER PLAN" (owner, 2026-12-17: "there isn't a real as per plan option, everything should have a default"): each pricing line's own
    default (not printed; nothing to order). Lines not listed here fall back to "Standard". Front door (231) and stair railing (724) still have
    two standards with no preset until the office says which one is the default. */
