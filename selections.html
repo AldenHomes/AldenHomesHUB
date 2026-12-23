@@ -800,7 +800,7 @@ const coPolicy = ()=>`<div class="co-policy"><div class="co-h">Change order poli
 const SECTION_RANGES = [['lot','Contract & lot',0,121],['bsmt','Foundation & basement',122,149],['gar','Garage',150,169],['ext','Exterior',170,179],
   ['ent','Front porch & entrance',180,187],['lau','Laundry & mudroom',188,199],['doors','Doors & trim',200,243],['ceil','Ceilings & first floor',244,255],
   ['mbath','Master bath',256,299],['bath2','Main bath',300,339],['bath3','Third bath',340,378],['powder','Powder bath',379,399],['elec','Electrical',420,459],
-  ['mech','Heating, water & central vac',460,499],['kit','Kitchen',500,549],['fireb','Fireplace & built-ins',550,599],['patio','Patio & deck',600,659],
+  ['mech','Heating & water',460,499],['kit','Kitchen',500,549],['fireb','Fireplace & built-ins',550,599],['patio','Patio & deck',600,659],
   ['porch','Screened porch, sunroom & 3 season',660,699],['win','Windows',700,719],['stairs','Stairs',720,739],['second','Second floor',740,759],
   ['attic','Attic & storage',760,779],['paint','Paint',780,789],['flr','Flooring',790,999]];
 // the BT numbers that appear on the Alden Collection Pricing Sheet
@@ -1656,6 +1656,12 @@ function buildCatalog(cat){
       c:[{ t:'Wall color', p:0, unit:'', txt:true, ph:'Type the paint color', part:'wall color' },
         { t:'Second wall color', p:0, unit:'', txt:true, ph:'Color and which rooms (optional)', when:L=>lvl(L) === 2 }, { t:'Trim color', p:0, unit:'', txt:true, ph:'Type the trim color', part:'trim color', trimCol:true, dflt:L=>boughtRe(L, ['220'], /./) ? '' : 'White' },
         { t:'Interior door color', p:0, unit:'', txt:true, ph:'Type the door color', part:'door color', dflt:()=>'Same as trim' }, { t:'Added color', p:0, unit:'', txt:true, ph:'Color and where it goes', part:'added color', when:L=>boughtRe(L, ['780'], /color change/i) }] }); } }
+  /* LOCATION BOXES (owner, 2026-12-23, from the paper sheet): where the pocket doors, built-ins and shiplap go, typed at Selections once they're on
+     the sheet (`locOf` = [BT numbers, name filter]). Shiplap also asks the board size. */
+  { const add = (bt, q)=>{ const w = SECTIONS.flatMap(r=>r.qs).find(x=>x.bt === bt); if(!w) return; const sec = w.room; sec.qs.splice(sec.qs.indexOf(w) + 1, 0, { bt:'', num:w.num, cc:58, line:'', room:sec, opt:1, type:'bt', v1:0, one:false, parts:true, ...q, topNote:L=>'On the sheet: ' + boughtNames(L, q.locOf[0], q.locOf[1]).join(', ') }); };
+    add('206', { id:'b206p', t:'Pocket Door Location', locOf:[['206']], c:[{ t:'Pocket door location', p:0, unit:'', txt:true, ph:'Which rooms, e.g. pantry and master bath', part:'location' }] });
+    add('224', { id:'b224p', t:'Built-In Location', locOf:[['194', '224', '552'], /bench|desk|built/i], c:[{ t:'Built-in location', p:0, unit:'', txt:true, ph:'e.g. mudroom bench and pegs, office desk', part:'location' }] });
+    add('553', { id:'b553p', t:'Shiplap Details', locOf:[['553']], c:[{ t:'Shiplap location', p:0, unit:'', txt:true, ph:'Which wall or room', part:'location' }, { t:'5.5" shiplap boards', p:0, unit:'', grp:'size', part:'board size', head:'Board size' }, { t:'7.25" shiplap boards', p:0, unit:'', grp:'size', part:'board size' }] }); }
   // PANTRY DOOR (owner, 2026-12-23, from the paper sheet): on Pricing because glass costs extra — the same price as Interior Door's glass door upgrade
   { const w = SECTIONS.flatMap(r=>r.qs).find(q=>q.bt === '200'), g = w && w.c.find(c=>/glass door/i.test(c.t)); if(w){ const sec = w.room, p = g ? g.p : null; sec.qs.splice(sec.qs.indexOf(w) + 1, 0, { id:'pdoor', bt:'', num:200, t:'Pantry Door', cc:w.cc, line:'', room:sec, opt:1, type:'bt', v1:1, one:true,
       c:[{ t:'Clear glass pantry door', p, p0:p, unit:'' }, { t:'Obscure glass pantry door', p, p0:p, unit:'' }] }); } }
@@ -1974,6 +1980,9 @@ const idNote = L=>{
 function bathTub(L, rid){ const so = ALL_QS.find(x=>['256', '300', '340'].includes(x.bt) && x.room.id === rid); if(!so || !L) return false;
   const i = so.c.findIndex((c, j)=>(L.answers[so.id + '#' + j] || {}).qty); if(i >= 0) return /tub/i.test(so.c[i].t);
   const d = stdOf(so, L); return !!d && /tub/i.test(d.label || ''); }
+// what's on the sheet from these BT lines (names), for the location boxes; "No pocket doors" isn't a thing to place
+const boughtNames = (L, bts, re)=>ALL_QS.filter(q=>bts.includes(q.bt) && (!q.line || q.line === vl(L))).flatMap(q=>q.c.map((c, i)=>({ c, a:L.answers[q.id + '#' + i] })).filter(x=>x.a && x.a.qty && !x.c.nonePick && (!re || re.test(x.c.t))).map(x=>x.c.t + (!x.c.unit && x.a.qty > 1 ? ' × ' + x.a.qty : '')));
+const bought = (L, bts, re)=>boughtNames(L, bts, re).length > 0;
 const paintLevel = L=>boughtRe(L, ['780'], /eggshell/i) ? 2 : boughtRe(L, ['780'], /white flat|flat white/i) ? 1 : 0;
 // what each tile card shows (see SHOWER TILE in buildCatalog)
 const tileDirs = pre=>['Straight', 'Diagonal', 'Brick', 'Thirds'].map((d, i)=>({ t:pre + ' direction: ' + d.toLowerCase(), show:d, p:0, unit:'', grp:'dir', part:'direction', ...(i ? {} : { head:'Tile direction' }) }));
@@ -2124,6 +2133,8 @@ const asked = (q, L)=>{
   if(q.bt === '234'){ const w = ALL_QS.find(x=>x.bt === '164'); if(w && w.c.some((c, i)=>/dead ?bolt/i.test(c.t) && (L.answers[w.id + '#' + i] || {}).qty)) return false; }   // already bought at Pricing
   if(q.id === 'b720t' && !(stairCarpet(L) && (L.answers['b720t#0'] || {}).qty)) return false;   // stair carpet is typed in Flooring by Room now; kept only where already filled in
   if(q.bathTile && !bathTiled(L, q.room.id)) return false;
+  if(['484', '486', '488'].includes(q.bt)) return false;   // central vac is no longer offered (owner, 2026-12-23)
+  if(q.locOf && !bought(L, q.locOf[0], q.locOf[1])) return false;   // a location box only once the thing itself is on the sheet
   if(q.bt === '260') return false;   // Shower Tile is its own card now (b523w)
   if(q.id === 'b523t' && !bsHas(L)) return false;   // no backsplash, no tile to pick
   if(q.bt === '157') return false;   // Laundry Tub Faucet not asked (owner, 2026-12-23)
@@ -2843,8 +2854,8 @@ function bathCard(){
     ${row('hosebib', 'Additional hose bib, each', 'Exterior section; 2 are standard')}
     ${row('walk-sf', 'Additional walkway, per sq ft', 'Front porch & entrance section')}
     ${row('floor-tile', 'Tile floor, per sq ft', 'Flooring section')}
-    ${row('wh-gas', 'Water heater adder: gas water heater', 'Heating, water & central vac section')}
-    ${row('wh-tankless', 'Water heater adder: gas tankless water heater', 'Heating, water & central vac section')}
+    ${row('wh-gas', 'Water heater adder: gas water heater', 'Heating & water section')}
+    ${row('wh-tankless', 'Water heater adder: gas tankless water heater', 'Heating & water section')}
     ${row('walk-stamp-sf', 'Stamped concrete walkway, per sq ft', 'Front porch & entrance section')}
     ${row('bsmt-shed-sf', 'Utility shed in the basement, per sq ft', 'Foundation & basement section')}
     ${row('metal-roof-sf', 'Additional metal roof, per sq ft', 'Exterior section, Metal Roof question')}
@@ -3347,7 +3358,7 @@ function qAns(q, L){
 // NEEDS TO BE CHOSEN vs OPTION (owner, 2026-12-23): on the Selections side a question with no pick and no default is either something the
 // buyer must pick (a style or colour: mirror, siding colour…) → red "Needs to be chosen", or an extra they may add (surge protector, extra
 // outlets, custom lines) → yellow "Option". Extra = add / custom / misc / upgrade in the title, a single choice, or every choice costs money.
-const SEL_NEED = ['fdcolor', 'b780c', 'b523w', 'b523x', 'b523y', 'b523t', 'b790t', 'b720t'], SEL_OPT = ['204'];   // by question id or BT number: front door colour + master shower tile must be chosen; interior door details are extras
+const SEL_NEED = ['fdcolor', 'b206p', 'b224p', 'b553p', 'b780c', 'b523w', 'b523x', 'b523y', 'b523t', 'b790t', 'b720t'], SEL_OPT = ['204'];   // by question id or BT number: front door colour + master shower tile must be chosen; interior door details are extras
 function qOptional(q, L){
   if(SEL_NEED.includes(q.id) || SEL_NEED.includes(q.bt)) return false;
   if(SEL_OPT.includes(q.id) || SEL_OPT.includes(q.bt)) return true;
