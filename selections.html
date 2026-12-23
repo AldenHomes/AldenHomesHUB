@@ -463,6 +463,22 @@
     #quoteDoc table.withph td[colspan]{grid-column:2 / -1;grid-row:1 / span 2}
     #quoteDoc table.drafter td.dlink{grid-column:2;grid-row:3}
   }
+  /* Vendor sheet */
+  .vsel{display:inline-flex;align-items:center;gap:7px;font-size:14px} .vsel select{width:auto;min-width:0}
+  .doc table.vt th{font-size:10.5px;text-transform:uppercase;letter-spacing:.6px;color:var(--ink-soft);text-align:left;padding:5px 6px;border-bottom:1px solid #d9d6cc}
+  .doc table.vt th:nth-child(1), .doc table.vt td.vq{width:84px;text-align:center} .doc table.vt th:nth-child(2){width:31%} .doc table.vt th:nth-child(4), .doc table.vt td.vck{width:52px;text-align:center}
+  .doc table.vt td{vertical-align:top} .doc table.vt td.vq{font-size:18px;font-weight:700;line-height:1.15;color:var(--navy)} .doc table.vt td.vq.vu{font-size:14px;line-height:1.4}
+  .doc table.vt small{display:block;font-size:12px;color:var(--ink-soft);line-height:1.4} .doc table.vt small strong{color:#222}
+  .doc table.vt .vck i{display:inline-block;vertical-align:top;margin-top:2px;width:15px;height:15px;border:1.5px solid #8a8a8a;border-radius:3px}
+  .doc table.vt tr.vroom td{width:auto;font-weight:700;color:var(--navy);padding:10px 6px 4px;border-bottom:1px solid #b9b5a8}
+  .doc table.vt tr.vnote td{width:auto;background:#fbf4e2;font-size:13.5px;padding:7px 10px} .doc table.vt tr.vnote td:empty{padding:0}
+  .doc table.vt tr.vtot td{width:auto;background:#f6f5f0;font-size:13px;padding:8px 10px} .doc table.vt tr.vopen td{width:auto;color:#b3452f;font-size:13px;padding:8px 10px}
+  .doc .vnew{display:flex;justify-content:space-between;gap:12px;align-items:baseline;border-bottom:3px solid var(--sage);padding:0 0 8px;margin-top:34px;font-size:13px} .doc .vnew b{font-size:16px;color:var(--navy)}
+  @media print{ .doc .vnew{break-before:page;margin-top:0} .doc table.vt tr.vroom{break-after:avoid} }
+  @media screen and (max-width:600px){ #quoteDoc table.vt thead{display:none} #quoteDoc table.vt tr{grid-template-columns:62px minmax(0,1fr) 24px}
+    #quoteDoc table.vt td.vq{grid-column:1;grid-row:1 / span 2;font-size:18px;color:var(--navy);text-align:left} #quoteDoc table.vt td.vq.vu{font-size:13px} #quoteDoc table.vt td:nth-child(2){grid-column:2;font-size:12.5px;color:#7a7a7a}
+    #quoteDoc table.vt td:nth-child(3){grid-column:2} #quoteDoc table.vt td.vck{grid-column:3;grid-row:1 / span 2} #quoteDoc table.vt td[colspan]{grid-column:1 / -1;font-size:13.5px} #quoteDoc table.vt tr.vnote td[colspan]{padding:7px 10px!important} #quoteDoc table.vt td.vq:empty{display:none} #quoteDoc table.vt tr.vnote td:empty{display:none} #quoteDoc table.vt tr.vroom td{font-size:15px;color:var(--navy)}
+    .doc .vnew{display:block} .doc .vnew span{display:block} }
   /* For the drafter: the maker's link, with the address printed under it for paper */
   .doc table.drafter td:nth-child(2){width:28%} .doc table.drafter td.dlink{width:32%;font-size:13px}
   .doc table.drafter .dsw{display:block;width:84px;height:84px;border-radius:6px;border:1px solid #ece9df;print-color-adjust:exact;-webkit-print-color-adjust:exact} .doc table.drafter td.dlink a{color:var(--navy);font-weight:600} .doc table.drafter td.dlink small{display:block;color:#7a7a7a;font-size:10.5px;word-break:break-all;margin-top:2px}
@@ -778,7 +794,7 @@ function toast(m){ const t=$('toast'); t.textContent=m; t.classList.add('show');
 const DEVS = [{code:'AP',name:'Alden Place'},{code:'CL',name:'Cliffs'},{code:'MM',name:'Mountain Meadows'},{code:'ML',name:'Maple Lane'},{code:'A6',name:'Alden on 6'},{code:'AW',name:'Alden West'},{code:'ET',name:'The Gables at Elm Tree'}];
 let LOTS = [];   // from Available Lots (loadLots)
 // (a home's base price is typed on the lead: BuilderTrend's "Contract Price" line has no figure in it)
-const CODE_NAMES = {2:'Site Improvements',16:'Concrete',36:'Roofing',40:'Siding',55:'Energy Star',57:'Specialty Stairs',59:'Shelves / Mirrors',60:'Painting',14:'Footer / Foundation',32:'Doors / Windows',34:'Framing',41:'Railing',50:'Plumbing',54:'Electrical',56:'Drywall',58:'Trim',70:'Kitchens / Vanities',71:'Fireplace',72:'Floor Covering',90:'Misc.'};
+const CODE_NAMES = {2:'Site Improvements',16:'Concrete',36:'Roofing',40:'Siding',55:'Energy Star',57:'Specialty Stairs',59:'Shelves / Mirrors',60:'Painting',14:'Footer / Foundation',32:'Doors / Windows',34:'Framing',41:'Railing',50:'Plumbing',54:'Electrical',56:'Drywall',58:'Trim',70:'Kitchens / Vanities',71:'Fireplace',72:'Floor Covering',90:'Misc.', 30:'Lumber / Decks', 38:'Insulation', 42:'Stone / Stucco', 52:'HVAC', 74:'Appliances', 78:'Spouting'};
 const CO_FEE = 100;
 // the office's Change Order Policy page (last page of their paper selection sheet, owner 2026-12-07) — shown and agreed to at signing
 const coPolicy = ()=>`<div class="co-policy"><div class="co-h">Change order policy</div>
@@ -2750,7 +2766,7 @@ function shareSheetCard(L){
 /* ---------- screens ---------- */
 function render(){
   if(QUOTE){ document.body.classList.add('quote'); cur = QUOTE; view = 'customer'; $('totalbar').style.display = 'none'; $('root').innerHTML = quoteScreen(); return; }
-  document.body.classList.toggle('printdoc', tab === 'quote' || tab === 'summary' || tab === 'paper' || tab === 'circle' || tab === 'pcircle');
+  document.body.classList.toggle('printdoc', tab === 'quote' || tab === 'summary' || tab === 'paper' || tab === 'circle' || tab === 'pcircle' || tab === 'vendors');
   document.body.classList.toggle('custview', view === 'customer');
   if(SHOW){ document.body.classList.add('show'); cur = SHOW; $('totalbar').style.display = 'none'; $('root').innerHTML = showScreen(); return; }
   document.querySelectorAll('#viewSw button').forEach(b=>b.classList.toggle('on', b.dataset.view === view));
@@ -2759,7 +2775,7 @@ function render(){
   const L = lead();
   // the page's title is the PDF's name when the sheet is saved from the browser or an iPad's Share menu (owner, 2026-12-02)
   if(!window.PAGE_TITLE0) window.PAGE_TITLE0 = document.title;
-  document.title = L && (tab === 'quote' || tab === 'summary' || tab === 'drafter' || tab === 'paper' || tab === 'circle' || tab === 'pcircle') ? docFileNow(L) : window.PAGE_TITLE0;
+  document.title = L && (tab === 'quote' || tab === 'summary' || tab === 'drafter' || tab === 'paper' || tab === 'circle' || tab === 'pcircle' || tab === 'vendors') ? docFileNow(L) : window.PAGE_TITLE0;
   if(PRESENT && !L){
     $('totalbar').style.display = 'none';
     $('root').innerHTML = sync.state === 'missing' || sync.state === 'closed'
@@ -3192,11 +3208,11 @@ function nrHome(L){
     ${card(1, 'Pricing', pSub, lock || ok, `<button type="button" class="btn primary" data-nr-enter="v1">${lock || ok ? 'Open again' : n('v1') ? 'Keep going' : 'Start'} &rarr;</button>${ok || lock || (n('v1') && !custView()) ? '<button type="button" class="btn" data-tab="quote">See the pricing sheet</button>' : ''}${view === 'staff' && !lock ? '<button type="button" class="btn qk-print" data-tab="pcircle">Print the questionnaire</button><button type="button" class="btn qk-print" data-scan="P">Scan the filled-in paper</button>' : ''}`, open && !ok && !lock)}
     ${card(2, 'Selections', sSub, lock, open ? `<button type="button" class="btn primary" data-nr-enter="full">${lock ? 'Open again' : n('full') ? 'Keep going' : 'Start'} &rarr;</button>${n('full') || lock ? '<button type="button" class="btn" data-tab="summary">See the selection sheet</button>' : ''}${view === 'staff' && !lock ? '<button type="button" class="btn qk-print" data-tab="circle">Print the questionnaire</button><button type="button" class="btn qk-print" data-scan="S">Scan the filled-in paper</button>' : ''}` : '<button type="button" class="btn" disabled>Finish Pricing first</button>')}
     ${card(3, 'Sign', lock ? 'Signed ' + nice(L.signedOn) : canSign ? 'Ready when they are' : 'Opens once the sheet is confirmed', lock, canSign ? `<button type="button" class="btn ${lock ? '' : 'good'}" data-tab="sign">${lock ? 'Signed copy' : 'Review and sign'}</button>` : '<button type="button" class="btn" disabled>Not ready yet</button>')}
-    </div>${view === 'staff' ? `<div class="nr-tools"><span>Office:</span><button type="button" class="btn sm" data-add-home="${L.id}">+ Price another home</button><button type="button" class="btn sm" data-tab="quote">Pricing sheet</button><button type="button" class="btn sm" data-tab="summary">Selection sheet</button><button type="button" class="btn sm" data-tab="vendors">For vendors</button><button type="button" class="btn sm" data-tab="drafter">For the drafter</button><button type="button" class="btn sm" data-tab="pcircle">Pricing questionnaire</button><button type="button" class="btn sm" data-tab="circle">Selections questionnaire</button><button type="button" class="btn sm" data-tab="codes">By cost code</button>${!locked(L) ? (schedHome(L) ? `<a class="btn sm nr-sched on" href="house.html?id=${encodeURIComponent(schedHome(L))}">On the Production Schedule · Open the home</a>` : '<button type="button" class="btn sm nr-sched" id="toSched">Move to Job Production Schedule</button>') : ''}${!locked(L) ? '<button type="button" class="btn sm nr-del" id="delLead">Delete this pricing</button>' : ''}</div>` : ''}</div>`;
+    </div>${view === 'staff' ? `<div class="nr-tools"><span>Office:</span><button type="button" class="btn sm" data-add-home="${L.id}">+ Price another home</button><button type="button" class="btn sm" data-tab="quote">Pricing sheet</button><button type="button" class="btn sm" data-tab="summary">Selection sheet</button><button type="button" class="btn sm" data-tab="vendors">Vendor sheet</button><button type="button" class="btn sm" data-tab="drafter">For the drafter</button><button type="button" class="btn sm" data-tab="pcircle">Pricing questionnaire</button><button type="button" class="btn sm" data-tab="circle">Selections questionnaire</button><button type="button" class="btn sm" data-tab="codes">By cost code</button>${!locked(L) ? (schedHome(L) ? `<a class="btn sm nr-sched on" href="house.html?id=${encodeURIComponent(schedHome(L))}">On the Production Schedule · Open the home</a>` : '<button type="button" class="btn sm nr-sched" id="toSched">Move to Job Production Schedule</button>') : ''}${!locked(L) ? '<button type="button" class="btn sm nr-del" id="delLead">Delete this pricing</button>' : ''}</div>` : ''}</div>`;
 }
 function nrDoc(L){
   const body = tab === 'quote' ? quoteTab(L) : tab === 'summary' ? summary(L) : tab === 'sign' ? sign(L) : tab === 'paper' ? paperForm(L) : tab === 'vendors' ? vendors(L) : tab === 'drafter' ? drafter(L) : tab === 'circle' ? circleSheet(L) : tab === 'pcircle' ? quickSheet(L, 'P') : codes(L);
-  const title = { paper:'Signing form', quote:'Pricing sheet', summary:'Selection sheet', sign:locked(L) ? 'Signed copy' : 'Sign', vendors:'For vendors', drafter:'For the drafter', circle:'Selections questionnaire', pcircle:'Pricing questionnaire', codes:'By cost code' }[tab] || '';
+  const title = { paper:'Signing form', quote:'Pricing sheet', summary:'Selection sheet', sign:locked(L) ? 'Signed copy' : 'Sign', vendors:'Vendor sheet', drafter:'For the drafter', circle:'Selections questionnaire', pcircle:'Pricing questionnaire', codes:'By cost code' }[tab] || '';
   return (PRESENT ? '' : nrHead(L, title, '<button type="button" class="btn sm" data-tab="home">&larr; Back to this home</button>')) + body;
 }
 function leadScreen(L){
@@ -3712,9 +3728,9 @@ function quoteTab(L){
 /* PDF names (owner, 2026-11-23): "Robert Pitrovich - Avonlea - Pricing Sheet.pdf". The browser's Print → Save as PDF uses the same name. */
 const docFileBase = (L, kind, extra)=>[L.name, L.model, kind, extra].filter(Boolean).join(' - ').replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim();
 const docFileName = (L, kind, extra)=>docFileBase(L, kind, extra) + '.pdf';
-const docFileNow = L=>{ const v = viewVer >= 0 && (L.versions || [])[viewVer]; return tab === 'pcircle' ? docFileBase(L, 'Pricing Questionnaire') : tab === 'circle' ? docFileBase(L, 'Selections Questionnaire') : tab === 'paper' ? docFileBase(L, 'Signing Form') : tab === 'drafter' ? docFileBase(L, 'Drafter Colors') : tab === 'summary' ? docFileBase(L, 'Selection Sheet' + (sumPhotos ? ' with photos' : '')) : docFileBase(L, 'Pricing Sheet', v ? v.at.slice(0, 10) : ''); };
+const docFileNow = L=>{ const v = viewVer >= 0 && (L.versions || [])[viewVer]; return tab === 'pcircle' ? docFileBase(L, 'Pricing Questionnaire') : tab === 'circle' ? docFileBase(L, 'Selections Questionnaire') : tab === 'paper' ? docFileBase(L, 'Signing Form') : tab === 'vendors' ? docFileBase(L, 'Vendor Sheet', vendOnly ? String(CODE_NAMES[vendOnly] || '').replace(/ \/ /g, ' & ') : '') : tab === 'drafter' ? docFileBase(L, 'Drafter Colors') : tab === 'summary' ? docFileBase(L, 'Selection Sheet' + (sumPhotos ? ' with photos' : '')) : docFileBase(L, 'Pricing Sheet', v ? v.at.slice(0, 10) : ''); };
 let titleBeforePrint = '';
-window.addEventListener('beforeprint', ()=>{ const L = lead(); if(!L) return; titleBeforePrint = document.title; document.title = QUOTE ? docFileName(L, 'Pricing Sheet').slice(0, -4) : tab === 'summary' || tab === 'drafter' || tab === 'paper' || tab === 'circle' || tab === 'pcircle' ? docFileNow(L) : docFileBase(L, 'Pricing Sheet'); });
+window.addEventListener('beforeprint', ()=>{ const L = lead(); if(!L) return; titleBeforePrint = document.title; document.title = QUOTE ? docFileName(L, 'Pricing Sheet').slice(0, -4) : tab === 'summary' || tab === 'drafter' || tab === 'paper' || tab === 'circle' || tab === 'pcircle' || tab === 'vendors' ? docFileNow(L) : docFileBase(L, 'Pricing Sheet'); });
 window.addEventListener('afterprint', ()=>{ if(titleBeforePrint){ document.title = titleBeforePrint; titleBeforePrint = ''; } });
 async function docPdf(btn, name){
   btn.disabled = true; const was = btn.textContent; btn.textContent = 'Making the PDF…';
@@ -3724,7 +3740,7 @@ async function docPdf(btn, name){
        copy is laid out at a fixed width first and a gap is put in front of anything that would cross a page edge; a section heading
        moves with its first line. The page is scrolled to the top first (a scrolled page left a blank band at the top). */
     const M = [0.45, 0.4, 0.55, 0.4], S = 2, W = Math.floor((8.5 - M[1] - M[3]) * 96);   // margins (in): top, left, bottom, right; W = the page's width in px
-    const pageH = Math.floor(W * S * (11 - M[0] - M[2]) / (8.5 - M[1] - M[3])) / S;     // one page of content, in px at width W
+    const pageH = Math.floor(Math.ceil((8.5 - M[1] - M[3]) * 96) * S * (11 - M[0] - M[2]) / (8.5 - M[1] - M[3])) / S;     // one page of content; the PDF maker rounds its picture width UP (740), and rounding down here drifted 1.5px a page
     window.scrollTo(0, 0);
     const holder = document.createElement('div'); holder.style.cssText = 'position:absolute;left:-12000px;top:0;width:' + W + 'px;background:#fff';
     const el = document.getElementById('quoteDoc').cloneNode(true); el.id = 'quoteDocPdf';
@@ -3733,9 +3749,12 @@ async function docPdf(btn, name){
     holder.appendChild(el); document.body.appendChild(holder);
     await Promise.all([...el.querySelectorAll('img')].map(im=>im.complete ? 0 : new Promise(r=>{ im.onload = im.onerror = r; })));
     const topOf = x=>x.getBoundingClientRect().top - el.getBoundingClientRect().top, bottomOf = x=>x.getBoundingClientRect().bottom - el.getBoundingClientRect().top;
-    for(const b of [...el.querySelectorAll('.doc-head, .doc-facts, h3, tr, .doc-total, .co-policy, .doc-fine')]){
+    for(const b of [...el.querySelectorAll('.doc-head, .doc-facts, .vnew, h3, tr, .doc-total, .co-policy, .doc-fine')]){
       let top = topOf(b), bottom = bottomOf(b);
-      if(b.tagName === 'H3'){ const first = b.nextElementSibling && b.nextElementSibling.querySelector('tr'); if(first) bottom = bottomOf(first); top -= 14; }
+      if(b.tagName === 'H3'){ const nx = b.nextElementSibling, first = nx && nx.querySelector(nx.classList.contains('vt') && nx.tHead ? 'tbody tr:nth-child(2)' : 'tr'); if(first) bottom = bottomOf(first); top -= 14; }
+      if(b.closest('.vt thead')) continue;   // moves with its heading
+      if(b.className === 'vroom' && b.nextElementSibling) bottom = bottomOf(b.nextElementSibling);   // a room name stays with its first line
+      if(b.className === 'vnew'){ const off = top % pageH; if(off > 2){ const sp = document.createElement('div'); sp.style.height = (pageH - off) + 'px'; b.parentNode.insertBefore(sp, b); b.style.marginTop = '0'; const e = topOf(b) - Math.round(topOf(b) / pageH) * pageH; sp.style.height = (parseFloat(sp.style.height) - e) + 'px'; } continue; }
       if(b.tagName === 'TR' && b.parentNode.tagName === 'THEAD'){ const first = b.closest('table').querySelector('tbody tr'); if(first) bottom = bottomOf(first); }   // a section name never sits alone at the bottom of a page
       const page = Math.floor(top / pageH);
       if(Math.floor((bottom - 1) / pageH) === page || bottom - top >= pageH) continue;
@@ -4209,14 +4228,67 @@ function quickSheet(L, kind){
     <div class="cc-sig"><span>Customer Signature:</span><i></i><i></i></div>
   </div></div>`;
 }
-function vendors(L){
-  const by = {};
-  lines(L).filter(l=>!colDone(l, L)).forEach(l=>{ (l.q.vendor ? [l.q.vendor] : (isTileShower(l) ? [72, 50] : [ccOf(l)]).map(c=>(CODE_NAMES[c] || 'Other') + ' (trade)')).forEach(v=>(by[v] = by[v] || []).push(l)); });
+/* VENDOR SHEET (owner, 2026-12-23: "a printable pdf… broken out nicely… quantities easy to review"): one part per trade (cost code), inside it room by
+   room: Qty | Item | What to order | a box to check off. Under each trade: totals of anything ordered for more than one room, and what is still to be
+   chosen. No prices. vendOnly = one trade only, vendPages = each trade starts its own page with the home on top. Screen only, nothing stored. */
+let vendOnly = '', vendPages = false;
+/* Notes (owner, 2026-12-23): a question's note sits right under its item. A section's note goes in a box at the top, or, when a trade prints on its
+   own, under that room in every trade that works in it. The office-only notes on the lead are never on this sheet. */
+const vSecNote = l=>!!l.typed && l.q.t === 'Notes' && l.key === noteKey(l.q.room);
+function vendData(L){
+  const by = {}, add = (code, x)=>{ const k = CODE_NAMES[code] ? Number(code) : 90; (by[k] = by[k] || { rows:[], open:[] }).rows.push(x); };
+  lines(L).filter(l=>!colDone(l, L) && !isLotPrem(l.q) && !vSecNote(l)).forEach(l=>(isTileShower(l) ? [72, 50] : [ccOf(l)]).forEach(c=>add(c, { room:l.q.room, q:l.q, l })));
+  (L.custom || []).forEach(c=>{ const q = c.q && qById(c.q); add(q && (!c.cc || Number(c.cc) === 90) ? ccOf({ q, label:'' }) : c.cc || 90, { room:SECTIONS.find(r=>r.id === c.room) || SECTIONS[0], cu:c }); });
+  const tab0 = tab; tab = 'full';   // qAns answers as the Selections side
+  SECTIONS.forEach(r=>r.qs.forEach(q=>{ if(!askedFor(q, L, true) || !qAns(q, L).need) return; const k = CODE_NAMES[q.cc] ? Number(q.cc) : 90; (by[k] = by[k] || { rows:[], open:[] }).open.push(q.t); }));
+  tab = tab0;
+  return Object.keys(by).map(Number).sort((a, b)=>(a === 90) - (b === 90) || a - b).map(k=>({ code:k, name:CODE_NAMES[k], ...by[k] }));
+}
+function vendorDoc(L){
+  const all = vendData(L), show = all.filter(v=>!vendOnly || String(v.code) === vendOnly), dname = (DEVS.find(d=>d.code === L.dev) || {}).name || '';
   const nm = l=>l.qn ? String(l.label).replace(/ (?:· [\d,.]+ [a-z ]+$|× \d+(?= ·|$))/i, '') : l.label;   // the quantity has its own column
-  return `<div class="banner staff"><p><strong>What each vendor needs.</strong> Once the sheet is signed, each vendor would see their part on their own link in the hub, with no retyping. Prices are left off.</p></div>
-    ${Object.keys(by).sort().map(v=>`<div class="card"><h2>${esc(v)}</h2><table style="margin-top:8px"><thead><tr><th style="width:92px">Qty</th><th style="width:36%">For</th><th>What to order</th><th></th></tr></thead><tbody>
-      ${by[v].map(l=>`<tr><td style="font-weight:700;font-size:${/ /.test(l.qn || '') ? '14px' : '16px'};white-space:nowrap">${esc(l.qn || '')}</td><td>${esc(l.title || l.q.t)}${l.where ? ` <span class="muted">· ${esc(l.where)}</span>` : ''}</td><td><strong>${esc(nm(l))}${l.place ? ' · ' + esc(l.place) : ''}</strong>${l.std ? ' <span class="muted">(standard)</span>' : ''}</td><td class="muted" style="width:90px">code ${ccOf(l)}</td></tr>`).join('')}
-    </tbody></table></div>`).join('')}`;
+  // the item in bold, its product details and order number in smaller type under it
+  const what = t=>{ const o = / · order ([A-Z0-9][^·]*?)(?= ·|$)/.exec(t), b = o ? t.replace(o[0], '') : t, k = b.indexOf(' — ');
+    return `<b>${esc(k > 0 ? b.slice(0, k) : b)}</b>${k > 0 ? `<small>${esc(b.slice(k + 3))}</small>` : ''}${o ? `<small>Order # <strong>${esc(o[1].trim())}</strong></small>` : ''}`; };
+  // a "1" beside a color, a style or a yes / no says nothing, so those stay blank
+  const qty = l=>l.qn === '1' && (l.q.room.id === 'ext' || /^(yes|no|credit\b|white |standard carpet)/i.test(l.label) || ['218', '222', '545', '728'].includes(l.q.bt) || /corner|seat color/i.test(l.q.t)) ? '' : l.qn || '';
+  const row = x=>{ const l = x.l;
+    if(x.cu) return `<tr><td class="vq">1</td><td>Custom item</td><td><b>${esc(x.cu.desc)}</b></td><td class="vck"><i></i></td></tr>`;
+    if(l.typed && l.key === qNoteKey(l.q)) return `<tr class="vnote"><td></td><td colspan="3"><strong>Note · ${esc(qTitle(l.q))}:</strong> ${esc(l.label)}</td></tr>`;
+    if(l.typed) return `<tr><td class="vq"></td><td>${l.q.t === 'Notes' ? 'Note' : esc(qTitle(l.q))}</td><td><em>${esc(l.label)}</em></td><td class="vck"><i></i></td></tr>`;
+    return `<tr><td class="vq${/ /.test(qty(l)) ? ' vu' : ''}">${esc(qty(l))}</td><td>${esc(l.title || qTitle(l.q))}${l.where ? ' · ' + esc(l.where) : ''}</td><td>${what(nm(l))}${l.place ? `<small><strong>${esc(l.place[0].toUpperCase() + l.place.slice(1))}</strong></small>` : ''}${l.std ? '<small class="vstd">Standard</small>' : ''}</td><td class="vck"><i></i></td></tr>`; };
+  const alone = !!vendOnly || vendPages, secN = {}; lines(L).filter(vSecNote).forEach(l=>{ secN[l.q.room.id] = l.label; });
+  const totals = v=>{ const m = new Map();
+    v.rows.forEach(x=>{ if(!x.l || !/^\d+$/.test(qty(x.l))) return; const t = (x.l.title || qTitle(x.l.q)).replace(/s$/, ''), e = m.get(t) || { n:0, rooms:new Set() }; e.n += Number(x.l.qn); e.rooms.add(x.room.id); m.set(t, e); });
+    return [...m].filter(([, e])=>e.rooms.size > 1).map(([t, e])=>`${esc(t)}: <strong>${e.n}</strong>`).join(' &nbsp;·&nbsp; '); };
+  const part = (v, n)=>{ const tot = totals(v);
+    return `${vendPages && n ? `<div class="vnew"><b>${esc([L.name, L.name2].filter(Boolean).join(' & '))}</b><span>${esc([L.dev && L.lot ? L.dev + ' ' + L.lot : dname, L.address, styleName(L)].filter(Boolean).join(' · '))}</span></div>` : ''}
+    <h3><b>${esc(v.name)}</b><span>${v.rows.length} ${v.rows.length === 1 ? 'line' : 'lines'} · code ${v.code}</span></h3>
+    <table class="vt"><thead><tr><th>Qty</th><th>Item</th><th>What to order</th><th>Check</th></tr></thead><tbody>
+      ${SECTIONS.map(r=>{ const mine = v.rows.filter(x=>x.room.id === r.id); return mine.length ? `<tr class="vroom"><td colspan="4">${esc(r.name)}</td></tr>${alone && secN[r.id] ? `<tr class="vnote"><td></td><td colspan="3"><strong>Note · ${esc(r.name)}:</strong> ${esc(secN[r.id])}</td></tr>` : ''}${mine.map(row).join('')}` : ''; }).join('')}
+      ${tot ? `<tr class="vtot"><td colspan="4">Totals for the house &nbsp; ${tot}</td></tr>` : ''}
+      ${v.open.length ? `<tr class="vopen"><td colspan="4"><strong>Still to be chosen:</strong> ${v.open.map(esc).join(', ')}</td></tr>` : ''}
+    </tbody></table>`; };
+  return `<div class="docwrap"><div class="doc" id="quoteDoc">
+    <div class="doc-head"><img src="icons/logo.png" alt="Alden Homes"><div><h1>Vendor Sheet</h1><div class="sub">${L.signedOn ? 'Signed ' + esc(nice(L.signedOn)) : 'Not signed yet · for review'} · ${esc(nice(iso(new Date())))}</div></div></div>
+    <div class="doc-facts">
+      <div><span>Home of</span><b>${esc([L.name, L.name2].filter(Boolean).join(' & '))}</b></div>
+      <div style="grid-column:span 2"><span>Address</span><b>${esc(L.address || 'To be decided')}</b></div>
+      <div><span>Community</span><b>${esc(dname || 'To be decided')}</b></div>
+      <div><span>Lot</span><b>${esc(L.lot ? '#' + L.lot : 'To be decided')}</b></div>
+      <div><span>Home style</span><b>${esc(styleName(L))}</b></div>
+    </div>
+    <div class="doc-fine" style="margin-top:14px">A line with no quantity is a color, finish or detail for the items around it. No prices are shown.</div>
+    ${!alone && Object.keys(secN).length ? `<h3><b>Notes</b><span></span></h3><table class="vt"><tbody>${SECTIONS.filter(r=>secN[r.id]).map(r=>`<tr class="vnote"><td colspan="4"><strong>${esc(r.name)}:</strong> ${esc(secN[r.id])}</td></tr>`).join('')}</tbody></table>` : ''}
+    ${show.map(part).join('') || '<p class="muted" style="margin-top:20px">Nothing to order yet.</p>'}
+  </div></div>`;
+}
+function vendors(L){
+  const all = vendData(L); if(vendOnly && !all.some(v=>String(v.code) === vendOnly)) vendOnly = '';
+  return `<div class="docbar noprint"><label class="vsel">Show <select id="vendOnly"><option value="">All trades</option>${all.map(v=>`<option value="${v.code}" ${String(v.code) === vendOnly ? 'selected' : ''}>${esc(v.name)} (${v.rows.length})</option>`).join('')}</select></label>
+      <label class="vsel"><input type="checkbox" id="vendPages" ${vendPages ? 'checked' : ''}> Each trade on its own page</label><div class="grow"></div>
+      <button type="button" class="btn" id="docPrint">Print</button><button type="button" class="btn" id="docPdf">Download PDF</button></div>
+    ${vendorDoc(L)}`;
 }
 
 function codes(L){
@@ -4532,6 +4604,7 @@ document.addEventListener('click', async e=>{
   const jump = t.closest('[data-jump]'); if(jump){ e.preventDefault(); roomId = jump.dataset.jump; tab = 'full'; render(); window.scrollTo(0, 0); return; }
   if(t.closest('#printBtn')){ window.print(); return; }
   if(t.closest('#docPrint')){ window.print(); return; }
+  
   if(t.closest('#docPdf')){ docPdf(t.closest('#docPdf'), docFileNow(L) + '.pdf'); return; }
   const sp = t.closest('[data-sumph]'); if(sp){ sumPhotos = sp.dataset.sumph === '1'; const y = window.scrollY; render(); window.scrollTo(0, y); return; }
   if(t.closest('#quoteConfirm')){
@@ -4737,6 +4810,7 @@ function formPrice(newStyle){
   el.innerHTML = elevsOf(m.value).map(e=>{ const p = housePriceFor(m.value, e, $('nDev').value, ty.value); return `<option value="${e}" ${e === pick ? 'selected' : ''}>Elevation ${e}${p ? ' · ' + money(p) : ''}</option>`; }).join('');
   b.value = housePriceFor(m.value, el.value, $('nDev').value, ty.value); baseSum();
 }
+document.addEventListener('change', e=>{ if(e.target.id === 'vendOnly'){ vendOnly = e.target.value; render(); } else if(e.target.id === 'vendPages'){ vendPages = e.target.checked; render(); } });
 document.addEventListener('change', e=>{ if(['nElev', 'nType', 'nDev'].includes(e.target.id)) formPrice(false); });
 function baseSum(){ const el = $('nBaseSum'); if(!el) return; const h = Number($('nBase').value) || 0, l = Number($('nLotPrice').value) || 0;
   el.textContent = h || l ? 'Base price the customer sees: ' + money(h + l) + ' (house ' + money(h) + ' + lot ' + money(l) + ')' : ''; }
