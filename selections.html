@@ -1188,6 +1188,7 @@ function patioChoices(bt, list){
   if(bt === '248') return [...list.map(c=>/expand/i.test(c.t) ? { ...c, t:'Expand the first floor footprint (per sq ft)', unit:'sq ft' } : c),
     { t:'Make the first floor smaller (credit per sq ft)', k:'ff-less-sf', p:null, unit:'sq ft' }];
   // pet space (owner, 2026-10-21): just an allowance the rep types (named "…allowance", so isAllow treats it as one)
+  if(bt === '200') return list.filter(c=>!/^style:?$/i.test(String(c.t).trim())).map(c=>/^door credit/i.test(String(c.t).trim()) ? { ...c, t:'Door credit (each)', p:-125, unit:'' } : c);   // $125 credit per door; style is picked at Selections (owner, 2026-12-23)
   if(bt === '168') return [{ t:'Additional metal roof (per sq ft)', k:'metal-roof-sf', p:null, unit:'sq ft' }];   // priced in Other option prices (owner, 2026-12-23)
   if(bt === '154') return list.map((c, i)=>i === 0 ? { ...c, t:'Add sq ft to the garage depth (per sq ft)', unit:'sq ft' } : c).concat(list[0] ? [{ ...list[0], t:'Add sq ft to the garage width (per sq ft)', unit:'sq ft' }] : []);   // depth and width as separate options (owner, 2026-12-23)
   if(bt === '196') return [{ t:'Pet space allowance', p:0, unit:'' }];
