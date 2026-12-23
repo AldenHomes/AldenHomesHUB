@@ -496,6 +496,8 @@
   /* a BuilderTrend selection: its choices as rows you tap */
   .sel{padding:14px 0;border-top:1px solid var(--line-soft)}
   /* quiet list (2026-12-18) */
+  .qg-h{padding:12px 16px 7px;font-size:13px;font-weight:700;color:var(--navy);background:#faf9f6;border-bottom:1px solid var(--line-soft)} .qg-h.red{color:#b3452f} .qg-h.ok{color:var(--good)} .qr + .qg-h{border-top:1px solid var(--line-soft)}
+  .qg-more{display:flex;align-items:center;gap:14px;width:100%;padding:13px 16px;border:0;border-top:1px solid var(--line-soft);background:#faf9f6;text-align:left;font:inherit;color:var(--ink);cursor:pointer} .qg-more:hover{background:#f3f1ea} .qg-more span{flex:1;min-width:0} .qg-more b{font-size:15px} .qg-more small{display:block;font-size:13px;color:var(--ink-soft);margin-top:2px;line-height:1.4} .qg-more em{font-style:normal;font-weight:700;font-size:13.5px;color:var(--navy)}
   .qlist{background:var(--paper-2);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;margin-top:12px}
   .qr{border-top:1px solid var(--line-soft)} .qr:first-child{border-top:none}
   .qr-h{display:flex;align-items:center;gap:12px;width:100%;padding:13px 16px;border:none;background:none;text-align:left;font-family:inherit;cursor:pointer;color:var(--ink);font-size:15px}
@@ -2934,7 +2936,7 @@ function stylesScreen(){
   const others = Object.keys(STYLES).map(k=>`<optgroup label="${esc(LINE_NAMES[k])}">${STYLES[k].filter(m=>m !== styName).map(m=>`<option value="${esc(m)}">${esc(m)}${STYLE_CFG[m] ? '' : ' (not set up)'}</option>`).join('')}</optgroup>`).join('');
   const n = { incl:(cfg.incl || []).length, hide:(cfg.skip || []).length };
   const secs = PRICING.map(r=>{ const qs = r.qs.filter(fits); if(!qs.length) return '';
-    return tvCard() + `<div class="card"><h2 style="font-size:18px">${esc(r.name)}</h2>${qs.map(q=>{ const st = stateOf(q);
+    return `<div class="card"><h2 style="font-size:18px">${esc(r.name)}</h2>${qs.map(q=>{ const st = stateOf(q);
       return `<div class="sty-row ${st}"><div class="t"><b>${esc(q.t)}</b><small>BT ${esc(q.bt || '—')} · ${esc(priceOf(q))}</small></div>
         <div class="tri"><button type="button" class="${st === 'show' ? 'on' : ''}" data-sty="${esc(q.id)}" data-st="show">Show</button><button type="button" class="incl ${st === 'incl' ? 'on' : ''}" data-sty="${esc(q.id)}" data-st="incl">Included</button><button type="button" class="hide ${st === 'hide' ? 'on' : ''}" data-sty="${esc(q.id)}" data-st="hide">Hide</button></div></div>`; }).join('')}</div>`; }).join('');
   return `<div style="margin-top:18px"><a href="#" id="styBack" class="muted" style="font-size:13px;text-decoration:none">&larr; All leads</a>
@@ -2951,7 +2953,7 @@ function stylesScreen(){
       <div><label class="f">Same as another style?</label><div style="display:flex;gap:8px"><select id="styFrom"><option value="">Copy from…</option>${others}</select><button type="button" class="btn sm" id="styCopy">Copy</button></div></div>
       ${n.incl || n.hide ? '<button type="button" class="btn sm" id="styClear">Show everything</button>' : ''}
     </div>
-    ${styView === 'sizes' ? sizesScreen() : styView === 'prices' ? ceilCard() + pricesScreen() : allowCard() + ceilCard() + bathCard() + secs}`;
+    ${styView === 'sizes' ? sizesScreen() : styView === 'prices' ? ceilCard() + pricesScreen() : groupCard() + tvCard() + allowCard() + ceilCard() + bathCard() + secs}`;
 }
 function floorCard(){
   const lvls = [10, 20, 30, 40, 50, 60];
@@ -3242,6 +3244,7 @@ function nrRoom(L, k){
   return `${head}${tvBar(L)}${scanCard(L, k === 'v1' ? 'P' : 'S')}<div class="nr-grid"><div class="nr-main">${sv}</div>${nrSide(L, k)}</div>${addHomeHtml(L)}`;
 }
 function nrHome(L){
+  qGroup = null;
   const n = k=>nrLines(L, k).length, lock = locked(L), open = nrOpen(L), ok = !!L.quoteOk;
   const card = (num, name, sub, isDone, btn, warn)=>`<div class="nr-card ${isDone ? 'done' : ''}"><span class="nr-n">${isDone ? '&#10003;' : num}</span><h3>${name}</h3><p class="${warn ? 'warn' : ''}">${esc(sub)}</p>${btn}</div>`;
   const pSub = lock ? 'Signed' : ok ? 'Confirmed ' + nice(L.quoteOk) : open ? 'Changed since it was confirmed' : n('v1') ? n('v1') + ' chosen so far' : 'Not started';
@@ -3451,8 +3454,9 @@ const modes = { v1:'list', full:'guide' };          // pricing is a quick pass d
 modes.v1 = 'list'; modes.full = 'list';   // QUIET LIST (owner, 2026-12-18): the team picked the section-as-rows view; One at a time stays a switch
 const modeOf = ()=>PRESENT && followGuide !== null ? (followGuide ? 'guide' : 'list') : (modes[tab] || 'list');
 // where the office is, for the customer's screen to follow: the section, and in one-at-a-time view which selection
-const navRoom = ()=>roomId + ((tab === 'v1' || tab === 'full') ? (modeOf() === 'guide' ? '~' + gIdx : qOpen && qOpen.room === roomId && qOpen.tab === tab ? '~q' + qOpen.id : '') : '');
-function setNavRoom(str){ const p = String(str || '').split('~'); if(p[0]) roomId = p[0]; if(p.length > 1 && p[1][0] === 'q'){ qOpen = { lead:cur, tab, room:roomId, id:p[1].slice(1) }; followGuide = false; } else if(p.length > 1){ gIdx = Number(p[1]) || 0; followGuide = true; } else { followGuide = false; if(qOpen && qOpen.room !== roomId) qOpen = null; } }
+const navRoom = ()=>navRoom0() + (GROUPED ? '' : '~u');   // ~u = grouped rows are switched off, so the customer's screen lists them the same way
+const navRoom0 = ()=>roomId + ((tab === 'v1' || tab === 'full') ? (modeOf() === 'guide' ? '~' + gIdx : qOpen && qOpen.room === roomId && qOpen.tab === tab ? '~q' + qOpen.id : '') : '');
+function setNavRoom(str){ if(PRESENT && str) GROUPED = !/~u$/.test(str); str = String(str || '').replace(/~u$/, ''); const p = String(str || '').split('~'); if(p[0]) roomId = p[0]; if(p.length > 1 && p[1][0] === 'q'){ qOpen = { lead:cur, tab, room:roomId, id:p[1].slice(1) }; followGuide = false; } else if(p.length > 1){ gIdx = Number(p[1]) || 0; followGuide = true; } else { followGuide = false; if(qOpen && qOpen.room !== roomId) qOpen = null; } }
 
 /* PRICING ↔ SELECTIONS (owner, 2026-12-18): in Selections each section has "Change pricing for <section>" (jumps to the same section on
    the Pricing side; `backSel` remembers where they were so a "Back to Selections" button returns there), and a "Chosen at pricing" box
@@ -3532,6 +3536,29 @@ function addHomeHtml(L){
     <p class="ah-sub">Adding one puts its questions on the sheet. Nothing is charged until something is picked in it.</p>
     ${off.length ? off.map(f=>`<div class="ah-row"><span><b>${esc(f.name)}</b><small>${esc(FEAT_DESC[f.id] || '')}</small></span><button type="button" class="btn primary sm" data-has="${f.id}" data-add-go="1">Add it</button></div>`).join('') : '<p class="muted">Everything on the list is already on this home.</p>'}</div></div>`;
 }
+/* GROUPED ROWS (owner, 2026-12-23): in "Whole section" a section lists what needs to be chosen, then what is on this home, then the optional
+   extras folded into one line. Which group a row is in is decided when the section is opened (qGroup), so nothing moves while they work in it.
+   Off for everyone = Settings → "Question lists" (settings/selections-view.grouped === false). */
+let GROUPED = true, qGroup = null;
+function groupRows(L, r, k, qs, draw){
+  if(!GROUPED || qs.length < 4) return qs.map(draw).join('');
+  const key = L.id + '|' + k + '|' + r.id; if(!qGroup || qGroup.key !== key) qGroup = { key, of:{}, open:false };
+  const G = qGroup, g = { need:[], on:[], ext:[] };
+  qs.forEach(q=>{ if(!G.of[q.id]){ const a = qAns(q, L); G.of[q.id] = a.need || (a.todo && !a.opt) ? 'need' : a.ch || !(a.opt || /^(none|no )/i.test(a.t)) ? 'on' : 'ext'; } g[G.of[q.id]].push(q); });
+  if((!g.need.length && !g.on.length) || (!g.need.length && !g.ext.length)) return qs.map(draw).join('');
+  const left = g.need.filter(q=>{ const a = qAns(q, L); return a.need || (a.todo && !a.opt); }).length, h = (t, c)=>`<div class="qg-h ${c || ''}">${t}</div>`;
+  // folded: an extra that has been picked, or is open, still shows
+  const fold = !G.open && g.ext.length > 1, up = fold ? g.ext.filter(q=>qAns(q, L).ch || qIsOpen(q, r, k)) : g.ext, hid = g.ext.filter(q=>!up.includes(q));
+  return (g.need.length ? h(left ? (custView() || PRESENT ? 'Still to choose' : 'Needs to be chosen') + ' (' + left + ')' : 'Chosen', left ? 'red' : 'ok') + g.need.map(draw).join('') : '')
+    + (g.on.length ? h('On this home') + g.on.map(draw).join('') : '')
+    + (g.ext.length ? (up.length || !fold ? h('Optional extras') + up.map(draw).join('') : '')
+      + (fold && hid.length ? `<button type="button" class="qg-more" data-qg-open="1"><span><b>${hid.length} ${up.length ? 'more ' : ''}optional extra${hid.length === 1 ? '' : 's'}</b><small>${hid.map(q=>esc(qTitle(q))).join(', ')}</small></span><em>Show</em></button>` : '')
+      + (!fold && g.ext.length > 1 ? '<button type="button" class="qg-more hide" data-qg-open="1"><em>Hide the extras</em></button>' : '') : '');
+}
+function groupCard(){
+  return `<div class="card noprint"><h2 style="font-size:18px">Question lists</h2>
+    <label style="display:flex;gap:9px;align-items:flex-start;margin-top:8px;font-size:14.5px"><input type="checkbox" id="grpOn" style="margin-top:4px" ${GROUPED ? 'checked' : ''}> <span><b>Group the questions in each section</b><br><span class="muted" style="font-size:13.5px">What needs to be chosen comes first, then what's on this home, and the optional extras fold into one line. Untick to list every question in the order of the paper sheet. This changes it for everyone.</span></span></label></div>`;
+}
 function quietRow(q, L, r, k, seen, lock){
   const open = qIsOpen(q, r, k), a = qAns(q, L), cv = custView();
   const isSeen = k === 'full' ? !!a.ch : (seen.has(q.id) || a.ch || !!L.answers[qNoteKey(q)]);
@@ -3600,7 +3627,7 @@ function sheetView(L, kind){
     if(qOpen && !qs.some(q=>qIsOpen(q, r, kind))) qOpen = null;
     if(qOpen && !PRESENT) qSeenAdd(L, kind, [qOpen.id]);
     const seenNow = qSeenSet(L, kind), left = pricing ? qs.filter(q=>!seenNow.has(q.id) && !qAns(q, L).ch).length : qs.filter(q=>qAns(q, L).need).length;
-    body = `<div class="qlist">${qs.map(q=>quietRow(q, L, r, kind, seenNow, lock)).join('') || '<p class="muted" style="padding:14px 16px">Nothing to choose here for this home.</p>'}</div>
+    body = `<div class="qlist">${groupRows(L, r, kind, qs, q=>quietRow(q, L, r, kind, seenNow, lock)) || '<p class="muted" style="padding:14px 16px">Nothing to choose here for this home.</p>'}</div>
       ${qs.length && !PRESENT && !custView() ? `<div class="qr-all noprint"><span>${pricing ? (left ? left + ' of ' + qs.length + ' still to go through' : 'All ' + qs.length + ' gone through') : (left ? left + (left === 1 ? ' still needs' : ' still need') + ' to be chosen' : 'Everything needed here is chosen')}</span>${left && pricing ? `<button type="button" class="btn sm" data-qr-all="1">No other changes here</button>` : ''}</div>` : ''}
       <div class="q" style="padding:6px 18px 12px;margin-top:14px">${notes}</div>
       ${customBlock(L, r, null, true)}
@@ -4638,6 +4665,7 @@ document.addEventListener('click', async e=>{
     const list = tvTourList(L0, tab), order = (tab === 'v1' ? PRICING : ROOMS).map(x=>x.id), here = order.indexOf(roomId);
     const first = list.find(x=>order.indexOf(x.r.id) >= here) || list[0]; if(first) tvTourGo(L0, first); return; }
   const tvst = t.closest('[data-tv-step]'); if(tvst && tvTour){ const L0 = lead(); if(!L0) return; const list = tvTourList(L0, tab), i = list.findIndex(x=>x.q.id === tvTour.q), nx = list[i + Number(tvst.dataset.tvStep)]; if(nx) tvTourGo(L0, nx); return; }
+  if(t.closest('[data-qg-open]')){ if(qGroup) qGroup.open = !qGroup.open; const y = window.scrollY; render(); window.scrollTo(0, y); return; }
   if(t.closest('[data-tvj-fold]')){ tvjOpen = !tvjOpen; render(); const n = document.querySelector('.roomnav'), f = document.querySelector('.tvj-fold'); if(tvjOpen && n && f) n.scrollTop += f.getBoundingClientRect().top - n.getBoundingClientRect().top - 8; return; }
   if(t.closest('[data-sqc-open]')){ const b = document.getElementById('sqcTab'); if(b) b.click(); return; }
   if(t.closest('[data-iss-all]')){ issAll = !issAll; render(); return; }
@@ -4859,6 +4887,9 @@ function formPrice(newStyle){
   el.innerHTML = elevsOf(m.value).map(e=>{ const p = housePriceFor(m.value, e, $('nDev').value, ty.value); return `<option value="${e}" ${e === pick ? 'selected' : ''}>Elevation ${e}${p ? ' · ' + money(p) : ''}</option>`; }).join('');
   b.value = housePriceFor(m.value, el.value, $('nDev').value, ty.value); baseSum();
 }
+document.addEventListener('change', async e=>{ if(e.target.id !== 'grpOn') return;
+  const on = e.target.checked; try{ await firebase.firestore().collection('settings').doc('selections-view').set({ grouped:on }, { merge:true }); GROUPED = on; toast(on ? 'Questions are grouped' : 'Questions are listed in the paper order'); }
+  catch(err){ console.warn('question lists', err); e.target.checked = !on; toast('That could not be saved. Check the connection and try again.'); } });
 document.addEventListener('change', e=>{ if(e.target.id === 'vendOnly'){ vendOnly = e.target.value; render(); } else if(e.target.id === 'vendPages'){ vendPages = e.target.checked; render(); } });
 document.addEventListener('change', e=>{ if(['nElev', 'nType', 'nDev'].includes(e.target.id)) formPrice(false); });
 function baseSum(){ const el = $('nBaseSum'); if(!el) return; const h = Number($('nBase').value) || 0, l = Number($('nLotPrice').value) || 0;
@@ -5074,6 +5105,9 @@ async function bootOffice(){
   TEAM = data.team || [];
   (data.sheets || []).forEach(x=>{ KEYS[x.id] = x.key; REMOTE[x.id] = { rev:x.rev, sheet:clone(x.sheet) }; QSEEN[x.id] = x.quoteSeen || null; });
   leads = (data.sheets || []).map(x=>norm(clone(x.sheet)));
+  // grouped rows on / off for the whole office; an open screen follows a change (not while someone is typing)
+  try{ firebase.firestore().collection('settings').doc('selections-view').onSnapshot(d=>{ const on = (d.data() || {}).grouped !== false; if(on === GROUPED) return; GROUPED = on; const a = document.activeElement;
+    if(cur && (tab === 'v1' || tab === 'full') && !(a && /INPUT|TEXTAREA|SELECT/.test(a.tagName))){ const y = window.scrollY; render(); window.scrollTo(0, y); } }, err=>console.warn('question lists', err)); } catch(err){}
   // homes + lots are extras: never let a slow answer keep the sheets from showing (Safari on Mac stalled here, 2026-11-02)
   const extras = (async ()=>{
   try{ const homes = leads.filter(l=>l.houseId).map(l=>l.houseId);
