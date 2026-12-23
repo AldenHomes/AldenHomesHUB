@@ -301,6 +301,8 @@
       // 'column2' = two side by side (the brochure's possibilities)
       if(panel === 'flush'){ const ww = 39.4, wh = 13.6, sw = (inW - 2 * edge) / nLong, at = slot=>windowAt(edge + sw * (slot + 0.5) - ww / 2, y0 + (secH - wh) / 2, ww, wh, 1);
         if(win === 'column') at(nLong - 1);
+        else if(win === 'columnC') at((nLong - 1) / 2);   // one column in the center / on the left
+        else if(win === 'columnL') at(0);
         else if(win === 'column2'){ at(nLong - 1); at(nLong - 2); }
         else if(win === 'stagger') at(s % 2 ? 0 : nLong - 1);          // right, left, right, left down the door
         else if(win === 'toprow' && s === 0) for(let i = 0; i < nLong; i++) at(i);

@@ -809,10 +809,12 @@ const PRICING_BT = new Set([130,132,214,146,164,168,176,178,179,183,185,190,220,
   256,264,270,272,273,274,278,280,282,300,304,310,312,313,314,318,320,322,340,344,350,352,353,354,358,360,362,379,380,384,388,420,424,426,446,450,500,514,516,518,520,523,526,
   550,552,553,554,560,600,602,606,608,610,612,616,618,620,622,640,642,644,660,664,672,684,700,701,702,704,720,722,724,726,740,744,760,762,764,768,780,790]);
 // home styles, as they appear on the basement line (126) of each collection
-const STYLES = { ALDEN:['Forge','Percy','Tiffany','Coleman','Sherman','Bradford','Hinderton','Alden 2.1','Coleman 2.1','Grant','Alden','Stanford'],
+const STYLES = { ALDEN:['Percy','Tiffany','Coleman','Sherman','Bradford','Hinderton','Alden 2.1','Coleman 2.1','Grant','Alden','Stanford'],
                  MCC:['Avonlea','Montgomery','Harbor','Bainbridge','Edward','Winsloe','Carmody','Carmody 2.1'],
-                 CYBER:['Byte','Tera','Exa','Zetta'], AW:['Teton','Antero','Vermilion','Sonora'] };
-const LINE_NAMES = { ALDEN:'Alden Collection', MCC:'MCC', CYBER:'Cyber Collection (Alden on 6)', AW:'Alden West Collection' };
+                 FORGE:['Anvil','Artisan','Rexmont','Rivet','Saber','Forge'], CYBER:['Byte','Tera','Exa','Zetta'], AW:['Teton','Antero','Vermilion','Sonora'] };
+const LINE_NAMES = { ALDEN:'Alden Collection', MCC:'Modern Cottage Collection', FORGE:'Forge Collection (The Cliffs)', CYBER:'Cyber Collection (Alden on 6)', AW:'Alden West Collection' };
+// Forge Collection (owner, 2026-12-23): the Cliffs' own styles; "Forge" stays for sheets started before (or when the style isn't decided)
+const DEV_LINE = { CL:'FORGE', A6:'CYBER', AW:'AW' };   // picking the development on a new lead picks its collection
 /* Cyber Collection (Alden on 6) and Alden West Collection (owner, 2026-12-21): their own style lists, but BuilderTrend only has Alden / MCC
    versions of some lines, so they use the Alden Collection's versions (vl = the price-list line a home follows). */
 const vl = L=>!L || !L.line ? (L && L.line) : (L.line === 'MCC' ? 'MCC' : 'ALDEN');
@@ -1420,10 +1422,12 @@ const doorModes = L=>has3d(L) ? `<div class="ds-modes">${[['close', 'Close-up on
 const GARAGE_DOORS = [['663', 'Recessed long panel, carriage house windows', 'long|carriage'], ['673', 'Recessed long panel, ranch windows', 'long|ranch'],
   ['661', 'Recessed short panel, carriage house windows', 'short|carriage'], ['671', 'Recessed short panel, ranch windows', 'short|ranch'], ['681', 'Recessed short panel, standard windows', 'short|standard'],
   // added 2026-11-09 (owner: 'the all glass ones and the ones that have glass going down from top to bottom'): upgrades, priced in Other option prices
-  ['RA 360', 'Full view aluminum, all glass', 'full|glass', 'gd-ra360'], ['SelectView', 'Flush panel, one column of windows top to bottom', 'flush|column', 'gd-selectview'],
+  ['RA 360', 'Full view aluminum, all glass', 'full|glass', 'gd-ra360'], ['SelectView', 'Flush panel, one column of windows on the right', 'flush|column', 'gd-selectview'],
   ['SelectView', 'Flush panel, two columns of windows top to bottom', 'flush|column2', 'gd-selectview2'],
   ['SelectView', 'Flush panel, windows staggered side to side', 'flush|stagger', 'gd-selectview3'], ['SelectView', 'Flush panel, a row of windows across the top', 'flush|toprow', 'gd-selectview4'],
-  ['TL Series', 'Flush panel with TL lites (25" x 12")', 'flush|tl', 'gd-tl']];
+  ['TL Series', 'Flush panel with TL lites (25" x 12")', 'flush|tl', 'gd-tl'],
+  // the one-column glass can go in the center or on the left too (owner, 2026-12-23); added at the END so earlier picks keep their place
+  ['SelectView', 'Flush panel, one column of windows in the center', 'flush|columnC', 'gd-selectview'], ['SelectView', 'Flush panel, one column of windows on the left', 'flush|columnL', 'gd-selectview']];
 const HAAS_COLORS = [['Polar White', '#f1f1ec'], ['Almond', '#e2d9c3'], ['Sahara Tan', '#cdbb98'], ['Sandstone', '#bba98a'], ['Trinar Beige', '#d3c6a9'], ['Bronze', '#5b4b3d'],
   ['Trinar Brown', '#5a4535'], ['Brown', '#6a513f'], ['Espresso', '#3d3129'], ['Gray', '#9b9c98'], ['Charcoal', '#4a4c4d'], ['Carbon Black', '#27282a'],
   // RA 360 aluminum only (Haas: powder-coated wood grains and anodized finishes)
@@ -1442,14 +1446,19 @@ const gdChoices = ()=>GARAGE_DOORS.map(([m, d, spec])=>({ t:'Haas ' + m + ' gara
 /* GARAGE DOOR UPGRADE AT PRICING (owner, 2026-12-17): Pricing asks `gdupg` (RA 360 / SelectView / TL, priced from Other option prices)
    and `gdwood` (wood-look colour, priced); Selections' style and colour then show only that kind of door / those colours, at no charge. */
 const gdFam = c=>c.model === 'RA 360' ? 'ra360' : c.model === 'SelectView' ? 'selectview' : c.model === 'TL Series' ? 'tl' : '';
+/* SELECTVIEW IS STANDARD (owner, 2026-12-23) on the Forge Collection (The Cliffs), the Cyber Collection (Alden on 6) and the West Collection (Alden
+   West): the flush door with one column of glass, right / center / left, at no charge. The other SelectView layouts, RA 360 and TL stay upgrades. */
+const gdSV = L=>!!L && (['FORGE', 'CYBER', 'AW'].includes(L.line) || isForge(L) || ['CL', 'A6', 'AW'].includes(String(L.dev || '').toUpperCase()));
+const gdCol1 = c=>/^flush\|column[CL]?$/.test(c.gd || '');
+const gdFamL = (c, L)=>gdSV(L) && gdCol1(c) ? '' : gdFam(c);
 const gdUpg = L=>{ const q = qById('gdupg'), i = q && L ? pickedIdx(q, L) : -1; return i >= 0 ? q.c[i].fam : ''; };
 const gdWood = L=>{ const q = qById('gdwood'); return !!(q && L && pickedIdx(q, L) >= 0); };
-function gdList(L){ const q = qById('gdstyle'); if(!q) return []; const f = gdUpg(L), l = q.c.map((c, i)=>i).filter(i=>gdFam(q.c[i]) === f || (L && (L.answers['gdstyle#' + i] || {}).qty)); return l.length ? l : [0]; }
+function gdList(L){ const q = qById('gdstyle'); if(!q) return []; const f = gdUpg(L), sv = !f && gdSV(L), l = q.c.map((c, i)=>i).filter(i=>(sv ? gdCol1(q.c[i]) : gdFamL(q.c[i], L) === f) || (L && (L.answers['gdstyle#' + i] || {}).qty)); return l.length ? l : [0]; }
 /* EVERY DOOR IN SELECTIONS (owner, 2026-12-21: "I feel like I am missing a lot of the garage door options… in selections"): the strip shows
    every Haas door (the kind bought at Pricing first). Choosing a door of another kind puts that upgrade on the pricing sheet (gdupg) —
    or takes it off for a standard door — in the tog handler. Wood-look colours likewise set / clear gdwood. */
 function gdBrowse(L){ const q = qById('gdstyle'); if(!q) return []; const lst = gdList(L), f = gdUpg(L), rest = q.c.map((c, i)=>i).filter(i=>!lst.includes(i));
-  return lst.concat(rest.filter(i=>gdFam(q.c[i]) === ''), rest.filter(i=>gdFam(q.c[i]) !== '')); }
+  return lst.concat(rest.filter(i=>gdFamL(q.c[i], L) === ''), rest.filter(i=>gdFamL(q.c[i], L) !== '')); }
 let gdMode = 'garage', gdAt = null;
 const gdPic = (spec, hex, w)=>window.House3D && House3D.garagePic ? House3D.garagePic(spec, hex, w) : '';
 function gdShown(L){ const q = qById('gdstyle'); if(!q) return null; const lst = gdBrowse(L), pk = pickedIdx(q, L), i = gdAt != null && lst.includes(gdAt) ? gdAt : pk >= 0 ? pk : lst[0]; return { q, i, c:q.c[i] }; }
@@ -1486,7 +1495,7 @@ function garageStage(q, L, lock){
     ${rag ? `<div class="q-sub" style="margin-top:10px"><b>RA 360 aluminum door</b></div><div class="ds-sw">${rag}</div>` : ''}
     <div class="q-sub">Colors on screen are close, not exact — check Haas's color chips. The garage door picture above updates with the color.</div></div>`; }
   const sh = gdShown(L); if(!sh) return '';
-  const col = gdColorOf(L), hex = col ? col.hex : '#f1f1ec', picked = pickedIdx(q, L), sk = q.id + '#' + sh.i, on = !!(L.answers[sk] || {}).qty, lst = gdBrowse(L), own = gdList(L), famOn = !!gdUpg(L), isStd = sh.i === own[0], other = !own.includes(sh.i), shFam = gdFam(sh.c);
+  const col = gdColorOf(L), hex = col ? col.hex : '#f1f1ec', picked = pickedIdx(q, L), sk = q.id + '#' + sh.i, on = !!(L.answers[sk] || {}).qty, lst = gdBrowse(L), own = gdList(L), famOn = !!gdUpg(L), isStd = sh.i === own[0], other = !own.includes(sh.i), shFam = gdFamL(sh.c, L);
   const modes = has3d(L) ? `<div class="ds-modes">${[['garage', 'Close-up on the house'], ['far', 'Whole house'], ['door', 'Just the door']].map(([k, t])=>`<button type="button" class="${gdMode === k ? 'on' : ''}" data-gd-mode="${k}">${t}</button>`).join('')}</div>` : '';
   const arrows = d=>`<button type="button" class="ds-arrow" data-gd-nav="${d}" aria-label="${d < 0 ? 'Back' : 'Next'}">${d < 0 ? '&lsaquo;' : '&rsaquo;'}</button>`;
   const stage = has3d(L) && gdMode !== 'door'
@@ -1494,9 +1503,9 @@ function garageStage(q, L, lock){
     : `<div class="ds-view ds-gd">${arrows(-1)}<div class="gd-pic"><img src="${gdPic(sh.c.gd, hex, 900)}" alt="${esc(pn(sh.c.t))}"></div>${arrows(1)}</div>`;
   const pickBtn = on ? '&#10003; This is their garage door (tap to undo)' : other ? (shFam ? 'Choose this door (adds the upgrade to the pricing sheet)' : famOn ? 'Choose this door (takes the upgrade off the pricing sheet)' : 'Choose this door') : isStd && picked < 0 ? (famOn ? '&#10003; The upgrade from the pricing sheet (tap to choose it)' : '&#10003; Standard — comes with the home (tap to choose it)') : 'Choose this door';
   return `<div class="ds">${modes}${stage}
-    <div class="ds-name"><b>${view === 'customer' ? 'Haas · ' : 'Haas ' + esc(sh.c.model) + ' · '}${esc(sh.c.desc)}</b><small>${lst.indexOf(sh.i) + 1} of ${lst.length}${other ? (shFam ? ' · upgrade, costs extra' : ' · standard door, no charge') : famOn ? ' · upgrade added on the pricing sheet' : isStd ? ' · Alden standard, no charge' : ''} · ${esc(col ? col.t + (pickedIdx(qById('gdcolor'), L) < 0 ? ' (standard)' : '') : 'no color picked yet')}</small></div>
+    <div class="ds-name"><b>${view === 'customer' ? 'Haas · ' : 'Haas ' + esc(sh.c.model) + ' · '}${esc(sh.c.desc)}</b><small>${lst.indexOf(sh.i) + 1} of ${lst.length}${other ? (shFam ? ' · upgrade, costs extra' : ' · standard door, no charge') : famOn ? ' · upgrade added on the pricing sheet' : isStd ? ' · ' + (gdSV(L) ? 'standard on this home' : 'Alden standard') + ', no charge' : gdSV(L) && gdCol1(sh.c) ? ' · no charge' : ''} · ${esc(col ? col.t + (pickedIdx(qById('gdcolor'), L) < 0 ? ' (standard)' : '') : 'no color picked yet')}</small></div>
     <div class="ds-pick"><button type="button" class="btn ${on || (isStd && picked < 0) ? '' : 'primary'}" data-bt-tog="${esc(sk)}" ${lock ? 'disabled' : ''}>${pickBtn}</button></div>
-    <div class="ds-strip">${lst.map(i=>[q.c[i], i]).map(([c, i])=>`<button type="button" class="ds-thumb gd-thumb ${i === sh.i ? 'cur' : ''} ${(L.answers[q.id + '#' + i] || {}).qty || (i === own[0] && picked < 0) ? 'on' : ''} ${gdFam(c) && !own.includes(i) ? 'gd-up' : ''}" data-gd-go="${i}" title="${esc(pn(c.t))}"><img src="${gdPic(c.gd, hex, 240)}" alt=""><span>${view === 'customer' ? lst.indexOf(i) + 1 : esc(gdShort(q, i))}${i === 0 ? ' · std' : ''}</span></button>`).join('')}</div>
+    <div class="ds-strip">${lst.map(i=>[q.c[i], i]).map(([c, i])=>`<button type="button" class="ds-thumb gd-thumb ${i === sh.i ? 'cur' : ''} ${(L.answers[q.id + '#' + i] || {}).qty || (i === own[0] && picked < 0) ? 'on' : ''} ${gdFamL(c, L) && !own.includes(i) ? 'gd-up' : ''}" data-gd-go="${i}" title="${esc(pn(c.t))}"><img src="${gdPic(c.gd, hex, 240)}" alt=""><span>${view === 'customer' ? lst.indexOf(i) + 1 : esc(gdShort(q, i))}${i === own[0] && !famOn && picked < 0 || i === (gdSV(L) ? 6 : 0) ? ' · std' : ''}</span></button>`).join('')}</div>
     <div class="q-sub">Haas Door 600 series (through Shank Door). The pictures are drawn from Haas's panel and window layouts; windows are single pane unless double pane glass is added below.</div></div>`;
 }
 // the big door: white casing, soft shadow, plain wall (a tiled siding photo behind it, and painting the door, were tried and dropped)
@@ -1907,8 +1916,8 @@ const mmPorch = (q, L)=>q.bt === '182' && !!L && L.dev === 'MM' && (!q.line || q
 /* FRONT PORCH (owner, 2026-12-03): Modern Cottage Collection (MCC line) and Forge homes come with a COMPOSITE front porch (default, printed);
    the only choice there is a typed credit for a plain concrete porch (MCC also keeps BT's L10 upgrade). Every other home: default "Standard
    concrete porch" (printed) with the upgrade-to-composite choices. Mountain Meadows (mmPorch) keeps its own L10 rule first. */
-const compPorch = (q, L)=>q.bt === '182' && !!L && !mmPorch(q, L) && (!q.line || q.line === vl(L)) && (L.line === 'MCC' || /^forge/i.test(L.model || ''));
-const stdOf = (q, L)=>q.id === 'pdoor' ? { label:'Standard door slab' } : /^door_/.test(q.id) && L && tileShower(L, q.room.id) ? { label:tileDoorLabel(L, q.room.id), order:true }
+const compPorch = (q, L)=>q.bt === '182' && !!L && !mmPorch(q, L) && (!q.line || q.line === vl(L)) && (L.line === 'MCC' || isForge(L));
+const stdOf = (q, L)=>q.id === 'gdupg' && gdSV(L) ? { label:'Haas SelectView door with one column of glass (standard on this home)' } : q.id === 'pdoor' ? { label:'Standard door slab' } : /^door_/.test(q.id) && L && tileShower(L, q.room.id) ? { label:tileDoorLabel(L, q.room.id), order:true }
   : q.bt === '432' && smartIncl(L) ? { label:'Lutron Caseta smart package, 5 scenes (included)', order:true }
   : q.bt === '564' ? { label:'None' }
   : q.bt === '523' ? (bsStd(L) ? { label:'Standard backsplash', order:true } : { label:'None' }) : stdOf0(q, L);
@@ -1960,7 +1969,7 @@ const ID_PRIMED = { Maddox:'PR8720', Montgomery:'PR8782', Cambrian:'PR82R', Conn
 const id8Count = L=>{ const q = ALL_QS.find(x=>x.bt === '200'); if(!q) return 0; let n = 0; q.c.forEach((c, i)=>{ if(/8' interior door/i.test(c.t)) n += (L.answers[q.id + '#' + i] || {}).qty || 0; }); return n; };
 /* The Forge always has 8' interior doors (owner, 2026-12-21): default "8' interior doors (standard on the Forge)" on BT 200 (printed),
    the paid "Add 8' interior door" choice hidden there, and every door is the primed stile & rail twin. */
-const isForge = L=>!!L && /^forge/i.test(L.model || '');
+const isForge = L=>!!L && (L.line === 'FORGE' || /^forge/i.test(L.model || ''));
 // METAL FRONT PORCH ROOF (owner, 2026-12-23): standard on the Modern Cottage Collection, the Forge, Alden on 6 (A6) and Alden West (AW)
 // LUTRON CASETA INCLUDED (owner, 2026-12-23): the Modern Cottage Collection, The Cliffs (CL), Alden on 6 (A6) and Alden West (AW) get the
 // Lutron Caseta smart package (5 scenes) at no charge — BT 432's default there; extra scenes can still be added
@@ -4522,8 +4531,8 @@ document.addEventListener('click', async e=>{
     if(c.grp && tg && !a.qty) q.c.forEach((x, j)=>{ if(x.grp === c.grp && q.id + '#' + j !== k) delete L.answers[q.id + '#' + j]; });
     a.qty = tg ? (a.qty ? 0 : 1) : Math.max(0, Math.min(99, a.qty + Number(stp.dataset.d)));
     if(q.id === 'fdstyle' && a.qty && tg) setTimeout(()=>askGlass(L), 0);
-    if(q.id === 'gdstyle' && tg && a.qty && gdFam(c) !== gdUpg(L)){ const uq = qById('gdupg');   // the door's kind goes on the pricing sheet
-      if(uq){ uq.c.forEach((x, j)=>{ delete L.answers['gdupg#' + j]; }); const j = uq.c.findIndex(x=>x.fam === gdFam(c)); if(j >= 0) L.answers['gdupg#' + j] = { qty:1, price:choicePrice(uq, j, L) }; markOwn(L, uq); } }
+    if(q.id === 'gdstyle' && tg && a.qty && gdFamL(c, L) !== gdUpg(L)){ const uq = qById('gdupg');   // the door's kind goes on the pricing sheet
+      if(uq){ uq.c.forEach((x, j)=>{ delete L.answers['gdupg#' + j]; }); const j = uq.c.findIndex(x=>x.fam === gdFamL(c, L)); if(j >= 0) L.answers['gdupg#' + j] = { qty:1, price:choicePrice(uq, j, L) }; markOwn(L, uq); } }
     if(q.id === 'dhstyle' && tg && a.qty && c.fins){ const fq = qById('dhfin'); if(fq) fq.c.forEach((x, j)=>{ if(!c.fins.includes(x.code)) delete L.answers['dhfin#' + j]; }); }   // a finish this handle isn't made in comes off
     if(q.bt === '206' && tg && a.qty) q.c.forEach((x, j)=>{ if(j !== Number(k.split('#')[1]) && !!x.nonePick !== !!c.nonePick) delete L.answers[q.id + '#' + j]; });   // No pocket doors and a pocket door can't both be on
     if(q.id === 'gdcolor' && tg && a.qty){ const wq = qById('gdwood');
@@ -4534,7 +4543,7 @@ document.addEventListener('click', async e=>{
     if(['256', '300', '340'].includes(q.bt) && tg){ const fq = ALL_QS.find(x=>FAUCET_KIND[x.bt] === 'shower' && x.room.id === q.room.id);
       if(fq){ const tb = bathTub(L, q.room.id); fq.c.forEach((x, j)=>{ if(x.fkind && (x.fkind === 'tub') !== tb) delete L.answers[fq.id + '#' + j]; }); } }   // a tub only takes a tub/shower faucet
     const closeRow = tg && a.qty && q.one && !c.side && !c.unit && !c.txt && !isAllow(q, c) && modeOf() !== 'guide' && qOpen && qOpen.id === q.id;
-    if(q.id === 'gdupg'){ const gq = qById('gdstyle'), f = gdUpg(L); if(gq) gq.c.forEach((x, j)=>{ if(gdFam(x) !== f) delete L.answers['gdstyle#' + j]; }); gdAt = null; }
+    if(q.id === 'gdupg'){ const gq = qById('gdstyle'), f = gdUpg(L); if(gq) gq.c.forEach((x, j)=>{ if(gdFamL(x, L) !== f) delete L.answers['gdstyle#' + j]; }); gdAt = null; }
     if(q.id === 'gdwood' && !gdWood(L)){ const cq = qById('gdcolor'); if(cq) cq.c.forEach((x, j)=>{ if(x.wood) delete L.answers['gdcolor#' + j]; }); }
     if(q.id === 'kadd') KADD.forEach(([bt])=>{ if(kaddOn(bt, L)) return; const w = ALL_QS.find(x=>x.bt === bt && x.want); if(w){ delete L.answers['want:' + w.id]; w.c.forEach((x, j)=>{ delete L.answers[w.id + '#' + j]; }); } });
     if(q.col){ const col = faucetCol(L, q.room.id); ALL_QS.filter(x=>x.fauc && x.room.id === q.room.id).forEach(x=>x.c.forEach((c, j)=>{ if(col && c.brand !== col && !c.up && !x.mix) delete L.answers[x.id + '#' + j]; })); }
@@ -4763,6 +4772,7 @@ document.addEventListener('change', e=>{
   if(e.target.id === 'jd_settle' && e.target.value){ ['walk', 'move'].forEach((k, i)=>{ const el = $('jd_' + k); if(el && !el.value) el.value = addDays(e.target.value, i ? -3 : -5); }); }
   if(e.target.id === 'jd_draftsman' && e.target.value === '__other'){ const v = (prompt('Draftsman initials') || '').trim(); if(v){ const o = document.createElement('option'); o.textContent = v; e.target.insertBefore(o, e.target.lastChild); e.target.value = v; } else e.target.value = ''; }
   if(e.target.id && e.target.id.startsWith('jd_')){ const L5 = lead(); if(L5 && L5.houseId) saveHomeDetails(L5); }
+  if(e.target.id === 'nDev' && e.isTrusted && DEV_LINE[e.target.value] && $('nLine') && $('nLine').value !== DEV_LINE[e.target.value]){ $('nLine').value = DEV_LINE[e.target.value]; $('nLine').dispatchEvent(new Event('change', { bubbles:true })); }
   if(e.target.id === 'nDev'){ const d = e.target.value; $('nLot').innerHTML = '<option value="">Not chosen yet</option>' + LOTS.filter(l=>l.dev === d).map(l=>`<option value="${esc(l.lot)}" data-addr="${esc(l.addr)}">Lot ${esc(l.lot)}${l.addr ? ' — ' + esc(l.addr) : ''}</option>`).join('') + '<option value="__type">Another lot (type it)</option>'; }
   if(e.target.id === 'nLot'){
     if(e.target.value === '__type'){ const v = (prompt('Lot number') || '').trim(); if(v){ const o = document.createElement('option'); o.value = v; o.textContent = 'Lot ' + v; e.target.insertBefore(o, e.target.lastChild); e.target.value = v; } else e.target.value = ''; }
@@ -5242,7 +5252,7 @@ boot();
 
 </script>
 <script src="sorttables.js"></script>
-<script src="house3d.js?v=11"></script>
+<script src="house3d.js?v=12"></script>
 <script>
 /* SQ FT CALCULATOR (owner, 2026-10-27: "a little simple pop out tool to calculate sqft on the right side of the screen when doing the
    pricing part and selections"). Office view only, on the Pricing and Selections tabs of an open sheet: a "Sq ft" tab on the right edge
