@@ -1098,7 +1098,13 @@ const faucetChoices = kind=>FAUCETS.flatMap(x=>{
    pricing / selection sheet line, and why the finish costs less in the smaller baths. */
 const FAUCET_COUNT = { mbath:'Lav faucets 2 · Shower faucet 1', bath2:'Lav faucet 1 · Shower faucet 1', bath3:'Lav faucet 1 · Shower faucet 1', powder:'Lav faucet 1' };
 // A bath with more than one sink faucet (FAUCET_COUNT, e.g. the master's two) gets 'Lav Faucets' on screen and on the sheets (owner, 2026-12-07).
-const faucPlural = (bt, room, t)=>FAUCET_KIND[bt] === 'lav' && +((FAUCET_COUNT[room] || '').match(/Lav faucets (\d+)/) || [])[1] > 1 ? t.replace(/\bFaucet\b/, 'Faucets') : t;
+const lavCount = room=>+((FAUCET_COUNT[room] || '').match(/Lav faucets? (\d+)/) || [])[1] || 1;
+const faucPlural = (bt, room, t)=>lavCount(room) < 2 ? t : FAUCET_KIND[bt] === 'lav' ? t.replace(/\bFaucet\b/, 'Faucets') : bt === '277' ? t.replace(/\bMirror\b/, 'Mirrors') : t;
+/* HOW MANY OF A PICK THE BATH NEEDS (owner, 2026-12-23: "because its two sinks the faucets… should all be plural and make sure vendor sheets show
+   quantity well"): one pick on a two-sink bath is ordered twice: the lav faucet, and the mirror when "Two smaller mirrors" is picked. Only the
+   printed quantity (" × 2", the vendors' Qty column) — the price is for the pick as it is. */
+const perBath = (q, L)=>FAUCET_KIND[q.bt] === 'lav' ? lavCount(q.room.id) : q.bt === '277' && (L.answers['mmirror#1'] || {}).qty ? 2 : 1;
+const lavPicked = (L, room)=>ALL_QS.some(q=>FAUCET_KIND[q.bt] === 'lav' && q.room.id === room && q.c.some((c, i)=>(L.answers[q.id + '#' + i] || {}).qty));
 const faucetCol = (L, rid)=>{ const q = ALL_QS.find(x=>x.id === 'col_' + rid); if(!q) return ''; const i = q.c.findIndex((c, j)=>(L.answers[q.id + '#' + j] || {}).qty); return i >= 0 ? q.c[i].t : ''; };
 const faucetOf = name=>FAUCETS.find(x=>x.name === name);
 /* Standard choices at no charge (owner, 2026-10-14): every toilet line starts with "Standard toilet" (what the home gets unless
@@ -2233,7 +2239,7 @@ const ALWAYS_ORDER = { '467':'Humidifier (standard on every home)' };
 function lines(L){
   const out = [];
   SECTIONS.forEach(r=>{
-    r.qs.forEach(q=>{ if(ALWAYS_ORDER[q.bt] && !q.line){ out.push({ key:q.id + '#std', q, where:'', label:ALWAYS_ORDER[q.bt], price:0, cost:0, std:true, count:1 }); return; }
+    r.qs.forEach(q=>{ if(ALWAYS_ORDER[q.bt] && !q.line){ out.push({ key:q.id + '#std', q, where:'', qn:'1', label:ALWAYS_ORDER[q.bt], price:0, cost:0, std:true, count:1 }); return; }
       if(!asked(q, L)) return;
       q.c.forEach((c, i)=>{
       const k = q.id + '#' + i, a = L.answers[k];
@@ -2242,7 +2248,8 @@ function lines(L){
       if(q.vis && !q.vis(q, c, L)) return;   // a tile detail that no longer applies
       if(/^no man door/i.test(c.t)) return;
       if((c.t === 'None' || c.t === 'No stone') && q.room.id === 'ext') return;   // "None" picked in Exterior isn't printed (owner, 2026-12-02)   // nothing to build or order, so it stays off the sheets (owner, 2026-12-02)
-      out.push({ key:k, q, where:'', label:(q.col && FAUCET_COUNT[q.room.id] ? c.t + ' — ' + FAUCET_COUNT[q.room.id] : q.ceil ? ceilLabel(L, c, a.qty) : (q.fauc || q.sh || c.gb) && (c.model || c.kit) ? orderLabel(q, c, L) : q.id === 'fdcolor' ? 'Benjamin Moore ' + (a.label || '(name to come)') : c.txt ? c.t + ': ' + (a.label || '') : q.id === 'fdstyle' && c.model ? fdLabel(c, L) : q.id === 'idstyle' ? idLabel(c, L) : c.gbFin ? gbLabel(q, c, L) : c.hwFin ? hwLabel(c, L) : c.spec ? (c.show || c.t) + ' — ' + c.spec : c.t) + (c.unit ? ' · ' + a.qty.toLocaleString('en-US') + ' ' + c.unit : a.qty > 1 && !c.ceilAdd ? ' × ' + a.qty : ''), price:a.price * a.qty, cost:0, std:false, count:a.qty, tbd: c.kf ? optPrice(headPriceKey(c, L, q)) == null : c.k ? optPrice(c.k) == null : c.ceilAdd ? ceilFt() == null : c.p == null });
+      out.push({ key:k, q, where:'', qn:c.txt || q.parts || q.col || /\b(color|finish|size|style|glass)\b/i.test(q.t) && !c.unit ? '' : c.unit ? a.qty.toLocaleString('en-US') + ' ' + c.unit : isAllow(q, c) ? '' : String(a.qty * perBath(q, L)),
+        label:(q.col && FAUCET_COUNT[q.room.id] && !lavPicked(L, q.room.id) ? c.t + ' — ' + FAUCET_COUNT[q.room.id] : q.ceil ? ceilLabel(L, c, a.qty) : (q.fauc || q.sh || c.gb) && (c.model || c.kit) ? orderLabel(q, c, L) : q.id === 'fdcolor' ? 'Benjamin Moore ' + (a.label || '(name to come)') : c.txt ? c.t + ': ' + (a.label || '') : q.id === 'fdstyle' && c.model ? fdLabel(c, L) : q.id === 'idstyle' ? idLabel(c, L) : c.gbFin ? gbLabel(q, c, L) : c.hwFin ? hwLabel(c, L) : c.spec ? (c.show || c.t) + ' — ' + c.spec : c.t) + (c.unit ? ' · ' + a.qty.toLocaleString('en-US') + ' ' + c.unit : a.qty * perBath(q, L) > 1 && !c.ceilAdd ? ' × ' + a.qty * perBath(q, L) : ''), price:a.price * a.qty, cost:0, std:false, count:a.qty, tbd: c.kf ? optPrice(headPriceKey(c, L, q)) == null : c.k ? optPrice(c.k) == null : c.ceilAdd ? ceilFt() == null : c.p == null });
       });
       if(q.roomFloor) out.push(...frLines(q, L));
       const so = stdOf(q, L);
@@ -2250,7 +2257,7 @@ function lines(L){
         const c = so.idx >= 0 ? q.c[so.idx] : null;   // a default that isn't one of the choices (sump pit) prints its own label
         if(q.bt === '150'){ const pq = ALL_QS.find(x=>x.bt === '780') || q;   // the painted garage prints under Interior Paint (owner, 2026-12-03)
           out.push({ key:q.id + '#std', q:pq, where:'', label:'Garage painted — same color as the house interior', price:0, cost:0, std:true, count:1 }); }
-        else if(c || so.idx === undefined) out.push({ key:q.id + '#' + (c ? so.idx : 'std'), q, where:'', label:so.orderLabel || (c ? (c.show || c.t) + (c.spec ? ' — ' + c.spec : '') : so.label), price:0, cost:0, std:true, count:1 });
+        else if(c || so.idx === undefined) out.push({ key:q.id + '#' + (c ? so.idx : 'std'), q, where:'', qn:['256', '300', '340', '460', '538'].includes(q.bt) ? '1' : '', label:so.orderLabel || (c ? (c.show || c.t) + (c.spec ? ' — ' + c.spec : '') : so.label), price:0, cost:0, std:true, count:1 });
       }
       if(planOk(q, L) && perPlan(q, L) && !pickedOn(q, L)) out.push({ key:'plan:' + q.id, q, where:'', label:planLabel(q, L), price:0, cost:0, std:true, count:1 });
       if(isGdStdQ(q) && gdStdOf(q, L)) out.push({ key:'gdstd:' + q.id, q, where:'', title:'Garage Door Size', label:'Standard ' + gdStdOf(q, L), price:0, cost:0, std:false });   // its own row, not an 'Upgrade…' note (owner, 2026-12-03)
@@ -2337,7 +2344,8 @@ function prow(q, L, force){
   // Selections side: an "as per plan" default isn't preset — they keep it on purpose or pick something (see perPlan)
   const selPlan = tab === 'full' && perPlan(q, L), planOn = selPlan && planOk(q, L) && !pickedOn(q, L);
   const planRow = selPlan ? `<div class="cho std ${planOn ? 'on' : ''}"><span class="ct"><b>${esc(pn(planLabel(q, L)))}</b>${planOn ? '' : '<span class="q-sub" style="display:block;margin:2px 0 0">Left as per plan at pricing. Keep it, or pick a choice below.</span>'}</span><span class="nochg">No charge</span>${planOn ? '<span class="stdmark">&#10003; Kept as per plan</span>' : `<button type="button" class="tog" data-plan="${esc(q.id)}" ${lock ? 'disabled' : ''}>Keep as per plan</button>`}</div>` : '';
-  const rows = (q.topNote ? `<div class="q-sub" style="margin-bottom:8px">${esc(q.topNote(L))}</div>` : '') + (q.roomFloor ? frHtml(q, L, lock) : q.gdoor ? garageStage(q, L, lock) : q.door ? doorStage(q, L, lock) : q.photo ? photoGrid(q, L, lock) : (std ? (selPlan ? planRow : stdRow(q, L, std, stdActive, lock)) : '') + (q.bt === '790' ? floorRows(q, L, lock) + choicesOf(q, L).filter(c=>c.txt).map(c=>txtRow(q, c, L, lock)).join('') : choicesOf(q, L).filter(c=>!std || c.i !== std.idx).map(c=>{
+  const twoSinks = FAUCET_KIND[q.bt] === 'lav' && lavCount(q.room.id) > 1 ? `<div class="q-sub" style="font-weight:600;margin-bottom:8px">This bathroom has ${lavCount(q.room.id)} sinks, so ${lavCount(q.room.id)} faucets are ordered.</div>` : '';
+  const rows = twoSinks + (q.topNote ? `<div class="q-sub" style="margin-bottom:8px">${esc(q.topNote(L))}</div>` : '') + (q.roomFloor ? frHtml(q, L, lock) : q.gdoor ? garageStage(q, L, lock) : q.door ? doorStage(q, L, lock) : q.photo ? photoGrid(q, L, lock) : (std ? (selPlan ? planRow : stdRow(q, L, std, stdActive, lock)) : '') + (q.bt === '790' ? floorRows(q, L, lock) + choicesOf(q, L).filter(c=>c.txt).map(c=>txtRow(q, c, L, lock)).join('') : choicesOf(q, L).filter(c=>!std || c.i !== std.idx).map(c=>{
     const k = q.id + '#' + c.i, a = L.answers[k], n = a ? a.qty : 0, p = a ? a.price : c.p;
     const price = view === 'customer' ? '' : c.ceil ? '<span class="cp tbd">extra · add it on Pricing</span>' : c.p == null && !a ? '<span class="cp tbd">price to come</span>' : `<span class="cp">${p ? (p < 0 ? '− ' + money2(-p) + ' credit' : '+ ' + money2(p)) : 'no charge'}${c.unit ? ' / ' + c.unit : ''}</span>`;
     if(c.txt) return (c.head ? `<div class="cho-head">${esc(c.head)}</div>` : '') + txtRow(q, c, L, lock);
@@ -3254,7 +3262,7 @@ const DEF_LABEL = { '130':'Standard Superior Wall texture', '136':'Unfinished ba
   '184':'Standard shingle roof', '188':'Electric dryer hookup', '193':'None', '194':'Standard shelving', '196':'None', '200':'Standard interior doors',
   '206':'As per plan', '207':'None', '208':'None', '220':'White trim', '224':'None', '236':'None', '246':'Standard flat ceilings', '248':'Standard footprint',
   '274':'Standard toilet seat', '314':'Standard toilet seat', '354':'Standard toilet seat', '380':'Standard toilet seat', '280':'None', '320':'None', '360':'None',
-  '278':'Standard faucet (style picked at selections)', '318':'Standard faucet (style picked at selections)', '358':'Standard faucet (style picked at selections)',
+  '278':'Standard faucets (style picked at selections)', '318':'Standard faucet (style picked at selections)', '358':'Standard faucet (style picked at selections)',
   '384':'Standard faucet (style picked at selections)', '520':'Standard faucet (style picked at selections)',
   '282':'Standard hardware set (style picked at selections)', '322':'Standard hardware set (style picked at selections)', '362':'Standard hardware set (style picked at selections)',
   '388':'Standard hardware set (style picked at selections)', '420':'Standard lighting', '424':'None', '426':'None', '446':'None', '450':'Energy Star (standard)',
@@ -3352,6 +3360,7 @@ function qAns(q, L){
   }
   if(isGdStdQ(q) && q.v1){ const g = L.answers['gdstd:' + q.id]; return g ? { t:'Standard ' + g.label + ' garage door', ch:true } : { t:'Pick the standard size', todo:true }; }
   const std = stdOf(q, L);
+  if(std && tab === 'full' && /picked at selections/i.test(std.label)) return { t:'Needs to be chosen', todo:true, need:true };   // e.g. the lav faucets: nothing reaches the vendor until a style is picked
   if(std) return { t:pn(std.label) };
   if(q.v1 && !PLAN_SKIP.includes(q.bt)) return { t:'Standard' };
   if(q.v1) return { t:'Not picked yet' };
@@ -4116,9 +4125,10 @@ function quickSheet(L, kind){
 function vendors(L){
   const by = {};
   lines(L).forEach(l=>{ const v = l.q.vendor || ((CODE_NAMES[l.q.cc] || 'Other') + ' (trade)'); (by[v] = by[v] || []).push(l); });
+  const nm = l=>l.qn ? String(l.label).replace(/ (?:· [\d,.]+ [a-z ]+|× \d+)$/i, '') : l.label;   // the quantity has its own column
   return `<div class="banner staff"><p><strong>What each vendor needs.</strong> Once the sheet is signed, each vendor would see their part on their own link in the hub, with no retyping. Prices are left off.</p></div>
-    ${Object.keys(by).sort().map(v=>`<div class="card"><h2>${esc(v)}</h2><table style="margin-top:8px"><tbody>
-      ${by[v].map(l=>`<tr><td style="width:42%">${esc(l.q.t)}${l.where ? ` <span class="muted">· ${esc(l.where)}</span>` : ''}</td><td><strong>${esc(l.label)}</strong>${l.std ? ' <span class="muted">(standard)</span>' : ''}</td><td class="muted" style="width:90px">code ${l.q.cc}</td></tr>`).join('')}
+    ${Object.keys(by).sort().map(v=>`<div class="card"><h2>${esc(v)}</h2><table style="margin-top:8px"><thead><tr><th style="width:92px">Qty</th><th style="width:36%">For</th><th>What to order</th><th></th></tr></thead><tbody>
+      ${by[v].map(l=>`<tr><td style="font-weight:700;font-size:${/ /.test(l.qn || '') ? '14px' : '16px'};white-space:nowrap">${esc(l.qn || '')}</td><td>${esc(l.title || l.q.t)}${l.where ? ` <span class="muted">· ${esc(l.where)}</span>` : ''}</td><td><strong>${esc(nm(l))}</strong>${l.std ? ' <span class="muted">(standard)</span>' : ''}</td><td class="muted" style="width:90px">code ${l.q.cc}</td></tr>`).join('')}
     </tbody></table></div>`).join('')}`;
 }
 
