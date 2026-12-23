@@ -1039,7 +1039,12 @@ const HW_FIN = { h605:['Bright Brass', '#e7c35a,#a8821f'], h608:['Satin Brass', 
   h626:['Satin Chrome', '#e3e5e6,#a3a7aa'], h716:['Aged Bronze', '#6b4a35,#2a1c14'] };
 Object.entries(HW_FIN).forEach(([k, [n, g]])=>{ FIN_LABEL[k] = n; FIN_DOT[k] = 'linear-gradient(135deg,' + g + ')'; });
 const HW_STYLES = [{ model:'lat', t:'Schlage Latitude lever', sub:'Square, modern lines', fins:['h619', 'h622', 'h716', 'h626', 'h625', 'h618', 'h608'] },
-  { model:'acc', t:'Schlage Accent lever', sub:'Soft, curved wave', fins:['h619', 'h622', 'h716', 'h626', 'h625', 'h618', 'h608', 'h605', 'h609', 'h620'] }];
+  { model:'acc', t:'Schlage Accent lever', sub:'Soft, curved wave', fins:['h619', 'h622', 'h716', 'h626', 'h625', 'h618', 'h608', 'h605', 'h609', 'h620'] },
+  // the knob on the office's sample board (owner, 2026-12-23); finishes = the ones Schlage makes it in
+  { model:'ply', t:'Schlage Plymouth knob', sub:'Round knob, smooth domed face', fins:['h619', 'h622', 'h716', 'h626', 'h625', 'h605', 'h609', 'h620'] }];
+// Schlage's own numbers (owner, 2026-12-23): F10 = hall & closet (passage), F40 = bed & bath (privacy lock) + style + finish, e.g. F10PLY619
+const hwParts = (m, f)=>{ const e = String(m).toUpperCase() + String(f || '').replace(/^h/, ''); return 'F10' + e + ' hall/closet, F40' + e + ' bed/bath'; };
+const hwLabel = (c, L)=>{ const st = hwStyleOf(L); return c.t + (st && st.fins.includes(c.code) ? ' — ' + st.t + ': ' + hwParts(st.model, c.code) : ''); };
 const hwImg = (m, f)=>'selection-photos/hardware/schlage-' + m + '-' + String(f).slice(1) + '.jpg';
 const hwStyleOf = L=>{ const q = qById('dhstyle'); const i = q ? q.c.findIndex((c, j)=>(L.answers['dhstyle#' + j] || {}).qty) : -1; return i >= 0 ? q.c[i] : null; };
 const hwFinOf = L=>{ const q = qById('dhfin'); const i = q ? q.c.findIndex((c, j)=>(L.answers['dhfin#' + j] || {}).qty) : -1; return i >= 0 ? q.c[i].code : ''; };
@@ -1444,7 +1449,7 @@ function houseAttrs(L, opt = {}){
    sizes, grades and specs are left alone (R-49, CAT6, 2X4, L10, 3SR, 60", 10x14). */
 const PART_NO = /\b(?=[A-Z0-9-]*\d)[A-Z0-9]+(?:-[A-Z0-9]+)*\b(?!['’"″])/g;
 const notPart = t=>(!/[A-Z]/.test(t) && !/\d{4}/.test(t)) || /^R-?\d+$|^CAT\d|^\d+X\d+$|^\d{1,3}(ST|ND|RD|TH)$|^L\d{1,2}$|^\dSR$/.test(t);
-const noPart = str=>String(str == null ? '' : str).replace(PART_NO, t=>notPart(t) ? t : '')
+const noPart = str=>String(str == null ? '' : str).replace(/:?\s*F10[A-Z]{3}\d* hall\/closet, F40[A-Z]{3}\d* bed\/bath/g, '').replace(PART_NO, t=>notPart(t) ? t : '')
   .replace(/\s\+\s*(?=$|·|\))/g, '').replace(/\s*·\s*order\b(?=\s*(?:·|$))/g, '').replace(/\s*\(order every part in [^)]*\)/g, '')
   .replace(/\(\s*[,·+\s]*\)/g, '').replace(/\(\s*[,·+]?\s*/g, '(').replace(/\s*[,·+]?\s*\)/g, ')')
   .replace(/(,\s*)+,/g, ',').replace(/\s+,/g, ',').replace(/·\s*·/g, '·').replace(/:\s*,\s*/g, ': ').replace(/\s{2,}/g, ' ')
@@ -2030,7 +2035,7 @@ const asked = (q, L)=>{
   return !f || hasFeat(L, f);
 };
 // the basement line lists every home style: show only this home's, when there is one
-const choicesOf = (q, L)=>{ if(q.id === 'dhfin' && L){ const st = hwStyleOf(L), all = q.c.map((c, i)=>({ ...c, i })); return st ? all.filter(c=>st.fins.includes(c.code) || (L.answers['dhfin#' + c.i] || {}).qty) : all; }
+const choicesOf = (q, L)=>{ if(q.id === 'dhfin' && L){ const st = hwStyleOf(L), all = q.c.map((c, i)=>({ ...c, i, ...(st && st.fins.includes(c.code) ? { sub:hwParts(st.model, c.code) } : {}) })); return st ? all.filter(c=>st.fins.includes(c.code) || (L.answers['dhfin#' + c.i] || {}).qty) : all; }
   if(q.opts){ const all = q.c.map((c, i)=>({ ...c, i, p:optPrice(c.k) }));
     if(/^door_/.test(q.id) && L && tileShower(L, q.room.id)) return all.filter(c=>(L.answers[q.id + '#' + c.i] || {}).qty);   // tile shower: frameless door included
     if(q.fin && q.id !== 'fin_kit'){ const col = faucetOf(faucetCol(L, q.room.id)); if(col) return all.filter(c=>col.fins.includes(FIN_CODE[c.t]) || (L.answers[q.id + '#' + c.i] || {}).qty); }
@@ -2100,7 +2105,7 @@ function lines(L){
       const k = q.id + '#' + i, a = L.answers[k]; if(!a || !a.qty) return;
       if(/^no man door/i.test(c.t)) return;
       if((c.t === 'None' || c.t === 'No stone') && q.room.id === 'ext') return;   // "None" picked in Exterior isn't printed (owner, 2026-12-02)   // nothing to build or order, so it stays off the sheets (owner, 2026-12-02)
-      out.push({ key:k, q, where:'', label:(q.col && FAUCET_COUNT[q.room.id] ? c.t + ' — ' + FAUCET_COUNT[q.room.id] : q.ceil ? ceilLabel(L, c, a.qty) : (q.fauc || q.sh || c.gb) && (c.model || c.kit) ? orderLabel(q, c, L) : q.id === 'fdcolor' ? 'Benjamin Moore ' + (a.label || '(name to come)') : c.txt ? c.t + ': ' + (a.label || '') : q.id === 'fdstyle' && c.model ? fdLabel(c, L) : q.id === 'idstyle' ? idLabel(c, L) : c.gbFin ? gbLabel(q, c, L) : c.spec ? (c.show || c.t) + ' — ' + c.spec : c.t) + (c.unit ? ' · ' + a.qty.toLocaleString('en-US') + ' ' + c.unit : a.qty > 1 && !c.ceilAdd ? ' × ' + a.qty : ''), price:a.price * a.qty, cost:0, std:false, count:a.qty, tbd: c.kf ? optPrice(headPriceKey(c, L, q)) == null : c.k ? optPrice(c.k) == null : c.ceilAdd ? ceilFt() == null : c.p == null });
+      out.push({ key:k, q, where:'', label:(q.col && FAUCET_COUNT[q.room.id] ? c.t + ' — ' + FAUCET_COUNT[q.room.id] : q.ceil ? ceilLabel(L, c, a.qty) : (q.fauc || q.sh || c.gb) && (c.model || c.kit) ? orderLabel(q, c, L) : q.id === 'fdcolor' ? 'Benjamin Moore ' + (a.label || '(name to come)') : c.txt ? c.t + ': ' + (a.label || '') : q.id === 'fdstyle' && c.model ? fdLabel(c, L) : q.id === 'idstyle' ? idLabel(c, L) : c.gbFin ? gbLabel(q, c, L) : c.hwFin ? hwLabel(c, L) : c.spec ? (c.show || c.t) + ' — ' + c.spec : c.t) + (c.unit ? ' · ' + a.qty.toLocaleString('en-US') + ' ' + c.unit : a.qty > 1 && !c.ceilAdd ? ' × ' + a.qty : ''), price:a.price * a.qty, cost:0, std:false, count:a.qty, tbd: c.kf ? optPrice(headPriceKey(c, L, q)) == null : c.k ? optPrice(c.k) == null : c.ceilAdd ? ceilFt() == null : c.p == null });
       });
       const so = stdOf(q, L);
       if(so && so.order && !q.c.some((c, i)=>!c.side && (L.answers[q.id + '#' + i] || {}).qty)){   // a side add-on (e.g. a typed seat color) keeps the standard
@@ -3738,6 +3743,7 @@ function drafterLink(q, l){
   if(/^gd/.test(id) || id === 'b160m') return /ra 360/i.test(t) ? ['Haas RA 360', 'https://www.haasdoor.com/residential/360/index.html'] : /selectview/i.test(t) ? ['Haas SelectView', 'https://www.haasdoor.com/residential/selectview-residential']
     : ['Haas 600 series (colors)', 'https://www.haasdoor.com/residential/600/index.html'];
   if(id === 'ttcolor') return ['TimberTech colors', 'https://www.timbertech.com/'];
+  if((id === 'dhstyle' || id === 'dhfin') && (/plymouth/i.test(t) || (L_DRAFT && (hwStyleOf(L_DRAFT) || {}).model === 'ply'))) return ['Schlage Plymouth knob', 'https://www.schlage.com/en/home/products/F10PLYFFF.html'];
   if(id === 'dhstyle' || id === 'dhfin'){ const s = qById('dhstyle'), acc = /accent/i.test(t) || (s && L_DRAFT && pickedIdx(s, L_DRAFT) >= 0 && /accent/i.test(s.c[pickedIdx(s, L_DRAFT)].t));
     return acc ? ['Schlage Accent lever', 'https://www.schlage.com/en/home/products/F10ACCFFF.html'] : ['Schlage Latitude lever', 'https://www.schlage.com/en/home/products/F10LATFFF.html']; }
   if(/^fin_/.test(id)) return ['Moen finishes', 'https://www.moen.com/'];
@@ -4349,6 +4355,7 @@ document.addEventListener('click', async e=>{
     if(q.id === 'fdstyle' && a.qty && tg) setTimeout(()=>askGlass(L), 0);
     if(q.id === 'gdstyle' && tg && a.qty && gdFam(c) !== gdUpg(L)){ const uq = qById('gdupg');   // the door's kind goes on the pricing sheet
       if(uq){ uq.c.forEach((x, j)=>{ delete L.answers['gdupg#' + j]; }); const j = uq.c.findIndex(x=>x.fam === gdFam(c)); if(j >= 0) L.answers['gdupg#' + j] = { qty:1, price:choicePrice(uq, j, L) }; markOwn(L, uq); } }
+    if(q.id === 'dhstyle' && tg && a.qty && c.fins){ const fq = qById('dhfin'); if(fq) fq.c.forEach((x, j)=>{ if(!c.fins.includes(x.code)) delete L.answers['dhfin#' + j]; }); }   // a finish this handle isn't made in comes off
     if(q.bt === '206' && tg && a.qty) q.c.forEach((x, j)=>{ if(j !== Number(k.split('#')[1]) && !!x.nonePick !== !!c.nonePick) delete L.answers[q.id + '#' + j]; });   // No pocket doors and a pocket door can't both be on
     if(q.id === 'gdcolor' && tg && a.qty){ const wq = qById('gdwood');
       if(wq && c.wood && !gdWood(L)){ L.answers['gdwood#0'] = { qty:1, price:choicePrice(wq, 0, L) }; markOwn(L, wq); }
