@@ -1862,6 +1862,11 @@ function buildCatalog(cat){
         { t:'Round spindles', p:0, unit:'' }, { t:'Square spindles', p:0, unit:'' },
         { t:'Cable railing', k:'spindle-cable', p:null, unit:'' }, { t:'Metal tube spindles', k:'spindle-tube', p:null, unit:'' },
         { t:'Wrought iron pickets', k:'spindle-iron', p:null, unit:'' }] }); } }
+  /* ALL TILE IN FLOORING (owner, 2026-12-23): the Shower Tile cards and Backsplash Tile are asked, and printed, in the Flooring section, after
+     Flooring by Room. `bath` remembers whose shower it is. */
+  { const at0 = SECTIONS.find(r=>r.qs.some(q=>q.id === 'b790r'));
+    if(at0) ['b523w', 'b523x', 'b523y', 'b523t'].forEach((id, n)=>{ const from = SECTIONS.find(r=>r.qs.some(q=>q.id === id)); if(!from) return;
+      const q = from.qs.splice(from.qs.findIndex(x=>x.id === id), 1)[0]; q.bath = from.id; q.room = at0; at0.qs.splice(at0.qs.findIndex(x=>x.id === 'b790r') + 1 + n, 0, q); }); }
   // foundation wall height is one choice: 8' standard, or 9' or 10'
   { const q = SECTIONS.flatMap(r=>r.qs).find(q=>q.bt === '128'); if(q) q.one = true; }
   SECTIONS.flatMap(r=>r.qs).filter(q=>q.bt === '126').forEach(q=>{ q.one = true; }); // the priced basement or the no-charge one, never both
@@ -2041,10 +2046,10 @@ const boughtRe = (L, bts, re)=>ALL_QS.some(q=>bts.includes(q.bt) && (!q.line || 
 function tileVis(q, c, L){
   const on = re=>q.c.some((x, i)=>re.test(x.t) && (L.answers[q.id + '#' + i] || {}).qty);
   if(!q.bathTile) return !(c.grp === 'ht' && boughtRe(L, ['524'], /./));          // to the ceiling already bought at Pricing
-  const pick = bathPick(L, q.room.id), tub = /tub/i.test(pick);
+  const pick = bathPick(L, q.bath || q.room.id), tub = /tub/i.test(pick);
   if(c.fl) return !tub && /corian or tile base/i.test(pick) && (c.fl === 'any' || (c.fl === 'tile' ? on(/^Shower floor: tile/) : on(/^Shower floor: Corian/)));   // a fiberglass base has nothing to pick
   if(c.ni) return !/surround/i.test(pick) && (c.ni === 'any' || on(/^Shower niche/));
-  if(c.grp === 'ht') return !tub && !ALL_QS.some(x=>['262', '302', '342'].includes(x.bt) && x.room.id === q.room.id && x.c.some((y, i)=>/ceiling/i.test(y.t) && (L.answers[x.id + '#' + i] || {}).qty));
+  if(c.grp === 'ht') return !tub && !ALL_QS.some(x=>['262', '302', '342'].includes(x.bt) && x.room.id === (q.bath || q.room.id) && x.c.some((y, i)=>/ceiling/i.test(y.t) && (L.answers[x.id + '#' + i] || {}).qty));
   return true;
 }
 const partsLeft = (q, L)=>{ const vis = choicesOf(q, L).filter(c=>c.part); return [...new Set(vis.map(c=>c.part))].filter(p=>!vis.some(c=>c.part === p && ((L.answers[q.id + '#' + c.i] || {}).qty || (c.dflt && c.dflt(L))))); };
@@ -2195,7 +2200,7 @@ const asked = (q, L)=>{
   if(q.bt === '210' || q.bt === '212'){ const w = ALL_QS.find(x=>x.bt === '208'); if(w && !w.c.some((c, i)=>(L.answers[w.id + '#' + i] || {}).qty) && !(L.custom || []).some(c=>c.q === w.id) && !isIncl(w, L)) return false; }   // barn door track / color only with a barn door
   if(q.bt === '234'){ const w = ALL_QS.find(x=>x.bt === '164'); if(w && w.c.some((c, i)=>/dead ?bolt/i.test(c.t) && (L.answers[w.id + '#' + i] || {}).qty)) return false; }   // already bought at Pricing
   if(q.id === 'b720t' && !(stairCarpet(L) && (L.answers['b720t#0'] || {}).qty)) return false;   // stair carpet is typed in Flooring by Room now; kept only where already filled in
-  if(q.bathTile && !bathTiled(L, q.room.id)) return false;
+  if(q.bathTile && !bathTiled(L, q.bath || q.room.id)) return false;
   if(['484', '486', '488'].includes(q.bt)) return false;   // central vac is no longer offered (owner, 2026-12-23)
   if(q.id === 'bstain' && boughtRe(L, ['720'], /^carpet stairs/i) && !bsmtWood(L)) return false;   // carpeted basement stairs have no stain
   if(q.locOf && !bought(L, q.locOf[0], q.locOf[1])) return false;   // a location box only once the thing itself is on the sheet
