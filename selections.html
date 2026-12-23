@@ -1191,6 +1191,7 @@ function patioChoices(bt, list){
   // FIREPLACE EXTRAS (owner, 2026-12-23): asked at Selections once the home has a fireplace, default None: surround (typed $), remote, fan
   if(bt === '564') return list.map(c=>/^remote$/i.test(String(c.t).trim()) ? { ...c, t:'Fireplace remote' } : /^fan kit$/i.test(String(c.t).trim()) ? { ...c, t:'Fireplace fan' } : c).concat([{ t:'Fireplace surround', p:0, unit:'', typed:true }]);
   if(bt === '523') return list.concat([{ t:'Backsplash allowance', p:0, unit:'', side:true, typed:true }]);   // typed allowance on top of the standard backsplash (owner, 2026-12-23)
+  if(bt === '660') return [{ t:'Add screened porch', p:null, unit:'' }];   // one price for every home, no style names (owner, 2026-12-23); price = the 'b660a|Add screened porch' override on the server
   if(bt === '480') return [{ t:'Gas water heater', k:'wh-gas', p:null, unit:'' }, { t:'Gas tankless water heater', k:'wh-tankless', p:null, unit:'' }];   // optional adders, priced in Other option prices (owner, 2026-12-23)
   if(bt === '206') return list.concat([{ t:'No pocket doors', p:0, unit:'', nonePick:true }]);   // default As per plan, None as a choice (owner, 2026-12-23)
   if(bt === '200') return list.filter(c=>!/^style:?$/i.test(String(c.t).trim())).map(c=>/^door credit/i.test(String(c.t).trim()) ? { ...c, t:'Door credit (each)', p:-125, unit:'' } : c);   // $125 credit per door; style is picked at Selections (owner, 2026-12-23)
@@ -1576,7 +1577,7 @@ function buildCatalog(cat){
     const num = s.bt === '168' ? 179 : (parseInt(s.bt, 10) || 0);   // metal roof moved from Garage to Exterior (owner, 2026-12-23)
     const sec = SECTIONS[SECTION_RANGES.findIndex(r=>num >= r[2] && num <= r[3])] || SECTIONS[0];
     if(skipBt.has(s.bt)) return;
-    if(s.bt === '523' && s.line === 'MCC') return;   // one backsplash question for every home (owner, 2026-12-23)
+    if((s.bt === '523' || s.bt === '660') && s.line === 'MCC') return;   // one backsplash / screened porch question for every home (owner, 2026-12-23)
     if(['264', '304', '344'].includes(s.bt)){        // shower door: types instead of BuilderTrend's blank "Shower Door Type:"
       sec.qs.push({ id:'door_' + sec.id, bt:s.bt, num, t:s.t.replace(/\s*-\s*(Master|Main|Third) Bath.*$/i, '') + ' - ' + sec.name, cc:s.cc, line:'', room:sec, opt:1, type:'bt', v1:1,
         opts:true, tw:'Shower Door', c:DOOR_CHOICES.map(x=>({ ...x, p:null, unit:'' })) });
@@ -1589,7 +1590,7 @@ function buildCatalog(cat){
     }
     let id = 'b' + (s.bt || 'x') + (s.line ? s.line[0].toLowerCase() : '');
     if(used[id]) id += '_' + i; used[id] = true;
-    const line = s.bt === '523' ? '' : s.line || (twins[s.bt + '|' + s.t] ? 'ALDEN' : '');
+    const line = s.bt === '523' || s.bt === '660' ? '' : s.line || (twins[s.bt + '|' + s.t] ? 'ALDEN' : '');
     const tw = BATHS.includes(sec.id) ? s.t.replace(/\s*-\s*(Master|Main|Third|Powder) (Bath|Room).*$/i, '').trim() : '';
     const std = STD_FIRST[s.bt] || [];
     sec.qs.push({ id, bt:s.bt, num, t:faucPlural(s.bt, sec.id, ({ '168':'Metal Roof', '564':'Fireplace Extras', '764':'Finish Attic Room', '768':'Enlarge Attic Room', '790':'Flooring' })[s.bt] || s.t), cc:s.cc, line, room:sec, opt:1, type:'bt', tw, one: std.length > 0 || !!PHOTO_SETS[s.bt] || FAUCET_ONE.includes(FAUCET_KIND[s.bt]) || !!KITCHEN_KIND[s.bt] || s.bt === '522' || TILE_BT.includes(s.bt) || ['263', '303', '343', '218', '460', '480', '538', '545', '728', '140', '152', '526', '600', '640', '608', '701', '740', '764', '766', '768', '182', '248', '724'].includes(s.bt), photo: !!PHOTO_SETS[s.bt] || !!FAUCET_KIND[s.bt] || !!KITCHEN_KIND[s.bt] || s.bt === '522' || TILE_BT.includes(s.bt), want: !!WANT_FIRST[s.bt], vesta: !!(PHOTO_SETS[s.bt] || {}).none, fauc: !!FAUCET_KIND[s.bt] || !!KITCHEN_KIND[s.bt], mix: ['hwset', 'hwset-m', 'hwadd', 'hook'].includes(FAUCET_KIND[s.bt]), v1: PRICING_BT.has(num) || /lot premium/i.test(s.t) ? 1 : 0,
