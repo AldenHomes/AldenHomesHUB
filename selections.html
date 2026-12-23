@@ -1082,7 +1082,7 @@ const faucetChoices = kind=>FAUCETS.flatMap(x=>{
   // the kit's parts laid out together, made 2026-10-27 because one valve photo "would be nice to have a slightly better showing")
   if(kind === 'spa') return [{ ...pc(x.spa, 'Spa package', { disp:Object.fromEntries(x.fins.map(fk=>[fk, (x.spaDisp || {})[fk] || 'kit-' + slugOf(x.name) + (fk === 'ch' ? '' : '-' + fk)])),
     sub: x.spaDisp ? 'Photo: our showroom display' : 'Everything in the kit' }), t: x.name + ' - Spa package (' + x.spaParts + ')' }];
-  if(kind === 'hwset' || kind === 'hwset-m'){ const parts = [x.hw + '08 paper holder', x.hw + '86 ' + x.ring.toLowerCase()].concat(kind === 'hwset-m' ? [x.hw + '03 robe hook'] : []);
+  if(kind === 'hwset' || kind === 'hwset-m'){ const parts = [x.hw + '08 paper holder', (kind === 'hwset-m' ? '2 × ' : '') + x.hw + '86 ' + x.ring.toLowerCase()].concat(kind === 'hwset-m' ? [x.hw + '03 robe hook'] : []);
     return [{ ...pc(x.hw + '86', 'Standard set'), t: x.name + ' - Standard set: ' + parts.join(', ') }]; }
   if(kind === 'hwadd') return [pc(x.hw + '18', '18" towel bar'), pc(x.hw + '24', '24" towel bar'), pc(x.hw + '86', x.ring)];
   if(kind === 'hook') return [pc(x.hw + '03', 'Robe hook')];
@@ -1101,8 +1101,9 @@ const FAUCET_COUNT = { mbath:'Lav faucets 2 · Shower faucet 1', bath2:'Lav fauc
 const lavCount = room=>+((FAUCET_COUNT[room] || '').match(/Lav faucets? (\d+)/) || [])[1] || 1;
 const faucPlural = (bt, room, t)=>lavCount(room) < 2 ? t : FAUCET_KIND[bt] === 'lav' ? t.replace(/\bFaucet\b/, 'Faucets') : bt === '277' ? t.replace(/\bMirror\b/, 'Mirrors') : t;
 /* HOW MANY OF A PICK THE BATH NEEDS (owner, 2026-12-23: "because its two sinks the faucets… should all be plural and make sure vendor sheets show
-   quantity well"): one pick on a two-sink bath is ordered twice: the lav faucet, and the mirror when "Two smaller mirrors" is picked. Only the
-   printed quantity (" × 2", the vendors' Qty column) — the price is for the pick as it is. */
+   quantity well"): one pick on a two-sink bath is ordered twice: the lav faucet, and the mirror when "Two smaller mirrors" is picked. Printed as
+   " × 2" and in the vendors' Qty column. A mirror's price is each, so two mirrors charge twice (owner); a faucet's price is for the bath. */
+const priceMult = (q, L)=>q.bt === '277' ? perBath(q, L) : 1;
 const perBath = (q, L)=>FAUCET_KIND[q.bt] === 'lav' ? lavCount(q.room.id) : q.bt === '277' && (L.answers['mmirror#1'] || {}).qty ? 2 : 1;
 const lavPicked = (L, room)=>ALL_QS.some(q=>FAUCET_KIND[q.bt] === 'lav' && q.room.id === room && q.c.some((c, i)=>(L.answers[q.id + '#' + i] || {}).qty));
 const faucetCol = (L, rid)=>{ const q = ALL_QS.find(x=>x.id === 'col_' + rid); if(!q) return ''; const i = q.c.findIndex((c, j)=>(L.answers[q.id + '#' + j] || {}).qty); return i >= 0 ? q.c[i].t : ''; };
@@ -2249,7 +2250,7 @@ function lines(L){
       if(/^no man door/i.test(c.t)) return;
       if((c.t === 'None' || c.t === 'No stone') && q.room.id === 'ext') return;   // "None" picked in Exterior isn't printed (owner, 2026-12-02)   // nothing to build or order, so it stays off the sheets (owner, 2026-12-02)
       out.push({ key:k, q, where:'', qn:c.txt || q.parts || q.col || /\b(color|finish|size|style|glass)\b/i.test(q.t) && !c.unit ? '' : c.unit ? a.qty.toLocaleString('en-US') + ' ' + c.unit : isAllow(q, c) ? '' : String(a.qty * perBath(q, L)),
-        label:(q.col && FAUCET_COUNT[q.room.id] && !lavPicked(L, q.room.id) ? c.t + ' — ' + FAUCET_COUNT[q.room.id] : q.ceil ? ceilLabel(L, c, a.qty) : (q.fauc || q.sh || c.gb) && (c.model || c.kit) ? orderLabel(q, c, L) : q.id === 'fdcolor' ? 'Benjamin Moore ' + (a.label || '(name to come)') : c.txt ? c.t + ': ' + (a.label || '') : q.id === 'fdstyle' && c.model ? fdLabel(c, L) : q.id === 'idstyle' ? idLabel(c, L) : c.gbFin ? gbLabel(q, c, L) : c.hwFin ? hwLabel(c, L) : c.spec ? (c.show || c.t) + ' — ' + c.spec : c.t) + (c.unit ? ' · ' + a.qty.toLocaleString('en-US') + ' ' + c.unit : a.qty * perBath(q, L) > 1 && !c.ceilAdd ? ' × ' + a.qty * perBath(q, L) : ''), price:a.price * a.qty, cost:0, std:false, count:a.qty, tbd: c.kf ? optPrice(headPriceKey(c, L, q)) == null : c.k ? optPrice(c.k) == null : c.ceilAdd ? ceilFt() == null : c.p == null });
+        label:(q.col && FAUCET_COUNT[q.room.id] && !lavPicked(L, q.room.id) ? c.t + ' — ' + FAUCET_COUNT[q.room.id] : q.ceil ? ceilLabel(L, c, a.qty) : (q.fauc || q.sh || c.gb) && (c.model || c.kit) ? orderLabel(q, c, L) : q.id === 'fdcolor' ? 'Benjamin Moore ' + (a.label || '(name to come)') : c.txt ? c.t + ': ' + (a.label || '') : q.id === 'fdstyle' && c.model ? fdLabel(c, L) : q.id === 'idstyle' ? idLabel(c, L) : c.gbFin ? gbLabel(q, c, L) : c.hwFin ? hwLabel(c, L) : c.spec ? (c.show || c.t) + ' — ' + c.spec : c.t) + (c.unit ? ' · ' + a.qty.toLocaleString('en-US') + ' ' + c.unit : a.qty * perBath(q, L) > 1 && !c.ceilAdd ? ' × ' + a.qty * perBath(q, L) : ''), price:a.price * a.qty * priceMult(q, L), cost:0, std:false, count:a.qty, tbd: c.kf ? optPrice(headPriceKey(c, L, q)) == null : c.k ? optPrice(c.k) == null : c.ceilAdd ? ceilFt() == null : c.p == null });
       });
       if(q.roomFloor) out.push(...frLines(q, L));
       const so = stdOf(q, L);
@@ -2345,7 +2346,8 @@ function prow(q, L, force){
   const selPlan = tab === 'full' && perPlan(q, L), planOn = selPlan && planOk(q, L) && !pickedOn(q, L);
   const planRow = selPlan ? `<div class="cho std ${planOn ? 'on' : ''}"><span class="ct"><b>${esc(pn(planLabel(q, L)))}</b>${planOn ? '' : '<span class="q-sub" style="display:block;margin:2px 0 0">Left as per plan at pricing. Keep it, or pick a choice below.</span>'}</span><span class="nochg">No charge</span>${planOn ? '<span class="stdmark">&#10003; Kept as per plan</span>' : `<button type="button" class="tog" data-plan="${esc(q.id)}" ${lock ? 'disabled' : ''}>Keep as per plan</button>`}</div>` : '';
   const twoSinks = FAUCET_KIND[q.bt] === 'lav' && lavCount(q.room.id) > 1 ? `<div class="q-sub" style="font-weight:600;margin-bottom:8px">This bathroom has ${lavCount(q.room.id)} sinks, so ${lavCount(q.room.id)} faucets are ordered.</div>` : '';
-  const rows = twoSinks + (q.topNote ? `<div class="q-sub" style="margin-bottom:8px">${esc(q.topNote(L))}</div>` : '') + (q.roomFloor ? frHtml(q, L, lock) : q.gdoor ? garageStage(q, L, lock) : q.door ? doorStage(q, L, lock) : q.photo ? photoGrid(q, L, lock) : (std ? (selPlan ? planRow : stdRow(q, L, std, stdActive, lock)) : '') + (q.bt === '790' ? floorRows(q, L, lock) + choicesOf(q, L).filter(c=>c.txt).map(c=>txtRow(q, c, L, lock)).join('') : choicesOf(q, L).filter(c=>!std || c.i !== std.idx).map(c=>{
+  const twoMir = q.bt === '277' && view === 'staff' && perBath(q, L) > 1 ? '<div class="q-sub" style="font-weight:600;margin-bottom:8px">Two mirrors in this bathroom. The prices below are for each mirror, so they are charged twice.</div>' : '';
+  const rows = twoMir + twoSinks + (q.topNote ? `<div class="q-sub" style="margin-bottom:8px">${esc(q.topNote(L))}</div>` : '') + (q.roomFloor ? frHtml(q, L, lock) : q.gdoor ? garageStage(q, L, lock) : q.door ? doorStage(q, L, lock) : q.photo ? photoGrid(q, L, lock) : (std ? (selPlan ? planRow : stdRow(q, L, std, stdActive, lock)) : '') + (q.bt === '790' ? floorRows(q, L, lock) + choicesOf(q, L).filter(c=>c.txt).map(c=>txtRow(q, c, L, lock)).join('') : choicesOf(q, L).filter(c=>!std || c.i !== std.idx).map(c=>{
     const k = q.id + '#' + c.i, a = L.answers[k], n = a ? a.qty : 0, p = a ? a.price : c.p;
     const price = view === 'customer' ? '' : c.ceil ? '<span class="cp tbd">extra · add it on Pricing</span>' : c.p == null && !a ? '<span class="cp tbd">price to come</span>' : `<span class="cp">${p ? (p < 0 ? '− ' + money2(-p) + ' credit' : '+ ' + money2(p)) : 'no charge'}${c.unit ? ' / ' + c.unit : ''}</span>`;
     if(c.txt) return (c.head ? `<div class="cho-head">${esc(c.head)}</div>` : '') + txtRow(q, c, L, lock);
@@ -2371,7 +2373,7 @@ function prow(q, L, force){
   const isOpen = force || openSel.has(q.id), shown = choicesOf(q, L);
   const stdNote = q.fin && q.id !== 'fin_kit' ? '<div class="q-sub">The finish covers the shower door, faucets and hardware in this bathroom.</div>' : '';
   const autoNow = q.tw && !L.answers['own:' + q.id] && shown.some(c=>(L.answers[q.id + '#' + c.i] || {}).auto);
-  const got = shown.filter(c=>(L.answers[q.id + '#' + c.i] || {}).qty), sum = got.reduce((t, c)=>{ const a = L.answers[q.id + '#' + c.i]; return t + a.price * a.qty; }, 0);
+  const got = shown.filter(c=>(L.answers[q.id + '#' + c.i] || {}).qty), sum = got.reduce((t, c)=>{ const a = L.answers[q.id + '#' + c.i]; return t + a.price * a.qty * priceMult(q, L); }, 0);
   /* DEFAULT LINE (owner, 2026-11-23: "all standards show on the pricing question as a line that says default"): a pricing question with no
      named standard gets "Default: As per plan" (stores nothing). Questions with their own Default / Standard choice don't get a second one. */
   const plainStd = q.v1 && !std && !q.gdoor && !q.door && !PLAN_SKIP.includes(q.bt) ? { label:'Standard', plain:true } : null;
@@ -3352,7 +3354,7 @@ function qAns(q, L){
       if(c.txt && a.label) t = t.replace(/[:\s]+$/, '') + ': ' + a.label; else if(q.id === 'fdcolor' && a.label) t = 'Benjamin Moore ' + a.label;
       if(c.unit && !c.rate) t += ' · ' + a.qty + ' ' + c.unit; else if(c.rate) t += ' · ' + a.qty + ' sq ft'; else if(a.qty > 1) t += ' × ' + a.qty;
       return t; }).concat(cu.map(c=>c.desc + (c.pending ? ' (needs a price)' : '')));
-    const p = got.reduce((t, c)=>{ const a = L.answers[q.id + '#' + c.i]; return t + (a.price || 0) * a.qty; }, 0) + cu.reduce((t, c)=>t + (c.pending ? 0 : c.price || 0), 0);
+    const p = got.reduce((t, c)=>{ const a = L.answers[q.id + '#' + c.i]; return t + (a.price || 0) * a.qty * priceMult(q, L); }, 0) + cu.reduce((t, c)=>t + (c.pending ? 0 : c.price || 0), 0);
     const tbd = got.some(c=>c.p == null && !(L.answers[q.id + '#' + c.i] || {}).price);
     const left = q.parts && got.length ? partsLeft(q, L) : [];
     if(left.length) return { t:'Still needs: ' + left.join(', '), todo:true, need:true };
