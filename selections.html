@@ -1070,9 +1070,9 @@ const faucetChoices = kind=>FAUCETS.flatMap(x=>{
   if(kind === 'hook') return [pc(x.hw + '03', 'Robe hook')];
   return null; }).filter(Boolean).concat(['spa', 'hwset', 'hwset-m', 'hwadd', 'hook'].includes(kind) ? [] : FAUCETS.flatMap(x=>kind === 'lav'
   ? x.lav.map(([m, d])=>({ t: x.name + ' - ' + d + ' (' + m + ')', p:0, unit:'', brand:x.name, img:moenImg(m), model:m, fins:x.fins }))
-  : [{ t: x.name + ' - Shower faucet (' + x.shower + ')', p:0, unit:'', brand:x.name, img:moenImg(x.shower), model:x.shower, fins:x.fins },
-     { t: x.name + ' - Tub/shower faucet (' + x.tub + ')', p:0, unit:'', brand:x.name, img:moenImg(x.tub), model:x.tub, fins:x.fins },
-     ...(x.alt || []).map(([m, d])=>({ t: x.name + ' - ' + d + ' (' + m + ')', p:0, unit:'', brand:x.name, img:moenImg(m), model:m, fins:x.fins }))]))
+  : [{ t: x.name + ' - Shower faucet (' + x.shower + ')', p:0, unit:'', brand:x.name, img:moenImg(x.shower), model:x.shower, fins:x.fins, fkind:'shower' },
+     { t: x.name + ' - Tub/shower faucet (' + x.tub + ')', p:0, unit:'', brand:x.name, img:moenImg(x.tub), model:x.tub, fins:x.fins, fkind:'tub' },
+     ...(x.alt || []).map(([m, d])=>({ t: x.name + ' - ' + d + ' (' + m + ')', p:0, unit:'', brand:x.name, img:moenImg(m), model:m, fins:x.fins, fkind:/tub/i.test(d) ? 'tub' : 'shower' }))]))
   .concat(kind === 'shower' ? SHOWER_HEADS.map(h=>({ t:'Magnetix by Moen - ' + h.t + ' (' + h.model + ')', p:null, unit:'', brand:'Magnetix by Moen',
     note:'goes with any collection, added on top of the shower faucet', img:moenImg(h.model), model:h.model, fins:h.fins, kf:h.kf, side:true, up:true })) : []);
 // the collection picked for a bathroom (its name), or ''
@@ -1589,7 +1589,7 @@ function buildCatalog(cat){
     const std = STD_FIRST[s.bt] || [];
     sec.qs.push({ id, bt:s.bt, num, t:faucPlural(s.bt, sec.id, ({ '168':'Metal Roof', '764':'Finish Attic Room', '768':'Enlarge Attic Room', '790':'Flooring' })[s.bt] || s.t), cc:s.cc, line, room:sec, opt:1, type:'bt', tw, one: std.length > 0 || !!PHOTO_SETS[s.bt] || FAUCET_ONE.includes(FAUCET_KIND[s.bt]) || !!KITCHEN_KIND[s.bt] || s.bt === '522' || TILE_BT.includes(s.bt) || ['263', '303', '343', '218', '460', '538', '545', '728', '140', '152', '526', '600', '640', '608', '701', '740', '764', '766', '768', '182', '248', '724'].includes(s.bt), photo: !!PHOTO_SETS[s.bt] || !!FAUCET_KIND[s.bt] || !!KITCHEN_KIND[s.bt] || s.bt === '522' || TILE_BT.includes(s.bt), want: !!WANT_FIRST[s.bt], vesta: !!(PHOTO_SETS[s.bt] || {}).none, fauc: !!FAUCET_KIND[s.bt] || !!KITCHEN_KIND[s.bt], mix: ['hwset', 'hwset-m', 'hwadd', 'hook'].includes(FAUCET_KIND[s.bt]), v1: PRICING_BT.has(num) || /lot premium/i.test(s.t) ? 1 : 0,
       // shower options: BuilderTrend's "Custom Shower" is left off (owner: a custom item covers it)
-      c:splitChoices(s.bt, [...std.map(t=>({ t, p:0, unit:'' })), ...s.c.filter(c=>!(/^Shower Options/i.test(s.t) && /^custom shower$/i.test(String(c.t).trim())))]).map(c=>({ t:c.t, p:c.p, p0:c.p, grp:c.grp, k:c.k, typed:c.typed, credit:c.credit, nonePick:c.nonePick, side:c.side, rate:c.rate, ft:c.ft, lv:c.lv, mv:c.mv, img:c.img, brand:c.brand, note:c.note, model:c.model, fins:c.fins, disp:c.disp, sub:c.sub, kf:c.kf, up:c.up, kitm:c.kitm, kit:c.kit, gb:c.gb, show:c.show, noimg:c.noimg, txt:c.txt, ph:c.ph,
+      c:splitChoices(s.bt, [...std.map(t=>({ t, p:0, unit:'' })), ...s.c.filter(c=>!(/^Shower Options/i.test(s.t) && /^custom shower$/i.test(String(c.t).trim())))]).map(c=>({ t:c.t, p:c.p, p0:c.p, grp:c.grp, k:c.k, typed:c.typed, credit:c.credit, nonePick:c.nonePick, side:c.side, rate:c.rate, ft:c.ft, lv:c.lv, mv:c.mv, img:c.img, brand:c.brand, note:c.note, model:c.model, fins:c.fins, fkind:c.fkind, disp:c.disp, sub:c.sub, kf:c.kf, up:c.up, kitm:c.kitm, kit:c.kit, gb:c.gb, show:c.show, noimg:c.noimg, txt:c.txt, ph:c.ph,
         ...(!c.img && CHOICE_IMG[s.bt] ? (m=>m ? { ...(m[1] ? { img:MISC + m[1] + '.jpg' } : {}), ...(m[2] ? { spec:m[2] } : {}), ...(m[3] ? { show:m[3] } : {}), ...(m[4] ? { noimg:m[4] } : {}) } : {})(CHOICE_IMG[s.bt].find(([re])=>re.test(String(c.t).trim()))) : {}), unit: c.unit === 'ft' || c.unit === 'sq ft' ? c.unit : c.unit === '' ? '' : /sq\.? ?ft|\/ ?sf\b|per sf/i.test(c.t) ? 'sq ft' : /\blf\b|linear|per ft|\/ ?ft\b/i.test(c.t) ? 'ft' : '' })) });
   });
   /* Basement stairs (owner, 2026-10-19): closed stairs are standard; open stairs cost extra and a basement railing has a preset
@@ -1971,7 +1971,10 @@ const asked = (q, L)=>{
      (tub/shower or TO-3660), or nothing is picked and its default is the standard tub/shower (main / third bath). */
   if(['263', '303', '343'].includes(q.bt) && bathTub(L, q.room.id)) return false;
   // no curtain rod once a shower door is picked for that bath (owner, 2026-12-21)
-  if(['268', '308', '348'].includes(q.bt) && tileShower(L, q.room.id)) return false;   // tile shower comes with a glass door
+  if(['268', '308', '348'].includes(q.bt) && tileShower(L, q.room.id)) return false;
+  // TILE-SHOWER-ONLY QUESTIONS (owner, 2026-12-23: "if what they chose makes another question irrelevant… don't show it"): shower tile,
+  // tile to ceiling / bigger shower, glass wall and half-wall cap only make sense on a tile shower, not a one-piece fiberglass shower or a tub
+  if(['260', '262', '302', '342', '266', '306', '346', '267', '307', '347'].includes(q.bt) && !tileShower(L, q.room.id)) return false;   // tile shower comes with a glass door
   if(['268', '308', '348'].includes(q.bt)){ const d = qById('door_' + q.room.id); if(d && d.c.some((c, i)=>(L.answers[d.id + '#' + i] || {}).qty)) return false; }
   // composite decking is only asked for a deck: a patio-only home doesn't see it
   if(q.bt === '608' && !q.c.some((c, i)=>(L.answers[q.id + '#' + i] || {}).qty)){ const pick = bt=>{ const p = ALL_QS.find(x=>x.bt === bt); return p ? p.c.filter((c, i)=>(L.answers[p.id + '#' + i] || {}).qty).map(c=>c.t).join(' ') : ''; }, got = pick('600') + ' ' + pick('640'); if(/patio/i.test(got) && !/deck/i.test(got)) return false; }
@@ -1986,8 +1989,10 @@ const choicesOf = (q, L)=>{ if(q.id === 'dhfin' && L){ const st = hwStyleOf(L), 
     if(q.fin && q.id !== 'fin_kit'){ const col = faucetOf(faucetCol(L, q.room.id)); if(col) return all.filter(c=>col.fins.includes(FIN_CODE[c.t]) || (L.answers[q.id + '#' + c.i] || {}).qty); }
     return all; }
   if(q.fauc){ const col = faucetCol(L, q.room.id), all = q.c.map((c, i)=>({ ...c, i, ...(c.kf && L ? { p: KADD_BT.includes(q.bt) ? 0 : optPrice(headPriceKey(c, L, q)) } : {}) }));
-    if(!col) return all;
-    const mine = all.filter(c=>c.brand === col || c.up || (L.answers[q.id + '#' + c.i] || {}).qty);
+    // TUB OR SHOWER (owner, 2026-12-23): a bath with a tub only sees tub/shower faucets, a shower-only bath only the shower faucets
+    const tubBath = FAUCET_KIND[q.bt] === 'shower' ? bathTub(L, q.room.id) : null, fits = c=>!c.fkind || tubBath == null || (c.fkind === 'tub') === tubBath;
+    if(!col) return all.filter(c=>fits(c) || (L.answers[q.id + '#' + c.i] || {}).qty);
+    const mine = all.filter(c=>(c.brand === col && fits(c)) || c.up || (L.answers[q.id + '#' + c.i] || {}).qty);
     // towel bars, rings, hooks and the set: the bath's collection first; the other collections' pieces on request (mix and match)
     return q.mix && mixOpen[q.id] ? mine.concat(all.filter(c=>!mine.includes(c))) : mine; }
   if(q.ceil) return q.c.map((c, i)=>({ ...c, i, t: c.ceilAdd ? 'Add a foot of ceiling height' : c.h + "' ceilings (standard height)", p: c.ceilAdd ? ceilFt() : 0 }));
@@ -4289,6 +4294,8 @@ document.addEventListener('click', async e=>{
       if(wq && !c.wood && gdWood(L)){ wq.c.forEach((x, j)=>{ delete L.answers['gdwood#' + j]; }); } }
     if(q.id === 'fdcolor' && c.hex){ a.label = c.short + ' ' + c.num; a.hex = c.hex; a.num = c.num; }
     if(a.qty) L.answers[k] = a; else delete L.answers[k];
+    if(['256', '300', '340'].includes(q.bt) && tg){ const fq = ALL_QS.find(x=>FAUCET_KIND[x.bt] === 'shower' && x.room.id === q.room.id);
+      if(fq){ const tb = bathTub(L, q.room.id); fq.c.forEach((x, j)=>{ if(x.fkind && (x.fkind === 'tub') !== tb) delete L.answers[fq.id + '#' + j]; }); } }   // a tub only takes a tub/shower faucet
     const closeRow = tg && a.qty && q.one && !c.side && !c.unit && !c.txt && !isAllow(q, c) && modeOf() !== 'guide' && qOpen && qOpen.id === q.id;
     if(q.id === 'gdupg'){ const gq = qById('gdstyle'), f = gdUpg(L); if(gq) gq.c.forEach((x, j)=>{ if(gdFam(x) !== f) delete L.answers['gdstyle#' + j]; }); gdAt = null; }
     if(q.id === 'gdwood' && !gdWood(L)){ const cq = qById('gdcolor'); if(cq) cq.c.forEach((x, j)=>{ if(x.wood) delete L.answers['gdcolor#' + j]; }); }
