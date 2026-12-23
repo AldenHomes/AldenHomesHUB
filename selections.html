@@ -1188,6 +1188,7 @@ function patioChoices(bt, list){
   if(bt === '248') return [...list.map(c=>/expand/i.test(c.t) ? { ...c, t:'Expand the first floor footprint (per sq ft)', unit:'sq ft' } : c),
     { t:'Make the first floor smaller (credit per sq ft)', k:'ff-less-sf', p:null, unit:'sq ft' }];
   // pet space (owner, 2026-10-21): just an allowance the rep types (named "…allowance", so isAllow treats it as one)
+  if(bt === '154') return list.map((c, i)=>i === 0 ? { ...c, t:'Add sq ft to the garage depth (per sq ft)', unit:'sq ft' } : c).concat(list[0] ? [{ ...list[0], t:'Add sq ft to the garage width (per sq ft)', unit:'sq ft' }] : []);   // depth and width as separate options (owner, 2026-12-23)
   if(bt === '196') return [{ t:'Pet space allowance', p:0, unit:'' }];
   if(bt === '132') return [{ t:'Custom structural allowance', p:0, unit:'', typed:true }];   // typed dollar allowance (owner, 2026-12-23)
   // fireplaces (owner, 2026-10-21): the 50" linear electric fireplace is a count, not feet ("linear" in its name read as per foot)
