@@ -1203,7 +1203,7 @@ function patioChoices(bt, list){
   // EXTERIOR MATERIALS (owner, 2026-10-27): on the pricing sheet under Exterior — standard as per plan (preset, stdOf), or add stone /
   // add wood as typed allowances (defaults in Home styles → Allowance amounts). BuilderTrend's swap choices (Flexlite / stone ilo …) dropped.
   if(bt === '170') return [{ t:'Add stone allowance', p:0 }, { t:'Add metal wood-like allowance', p:0 }];
-  if(bt === '181') return [{ t:'Additional walkway (per sq ft)', k:'walk-sf', p:null, unit:'sq ft' }, ...list];
+  if(bt === '181') return [{ t:'Additional walkway (per sq ft)', k:'walk-sf', p:null, unit:'sq ft' }, ...list.map(c=>/stamped/i.test(c.t) ? { ...c, t:'Stamped concrete walkway (per sq ft)', k:'walk-stamp-sf', p:null, unit:'sq ft' } : c)];   // stamped priced per sq ft in the back end (owner, 2026-12-23)
   // under-cabinet rope lighting is priced per foot: typed in feet like the other per-foot lines
   if(bt === '514') return list.map(c=>/\(per foot\)/i.test(c.t) ? { ...c, t:c.t.replace(/\(per foot\)/i, '(per linear ft)'), unit:'ft' } : c);
   /* Owner, 2026-10-19: the laundry tub can go in the laundry room instead of the garage (a no-charge pick that moves the question to the
@@ -2635,6 +2635,7 @@ function bathCard(){
     ${row('gd-dblpane','Garage door: double pane glass', 'Haas windows are single pane as standard; this upgrades the garage door windows (price from Shank Door)')}
     ${row('hosebib', 'Additional hose bib, each', 'Exterior section; 2 are standard')}
     ${row('walk-sf', 'Additional walkway, per sq ft', 'Front porch & entrance section')}
+    ${row('walk-stamp-sf', 'Stamped concrete walkway, per sq ft', 'Front porch & entrance section')}
     ${row('bsmt-shed-sf', 'Utility shed in the basement, per sq ft', 'Foundation & basement section')}
     ${row('metal-roof-sf', 'Additional metal roof, per sq ft', 'Exterior section, Metal Roof question')}
     ${row('found-brick-sf', 'Exposed foundation: brick, per sq ft', 'Foundation section')}
@@ -3023,7 +3024,7 @@ const NONE_BT = ['132', '146', '164', '176', '178', '179', '183', '185', '190', 
    default (not printed; nothing to order). Lines not listed here fall back to "Standard". Front door (231) and stair railing (724) still have
    two standards with no preset until the office says which one is the default. */
 const DEF_LABEL = { '130':'Standard Superior Wall texture', '136':'Unfinished basement', '138':'No basement bathroom', '147':'None', '153':'None',
-  '154':'Standard garage size', '156':'No laundry tub', '168':'As per plan', '170':'As per plan', '180':'Standard front porch', '181':'Standard concrete walkway',
+  '154':'Standard garage size', '156':'No laundry tub', '168':'As per plan', '170':'As per plan', '180':'Standard front porch', '181':'As per plan',
   '184':'Standard shingle roof', '188':'Electric dryer hookup', '193':'None', '194':'Standard shelving', '196':'None', '200':'Standard interior doors',
   '206':'None', '207':'None', '208':'None', '220':'White trim', '224':'None', '236':'None', '246':'Standard flat ceilings', '248':'Standard footprint',
   '274':'Standard toilet seat', '314':'Standard toilet seat', '354':'Standard toilet seat', '380':'Standard toilet seat', '280':'None', '320':'None', '360':'None',
