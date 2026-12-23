@@ -1965,7 +1965,8 @@ const encPicked = L=>{ const q = ALL_QS.find(x=>x.bt === '232'), i = q ? pickedI
 const encIdx = L=>{ const q = qById('enccolor'), i = q ? pickedIdx(q, L) : -1; if(!q || i >= 0) return i; const f = qById('dhfin'), j = f ? pickedIdx(f, L) : -1; return j < 0 ? -1 : q.c.findIndex(c=>c.code === f.c[j].code); };   // picked, else the interior finish
 function encStd(L){ const q = qById('enccolor'), f = qById('dhfin'), j = f ? pickedIdx(f, L) : -1; if(j < 0) return { label:'Matches the interior door handles (not picked yet)' };
   const i = q.c.findIndex(c=>c.code === f.c[j].code); return i < 0 ? null : { label:q.c[i].trim + ' · ' + q.c[i].show + ' (matches the interior doors)', idx:i }; }   // null = not made in that finish, so one has to be chosen
-const stdOf = (q, L)=>q.id === 'enccolor' ? encStd(L) : q.bt === '232' ? { label:fdhLabel(L), idx:0, order:true, orderLabel:fdhLabel(L) } : q.id === 'gdupg' && gdSV(L) ? { label:'Haas SelectView door with one column of glass (standard on this home)' } : q.id === 'pdoor' ? { label:'Standard door slab' } : /^door_/.test(q.id) && L && tileShower(L, q.room.id) ? { label:tileDoorLabel(L, q.room.id), order:true }
+const WH_MODEL = '';   // the plumber's standard electric water heater model, once the office has it; prints after the name
+const stdOf = (q, L)=>q.bt === '480' ? { label:'Standard electric water heater' + (WH_MODEL ? ' — ' + WH_MODEL : ''), order:true } : q.id === 'enccolor' ? encStd(L) : q.bt === '232' ? { label:fdhLabel(L), idx:0, order:true, orderLabel:fdhLabel(L) } : q.id === 'gdupg' && gdSV(L) ? { label:'Haas SelectView door with one column of glass (standard on this home)' } : q.id === 'pdoor' ? { label:'Standard door slab' } : /^door_/.test(q.id) && L && tileShower(L, q.room.id) ? { label:tileDoorLabel(L, q.room.id), order:true }
   : q.bt === '432' && smartIncl(L) ? { label:'Lutron Caseta smart package, 5 scenes (included)', order:true }
   : q.bt === '564' ? { label:'None' }
   : q.bt === '523' ? (bsStd(L) ? { label:'Standard backsplash', order:true } : { label:'None' }) : stdOf0(q, L);
@@ -2336,7 +2337,7 @@ function lines(L){
         const c = so.idx >= 0 ? q.c[so.idx] : null;   // a default that isn't one of the choices (sump pit) prints its own label
         if(q.bt === '150'){ const pq = ALL_QS.find(x=>x.bt === '780') || q;   // the painted garage prints under Interior Paint (owner, 2026-12-03)
           out.push({ key:q.id + '#std', q:pq, where:'', label:'Garage painted — same color as the house interior', price:0, cost:0, std:true, count:1 }); }
-        else if(c || so.idx === undefined) out.push({ key:q.id + '#' + (c ? so.idx : 'std'), q, where:'', qn:['256', '300', '340', '460', '538', ...TOILET_BT].includes(q.bt) ? '1' : MIR_BT.includes(q.bt) ? String(perBath(q, L)) : '', label:so.orderLabel || (c ? (isPlate(q, c) ? plateName(q, L) : c.show || c.t) + (c.spec ? ' — ' + c.spec : '') + (TOILET_BT.includes(q.bt) ? lineExtra(q, L) : '') : so.label), price:0, cost:0, std:true, count:1 });
+        else if(c || so.idx === undefined) out.push({ key:q.id + '#' + (c ? so.idx : 'std'), q, where:'', qn:['256', '300', '340', '460', '480', '538', ...TOILET_BT].includes(q.bt) ? '1' : MIR_BT.includes(q.bt) ? String(perBath(q, L)) : '', label:so.orderLabel || (c ? (isPlate(q, c) ? plateName(q, L) : c.show || c.t) + (c.spec ? ' — ' + c.spec : '') + (TOILET_BT.includes(q.bt) ? lineExtra(q, L) : '') : so.label), price:0, cost:0, std:true, count:1 });
       }
       if(planOk(q, L) && perPlan(q, L) && !pickedOn(q, L)) out.push({ key:'plan:' + q.id, q, where:'', label:planLabel(q, L), price:0, cost:0, std:true, count:1 });
       if(isGdStdQ(q) && gdStdOf(q, L)) out.push({ key:'gdstd:' + q.id, q, where:'', title:'Garage Door Size', label:'Standard ' + gdStdOf(q, L), price:0, cost:0, std:false });   // its own row, not an 'Upgrade…' note (owner, 2026-12-03)
@@ -3348,7 +3349,7 @@ const DEF_LABEL = { '130':'Standard Superior Wall texture', '136':'Unfinished ba
   '384':'Standard faucet (style picked at selections)', '520':'Standard faucet (style picked at selections)',
   '282':'Standard hardware set (style picked at selections)', '322':'Standard hardware set (style picked at selections)', '362':'Standard hardware set (style picked at selections)',
   '388':'Standard hardware set (style picked at selections)', '420':'Standard lighting', '424':'None', '426':'None', '446':'None', '450':'Energy Star (standard)',
-  '480':'Standard water heater', '500':'Standard cabinets and countertops', '514':'None', '516':'Electric range (no gas line)', '523':'None',
+  '480':'Standard electric water heater', '500':'Standard cabinets and countertops', '514':'None', '516':'Electric range (no gas line)', '523':'None',
   '550':'No fireplace', '552':'None', '553':'None', '554':'None', '556':'None', '558':'None', '560':'None', '600':'Standard patio', '606':'Plain concrete',
   '610':'None', '612':'None', '616':"Standard 6' sliding patio door", '618':'None', '620':'None', '622':'None', '640':'None', '642':'None', '644':'Flat ceiling',
   '660':'None', '664':'Standard screened walls', '666':'Flat ceiling', '672':'None', '676':'Flat ceiling', '684':'None', '688':'Standard walls', '690':'Flat ceiling',
