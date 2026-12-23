@@ -975,14 +975,14 @@ const MISC = 'selection-photos/misc/';
 const TOILET_IMG = [[/^standard toilet$/i, 'toilet-grn31102', 'Gerber Banner GRN31102 · round front, standard height'],
   [/^toilet elongated vortens$/i, 'toilet-grn31212', 'Gerber Banner GRN31212 · standard height', 'Elongated toilet, standard height'],
   [/^toilet 18'' elongated vortens$/i, 'toilet-grn31218', 'Gerber Banner ErgoHeight GRN31218 · comfort height (ADA)', 'Elongated toilet, comfort height'],
-  [/kohler persuade/i, 'toilet-k6355', 'Kohler K-6355-0 · comfort height, elongated, dual flush, white', 'Kohler Persuade Curv']];
+  [/kohler persuade/i, 'toilet-k6355', 'Kohler K-6355-0 · comfort height, elongated, dual flush', 'Kohler Persuade Curv']];
 const SHOWER_IMG = [[/^standard shower$/i, 'shower-aker-s60', 'Aker S-60 · one-piece fiberglass shower, 60" x 35½", two seats'],
   [/^standard tub\/shower$/i, 'tubshower-aker-ts6032', 'Aker TS6032 · one-piece tub/shower, 60" x 32"'],
   [/^aker 16034stts/i, 'shower-aker-16034stts', 'Aker 16034STTS · AcrylX one-piece shower, center drain, 60" x 35¼" x 81¼", white · 6-8 week lead time, non-returnable', 'One-piece shower, subway tile look'],
   [/^aker to-3660 tub with fiberglass/i, 'tub-aker-to3660-fgwalls', 'Aker TO-3660 AFR alcove tub 141353-000-002-501, 60" x 36" · fiberglass walls · 6 week lead time', 'Tub with fiberglass walls'],
   [/^aker to-3660 tub with tile walls/i, 'tub-aker-to3660', 'Aker TO-3660 AFR alcove tub 141353-000-002-501, 60" x 36" · tile walls 3x5 to 7 ft', 'Tub with tile walls'],
   [/^aker to-3660 tub with 18/i, 'tub-aker-to3660-tile18', 'Aker TO-3660 AFR alcove tub 141353-000-002-501, 60" x 36" · 18" tile surround', 'Tub with 18" tile surround']];
-const MIRROR_IMG = [[/^std\. mirror:?$/i, 'mirror-plate-one', 'Frameless plate mirror held with clips', 'Standard mirror'], [/rectangle mirror - black/i, 'mirror-black-rectangle'], [/rectangle mirror - gold/i, 'mirror-gold-rectangle'], [/rectangle mirror - silver/i, 'mirror-silver-rectangle'],
+const MIRROR_IMG = [[/^std\. mirror:?$/i, 'mirror-plate-one', 'Frameless, held with clips', 'Standard plate mirror'], [/rectangle mirror - black/i, 'mirror-black-rectangle'], [/rectangle mirror - gold/i, 'mirror-gold-rectangle'], [/rectangle mirror - silver/i, 'mirror-silver-rectangle'],
   [/round mirror - gold/i, 'mirror-gold-round'], [/round mirror - silver/i, 'mirror-silver-round'], [/round mirror - black/i, 'mirror-black-round']];
 // only the master bath has two sinks (owner, 2026-12-23): the other baths' standard mirror shows one sink with one mirror
 const MIRROR_IMG1 = MIRROR_IMG.map(x=>x[1] === 'mirror-plate-one' ? [x[0], 'mirror-plate-single', ...x.slice(2)] : x);
@@ -1129,6 +1129,9 @@ const faucPlural = (bt, room, t)=>lavCount(room) < 2 ? t : FAUCET_KIND[bt] === '
    " × 2" and in the vendors' Qty column. A mirror's price is each, so two mirrors charge twice (owner); a faucet's price is for the bath. */
 const MIR_BT = ['277', '317', '357', '383'];
 const priceMult = (q, L)=>q.bt === '277' ? perBath(q, L) : 1;
+const plateName = (q, L)=>L && perBath(q, L) > 1 ? 'Two standard plate mirrors' : 'Standard plate mirror';   // worded this way on every sheet (owner, 2026-12-23)
+const isPlate = (q, c)=>MIR_BT.includes(q.bt) && /^std. mirror/i.test(c.t);
+const TOILET_BT = ['273', '313', '353', '379'];
 const perBath = (q, L)=>FAUCET_KIND[q.bt] === 'lav' ? lavCount(q.room.id) : q.bt === '277' && (L.answers['mmirror#1'] || {}).qty ? 2 : 1;
 const lavPicked = (L, room)=>ALL_QS.some(q=>FAUCET_KIND[q.bt] === 'lav' && q.room.id === room && q.c.some((c, i)=>(L.answers[q.id + '#' + i] || {}).qty));
 const faucetCol = (L, rid)=>{ const q = ALL_QS.find(x=>x.id === 'col_' + rid); if(!q) return ''; const i = q.c.findIndex((c, j)=>(L.answers[q.id + '#' + j] || {}).qty); return i >= 0 ? q.c[i].t : ''; };
@@ -1864,8 +1867,8 @@ function buildCatalog(cat){
         { t:'Wrought iron pickets', k:'spindle-iron', p:null, unit:'' }] }); } }
   /* SMART LOCK COLOR (owner, 2026-12-23): asked once the Schlage Encode smart lock is picked (BT 232); matches the interior door finish unless
      another is chosen. Schlage makes the Encode deadbolt (BE489) in these five; photos = Schlage's Century trim. */
-  { const w = SECTIONS.flatMap(r=>r.qs).find(q=>q.bt === '232'); if(w){ const sec = w.room; sec.qs.splice(sec.qs.indexOf(w) + 1, 0, { id:'enccolor', bt:'', num:w.num, t:'Smart Lock Color', cc:w.cc, line:'', room:sec, opt:1, type:'bt', v1:0, one:true, photo:true,
-      c:['h619', 'h622', 'h716', 'h625', 'h608'].map(k=>({ t:HW_FIN[k][0], show:HW_FIN[k][0], code:k, p:0, unit:'', brand:'Schlage Encode smart lock', img:'selection-photos/hardware/schlage-encode-' + k.slice(1) + '.jpg' })) }); } }
+  { const w = SECTIONS.flatMap(r=>r.qs).find(q=>q.bt === '232'); if(w){ const sec = w.room; sec.qs.splice(sec.qs.indexOf(w) + 1, 0, { id:'enccolor', bt:'', num:w.num, t:'Smart Lock Style & Color', cc:w.cc, line:'', room:sec, opt:1, type:'bt', v1:0, one:true, photo:true,
+      c:[['Century', 'CEN', '', 1], ['Camelot', 'CAM', 'cam-', 0], ['Greenwich', 'GRW', 'grw-', 1]].flatMap(([n, m, f, brass])=>['h619', 'h622', 'h716', 'h625', ...(brass ? ['h608'] : [])].map(k=>({ t:n + ' - ' + HW_FIN[k][0], show:HW_FIN[k][0], code:k, trim:n, encPart:'BE489WB' + m + k.slice(1), p:0, unit:'', brand:n, img:'selection-photos/hardware/schlage-encode-' + f + k.slice(1) + '.jpg' }))) }); } }   // Century first, so it is the preset shape
   /* ALL TILE IN FLOORING (owner, 2026-12-23): the Shower Tile cards and Backsplash Tile are asked, and printed, in the Flooring section, after
      Flooring by Room. `bath` remembers whose shower it is. */
   { const at0 = SECTIONS.find(r=>r.qs.some(q=>q.id === 'b790r'));
@@ -1961,7 +1964,7 @@ const fdhLabel = L=>{ const st = hwStyleOf(L), fq = qById('dhfin'), i = fq ? pic
 const encPicked = L=>{ const q = ALL_QS.find(x=>x.bt === '232'), i = q ? pickedIdx(q, L) : -1; return i >= 0 && /smart lock/i.test(q.c[i].t); };
 const encIdx = L=>{ const q = qById('enccolor'), i = q ? pickedIdx(q, L) : -1; if(!q || i >= 0) return i; const f = qById('dhfin'), j = f ? pickedIdx(f, L) : -1; return j < 0 ? -1 : q.c.findIndex(c=>c.code === f.c[j].code); };   // picked, else the interior finish
 function encStd(L){ const q = qById('enccolor'), f = qById('dhfin'), j = f ? pickedIdx(f, L) : -1; if(j < 0) return { label:'Matches the interior door handles (not picked yet)' };
-  const i = q.c.findIndex(c=>c.code === f.c[j].code); return i < 0 ? null : { label:q.c[i].t + ' (matches the interior doors)', idx:i }; }   // null = not made in that finish, so one has to be chosen
+  const i = q.c.findIndex(c=>c.code === f.c[j].code); return i < 0 ? null : { label:q.c[i].trim + ' · ' + q.c[i].show + ' (matches the interior doors)', idx:i }; }   // null = not made in that finish, so one has to be chosen
 const stdOf = (q, L)=>q.id === 'enccolor' ? encStd(L) : q.bt === '232' ? { label:fdhLabel(L), idx:0, order:true, orderLabel:fdhLabel(L) } : q.id === 'gdupg' && gdSV(L) ? { label:'Haas SelectView door with one column of glass (standard on this home)' } : q.id === 'pdoor' ? { label:'Standard door slab' } : /^door_/.test(q.id) && L && tileShower(L, q.room.id) ? { label:tileDoorLabel(L, q.room.id), order:true }
   : q.bt === '432' && smartIncl(L) ? { label:'Lutron Caseta smart package, 5 scenes (included)', order:true }
   : q.bt === '564' ? { label:'None' }
@@ -1969,9 +1972,9 @@ const stdOf = (q, L)=>q.id === 'enccolor' ? encStd(L) : q.bt === '232' ? { label
 const stdOf0 = (q, L)=>mmPorch(q, L) ? { label:'L10 composite front porch', idx: q.c.findIndex(c=>/l10/i.test(c.t)), order:true, orderLabel:'L10 composite front porch (Mountain Meadows standard)' } : compPorch(q, L) ? { label:'Composite front porch', order:true } : q.bt === '182' ? { label:'Standard concrete porch', order:true } : q.bt === '160' ? { label:'No glass' } /* owner, 2026-12-02 */ : DEF_ID[q.id] ? { label:DEF_ID[q.id] } : q.id === 'gdupg' ? { label:'Standard Haas door (style picked at selections)' } : q.id === 'gdwood' ? { label:'Standard colors (picked at selections)' } : q.bt === '134' || NONE_BT.includes(q.bt) || q.id === 'kadd' ? { label: NONE_LABEL[q.bt] || 'None' } /* owner, 2026-12-02: default None, not 'As per plan' */ : q.bt === '152' ? { label:'No man door', idx:2 }
   : q.bt === '256' ? { label:'Standard shower', idx: q.c.findIndex(c=>c.t === 'Standard shower'), order:true }
   : ['300', '340'].includes(q.bt) ? { label:'Standard tub/shower', idx: q.c.findIndex(c=>c.t === 'Standard tub/shower'), order:true } : q.id === 'gdstyle' ? { label:q.c[gdList(L)[0]].t, idx:gdList(L)[0], order:true } : q.id === 'gdcolor' && (gdWood(L) || gdSV(L)) ? null   /* no standard colour on the Forge / Cyber / West collections: the buyer picks (owner, 2026-12-23) */ : q.id === 'gdcolor' ? { label:GD_STD_COLOR, idx:q.c.findIndex(c=>c.t === GD_STD_COLOR), order:true } : q.ceil ? { label: ceilStd(L) + "' ceilings (standard height)", idx: q.c.findIndex(c=>c.h === ceilStd(L)) } : q.fin ? { label:'Chrome' }
-  : q.one && /toilet/i.test(q.t) ? { label:'Standard toilet', idx: q.c.findIndex(c=>c.t === 'Standard toilet') }
+  : q.one && /toilet/i.test(q.t) ? { label:'Standard toilet', idx: q.c.findIndex(c=>c.t === 'Standard toilet'), order:TOILET_BT.includes(q.bt) }
   : q.one && /^shower faucet/i.test(q.t) ? { label:'Standard shower faucet', idx: q.c.findIndex(c=>c.t === 'Standard shower faucet') }
-  : ['277', '317', '357', '383'].includes(q.bt) ? { label:'Standard mirror', idx: q.c.findIndex(c=>/^std. mirror/i.test(c.t)), order:true }   /* prints even when left alone: the closet shelving crew (code 59) installs the frameless mirrors (owner, 2026-12-23) */
+  : ['277', '317', '357', '383'].includes(q.bt) ? { label:plateName(q, L), idx: q.c.findIndex(c=>/^std. mirror/i.test(c.t)), order:true }   /* prints even when left alone: the closet shelving crew (code 59) installs the frameless mirrors (owner, 2026-12-23) */
   : q.bsmtStair ? { label:'Unfinished basement stairs', idx: q.c.findIndex(c=>c.t === 'Unfinished basement stairs') }
   : q.bt === '720' ? { label:'Standard box carpet', idx: q.c.findIndex(c=>c.t === 'Standard box carpet') }
   : q.bt === '518' ? { label:'4 wire shelves', keep:true }
@@ -2190,7 +2193,8 @@ const isLotPrem = q=>!q.num && /lot premium/i.test(q.t);
 function lineExtra(q, L){
   const pick = id=>{ const x = ALL_QS.find(y=>y.id === id || y.bt === id), i = x ? pickedIdx(x, L) : -1; return i >= 0 ? x.c[i].t : ''; };
   if(q.id === 'dhstyle'){ const f = pick('dhfin'); return f ? ' · ' + f : ''; }
-  if(q.bt === '232' && encPicked(L)){ const i = encIdx(L), f = pick('dhfin'); return i >= 0 ? ' · ' + qById('enccolor').c[i].t : f ? ' · color to be chosen' : ' · color matches the interior door handles (not picked yet)'; }
+  if(TOILET_BT.includes(q.bt)) return ' · white';
+  if(q.bt === '232' && encPicked(L)){ const i = encIdx(L), f = pick('dhfin'); const e = i >= 0 ? qById('enccolor').c[i] : null; return e ? ' · ' + e.trim + ' shape · ' + e.show + ' · order ' + e.encPart : f ? ' · color to be chosen' : ' · color matches the interior door handles (not picked yet)'; }
   if(/^door_/.test(q.id)) return ' · ' + FIN_LABEL[bathFin(L, q.room.id)] + ' finish';   // the shower door follows the bath's fixture finish
   if(q.bt === '208'){ const tc = String((L.answers['btrack#0'] || {}).label || '').trim(); return (pick('210') ? ' · hidden track' : '') + (tc ? ' · track color: ' + tc : '') + (pick('212') ? ' · dark color' : ''); }
   return '';
@@ -2324,7 +2328,7 @@ function lines(L){
       if(c.mv) return;   // "move the tub": the tub prints under the room it goes in, and vendors get its place (owner, 2026-12-23)
       if((c.t === 'None' || c.t === 'No stone') && q.room.id === 'ext') return;   // "None" picked in Exterior isn't printed (owner, 2026-12-02)   // nothing to build or order, so it stays off the sheets (owner, 2026-12-02)
       out.push({ key:k, q, where:'', place:q.bt === '156' ? (tubMoved(q, L) ? 'goes in the laundry room' : 'goes in the garage') : '', qn:c.txt || q.parts || q.col || /\b(color|finish|size|style|glass)\b/i.test(q.t) && !c.unit ? '' : c.unit ? a.qty.toLocaleString('en-US') + ' ' + c.unit : isAllow(q, c) ? '' : String(a.qty * perBath(q, L)),
-        label:(q.col && FAUCET_COUNT[q.room.id] && !lavPicked(L, q.room.id) ? c.t + ' — ' + FAUCET_COUNT[q.room.id] : q.ceil ? ceilLabel(L, c, a.qty) : (q.fauc || q.sh || c.gb) && (c.model || c.kit) ? orderLabel(q, c, L) : q.bt === '232' && i === 0 ? fdhLabel(L) : q.id === 'fdcolor' ? 'Benjamin Moore ' + (a.label || '(name to come)') : c.txt ? c.t + ': ' + (a.label || '') : q.id === 'fdstyle' && c.model ? fdLabel(c, L) : q.id === 'idstyle' ? idLabel(c, L) : c.gbFin ? gbLabel(q, c, L) : c.hwFin ? hwLabel(c, L) : c.spec ? (c.show || c.t) + ' — ' + c.spec : c.t) + (c.unit ? ' · ' + a.qty.toLocaleString('en-US') + ' ' + c.unit : a.qty * perBath(q, L) > 1 && !c.ceilAdd ? ' × ' + a.qty * perBath(q, L) : '') + lineExtra(q, L), price:a.price * a.qty * priceMult(q, L), cost:0, std:false, count:a.qty, tbd: c.kf ? optPrice(headPriceKey(c, L, q)) == null : c.k ? optPrice(c.k) == null : c.ceilAdd ? ceilFt() == null : c.p == null });
+        label:(q.col && FAUCET_COUNT[q.room.id] && !lavPicked(L, q.room.id) ? c.t + ' — ' + FAUCET_COUNT[q.room.id] : q.ceil ? ceilLabel(L, c, a.qty) : (q.fauc || q.sh || c.gb) && (c.model || c.kit) ? orderLabel(q, c, L) : q.bt === '232' && i === 0 ? fdhLabel(L) : q.id === 'fdcolor' ? 'Benjamin Moore ' + (a.label || '(name to come)') : c.txt ? c.t + ': ' + (a.label || '') : q.id === 'fdstyle' && c.model ? fdLabel(c, L) : q.id === 'idstyle' ? idLabel(c, L) : c.gbFin ? gbLabel(q, c, L) : c.hwFin ? hwLabel(c, L) : isPlate(q, c) ? plateName(q, L) + ' — ' + c.spec : c.spec ? (c.show || c.t) + ' — ' + c.spec : c.t) + (c.unit ? ' · ' + a.qty.toLocaleString('en-US') + ' ' + c.unit : a.qty * perBath(q, L) > 1 && !c.ceilAdd && !isPlate(q, c) ? ' × ' + a.qty * perBath(q, L) : '') + lineExtra(q, L), price:a.price * a.qty * priceMult(q, L), cost:0, std:false, count:a.qty, tbd: c.kf ? optPrice(headPriceKey(c, L, q)) == null : c.k ? optPrice(c.k) == null : c.ceilAdd ? ceilFt() == null : c.p == null });
       });
       if(q.roomFloor) out.push(...frLines(q, L));
       const so = stdOf(q, L);
@@ -2332,7 +2336,7 @@ function lines(L){
         const c = so.idx >= 0 ? q.c[so.idx] : null;   // a default that isn't one of the choices (sump pit) prints its own label
         if(q.bt === '150'){ const pq = ALL_QS.find(x=>x.bt === '780') || q;   // the painted garage prints under Interior Paint (owner, 2026-12-03)
           out.push({ key:q.id + '#std', q:pq, where:'', label:'Garage painted — same color as the house interior', price:0, cost:0, std:true, count:1 }); }
-        else if(c || so.idx === undefined) out.push({ key:q.id + '#' + (c ? so.idx : 'std'), q, where:'', qn:['256', '300', '340', '460', '538'].includes(q.bt) ? '1' : MIR_BT.includes(q.bt) ? String(perBath(q, L)) : '', label:so.orderLabel || (c ? (c.show || c.t) + (c.spec ? ' — ' + c.spec : '') + (MIR_BT.includes(q.bt) && perBath(q, L) > 1 ? ' × ' + perBath(q, L) : '') : so.label), price:0, cost:0, std:true, count:1 });
+        else if(c || so.idx === undefined) out.push({ key:q.id + '#' + (c ? so.idx : 'std'), q, where:'', qn:['256', '300', '340', '460', '538', ...TOILET_BT].includes(q.bt) ? '1' : MIR_BT.includes(q.bt) ? String(perBath(q, L)) : '', label:so.orderLabel || (c ? (isPlate(q, c) ? plateName(q, L) : c.show || c.t) + (c.spec ? ' — ' + c.spec : '') + (TOILET_BT.includes(q.bt) ? lineExtra(q, L) : '') : so.label), price:0, cost:0, std:true, count:1 });
       }
       if(planOk(q, L) && perPlan(q, L) && !pickedOn(q, L)) out.push({ key:'plan:' + q.id, q, where:'', label:planLabel(q, L), price:0, cost:0, std:true, count:1 });
       if(isGdStdQ(q) && gdStdOf(q, L)) out.push({ key:'gdstd:' + q.id, q, where:'', title:'Garage Door Size', label:'Standard ' + gdStdOf(q, L), price:0, cost:0, std:false });   // its own row, not an 'Upgrade…' note (owner, 2026-12-03)
@@ -3426,7 +3430,7 @@ function qAns(q, L){
   if(isIncl(q, L)) return { t:'Included with the ' + (L.model || 'home'), incl:true };
   const shown = choicesOf(q, L), got = shown.filter(c=>(L.answers[q.id + '#' + c.i] || {}).qty), cu = L.custom.filter(c=>c.q === q.id);
   if(got.length || cu.length){
-    const parts = got.map(c=>{ const a = L.answers[q.id + '#' + c.i]; let t = pn(c.show || c.t);
+    const parts = got.map(c=>{ const a = L.answers[q.id + '#' + c.i]; let t = pn((c.trim ? c.trim + ' · ' : '') + (c.show || c.t));
       if(c.txt && a.label) t = t.replace(/[:\s]+$/, '') + ': ' + a.label; else if(q.id === 'fdcolor' && a.label) t = 'Benjamin Moore ' + a.label;
       if(c.unit && !c.rate) t += ' · ' + a.qty + ' ' + c.unit; else if(c.rate) t += ' · ' + a.qty + ' sq ft'; else if(a.qty > 1) t += ' × ' + a.qty;
       return t; }).concat(cu.map(c=>c.desc + (c.pending ? ' (needs a price)' : '')));
