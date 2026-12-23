@@ -1188,6 +1188,7 @@ function patioChoices(bt, list){
   if(bt === '248') return [...list.map(c=>/expand/i.test(c.t) ? { ...c, t:'Expand the first floor footprint (per sq ft)', unit:'sq ft' } : c),
     { t:'Make the first floor smaller (credit per sq ft)', k:'ff-less-sf', p:null, unit:'sq ft' }];
   // pet space (owner, 2026-10-21): just an allowance the rep types (named "…allowance", so isAllow treats it as one)
+  if(bt === '206') return list.concat([{ t:'No pocket doors', p:0, unit:'', nonePick:true }]);   // default As per plan, None as a choice (owner, 2026-12-23)
   if(bt === '200') return list.filter(c=>!/^style:?$/i.test(String(c.t).trim())).map(c=>/^door credit/i.test(String(c.t).trim()) ? { ...c, t:'Door credit (each)', p:-125, unit:'' } : c);   // $125 credit per door; style is picked at Selections (owner, 2026-12-23)
   if(bt === '168') return [{ t:'Additional metal roof (per sq ft)', k:'metal-roof-sf', p:null, unit:'sq ft' }];   // priced in Other option prices (owner, 2026-12-23)
   if(bt === '154') return list.map((c, i)=>i === 0 ? { ...c, t:'Add sq ft to the garage depth (per sq ft)', unit:'sq ft' } : c).concat(list[0] ? [{ ...list[0], t:'Add sq ft to the garage width (per sq ft)', unit:'sq ft' }] : []);   // depth and width as separate options (owner, 2026-12-23)
@@ -1588,7 +1589,7 @@ function buildCatalog(cat){
     const std = STD_FIRST[s.bt] || [];
     sec.qs.push({ id, bt:s.bt, num, t:faucPlural(s.bt, sec.id, ({ '168':'Metal Roof', '764':'Finish Attic Room', '768':'Enlarge Attic Room', '790':'Flooring' })[s.bt] || s.t), cc:s.cc, line, room:sec, opt:1, type:'bt', tw, one: std.length > 0 || !!PHOTO_SETS[s.bt] || FAUCET_ONE.includes(FAUCET_KIND[s.bt]) || !!KITCHEN_KIND[s.bt] || s.bt === '522' || TILE_BT.includes(s.bt) || ['263', '303', '343', '218', '460', '538', '545', '728', '140', '152', '526', '600', '640', '608', '701', '740', '764', '766', '768', '182', '248', '724'].includes(s.bt), photo: !!PHOTO_SETS[s.bt] || !!FAUCET_KIND[s.bt] || !!KITCHEN_KIND[s.bt] || s.bt === '522' || TILE_BT.includes(s.bt), want: !!WANT_FIRST[s.bt], vesta: !!(PHOTO_SETS[s.bt] || {}).none, fauc: !!FAUCET_KIND[s.bt] || !!KITCHEN_KIND[s.bt], mix: ['hwset', 'hwset-m', 'hwadd', 'hook'].includes(FAUCET_KIND[s.bt]), v1: PRICING_BT.has(num) || /lot premium/i.test(s.t) ? 1 : 0,
       // shower options: BuilderTrend's "Custom Shower" is left off (owner: a custom item covers it)
-      c:splitChoices(s.bt, [...std.map(t=>({ t, p:0, unit:'' })), ...s.c.filter(c=>!(/^Shower Options/i.test(s.t) && /^custom shower$/i.test(String(c.t).trim())))]).map(c=>({ t:c.t, p:c.p, p0:c.p, grp:c.grp, k:c.k, typed:c.typed, credit:c.credit, side:c.side, rate:c.rate, ft:c.ft, lv:c.lv, mv:c.mv, img:c.img, brand:c.brand, note:c.note, model:c.model, fins:c.fins, disp:c.disp, sub:c.sub, kf:c.kf, up:c.up, kitm:c.kitm, kit:c.kit, gb:c.gb, show:c.show, noimg:c.noimg, txt:c.txt, ph:c.ph,
+      c:splitChoices(s.bt, [...std.map(t=>({ t, p:0, unit:'' })), ...s.c.filter(c=>!(/^Shower Options/i.test(s.t) && /^custom shower$/i.test(String(c.t).trim())))]).map(c=>({ t:c.t, p:c.p, p0:c.p, grp:c.grp, k:c.k, typed:c.typed, credit:c.credit, nonePick:c.nonePick, side:c.side, rate:c.rate, ft:c.ft, lv:c.lv, mv:c.mv, img:c.img, brand:c.brand, note:c.note, model:c.model, fins:c.fins, disp:c.disp, sub:c.sub, kf:c.kf, up:c.up, kitm:c.kitm, kit:c.kit, gb:c.gb, show:c.show, noimg:c.noimg, txt:c.txt, ph:c.ph,
         ...(!c.img && CHOICE_IMG[s.bt] ? (m=>m ? { ...(m[1] ? { img:MISC + m[1] + '.jpg' } : {}), ...(m[2] ? { spec:m[2] } : {}), ...(m[3] ? { show:m[3] } : {}), ...(m[4] ? { noimg:m[4] } : {}) } : {})(CHOICE_IMG[s.bt].find(([re])=>re.test(String(c.t).trim()))) : {}), unit: c.unit === 'ft' || c.unit === 'sq ft' ? c.unit : c.unit === '' ? '' : /sq\.? ?ft|\/ ?sf\b|per sf/i.test(c.t) ? 'sq ft' : /\blf\b|linear|per ft|\/ ?ft\b/i.test(c.t) ? 'ft' : '' })) });
   });
   /* Basement stairs (owner, 2026-10-19): closed stairs are standard; open stairs cost extra and a basement railing has a preset
@@ -3031,7 +3032,7 @@ const NONE_BT = ['132', '146', '164', '176', '178', '179', '183', '185', '190', 
 const DEF_LABEL = { '130':'Standard Superior Wall texture', '136':'Unfinished basement', '138':'No basement bathroom', '147':'None', '153':'None',
   '154':'Standard garage size', '156':'No laundry tub', '168':'As per plan', '170':'As per plan', '180':'Standard front porch', '181':'As per plan',
   '184':'Standard shingle roof', '188':'Electric dryer hookup', '193':'None', '194':'Standard shelving', '196':'None', '200':'Standard interior doors',
-  '206':'None', '207':'None', '208':'None', '220':'White trim', '224':'None', '236':'None', '246':'Standard flat ceilings', '248':'Standard footprint',
+  '206':'As per plan', '207':'None', '208':'None', '220':'White trim', '224':'None', '236':'None', '246':'Standard flat ceilings', '248':'Standard footprint',
   '274':'Standard toilet seat', '314':'Standard toilet seat', '354':'Standard toilet seat', '380':'Standard toilet seat', '280':'None', '320':'None', '360':'None',
   '278':'Standard faucet (style picked at selections)', '318':'Standard faucet (style picked at selections)', '358':'Standard faucet (style picked at selections)',
   '384':'Standard faucet (style picked at selections)', '520':'Standard faucet (style picked at selections)',
@@ -4274,6 +4275,7 @@ document.addEventListener('click', async e=>{
     if(q.id === 'fdstyle' && a.qty && tg) setTimeout(()=>askGlass(L), 0);
     if(q.id === 'gdstyle' && tg && a.qty && gdFam(c) !== gdUpg(L)){ const uq = qById('gdupg');   // the door's kind goes on the pricing sheet
       if(uq){ uq.c.forEach((x, j)=>{ delete L.answers['gdupg#' + j]; }); const j = uq.c.findIndex(x=>x.fam === gdFam(c)); if(j >= 0) L.answers['gdupg#' + j] = { qty:1, price:choicePrice(uq, j, L) }; markOwn(L, uq); } }
+    if(q.bt === '206' && tg && a.qty) q.c.forEach((x, j)=>{ if(j !== Number(k.split('#')[1]) && !!x.nonePick !== !!c.nonePick) delete L.answers[q.id + '#' + j]; });   // No pocket doors and a pocket door can't both be on
     if(q.id === 'gdcolor' && tg && a.qty){ const wq = qById('gdwood');
       if(wq && c.wood && !gdWood(L)){ L.answers['gdwood#0'] = { qty:1, price:choicePrice(wq, 0, L) }; markOwn(L, wq); }
       if(wq && !c.wood && gdWood(L)){ wq.c.forEach((x, j)=>{ delete L.answers['gdwood#' + j]; }); } }
