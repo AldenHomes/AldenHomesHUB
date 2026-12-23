@@ -1746,6 +1746,10 @@ function buildCatalog(cat){
       sec.qs.splice(at + 1, 0, { ...q, id:'bsmt720', num:146, t:'Basement Stairs', bsmtStair:true,
         c:[...q.c.map(c=>c.t === 'Standard box carpet' ? { ...c, t:'Unfinished basement stairs', p:0 } : { ...c }),
           { t:'Carpet stairs', k:'bsmt-carpet', p:null, unit:'' }] }); } }   // carpet (owner, 2026-12-03), at the end so picks keep their place; price on the server
+  // stair carpet style, typed at Selections when the steps are carpet (owner, 2026-12-23; see stairCarpet); b720t also lands on the Carpet job
+  { const sec = SECTIONS.find(r=>r.id === 'stairs'), at = sec ? sec.qs.findIndex(q=>q.id === 'bsmt720') : -1;
+    if(at >= 0) sec.qs.splice(at + 1, 0, { id:'b720t', bt:'', num:720, t:'Stair Carpet Style', cc:sec.qs[at].cc, line:'', room:sec, opt:1, type:'bt', v1:0, one:true,
+      c:[{ t:'Stair carpet style', p:0, unit:'', txt:true, ph:'Type the carpet style and color' }] }); }
   /* SPINDLE TYPE (owner, 2026-12-21): Selections side, Stairs section, right after the stair railing. Round / square no charge; cable, metal
      tube and wrought iron pickets are priced on the server (k keys, Home styles → Every price / Other option prices; unset = price to come). */
   { const sec = SECTIONS.find(r=>r.id === 'stairs'), rail = sec ? sec.qs.findIndex(q=>q.bt === '726') : -1, r0 = sec ? sec.qs.findIndex(q=>q.bt === '724') : -1, at = rail >= 0 ? rail : r0;
@@ -1894,6 +1898,9 @@ const isForge = L=>!!L && /^forge/i.test(L.model || '');
 // its own collection here. The tile itself is typed at Selections (b523t), asked whenever the home has a backsplash (standard, bought or allowance).
 const bsStd = L=>!!L && (isForge(L) || (!!L.line && L.line !== 'ALDEN'));
 const bsHas = L=>!!L && (bsStd(L) || ALL_QS.some(q=>(q.bt === '523' || q.bt === '524') && (!q.line || q.line === vl(L)) && q.c.some((c, i)=>(L.answers[q.id + '#' + i] || {}).qty)));
+// carpet on the steps: the main stairs left at (or set to) Standard box carpet, or carpet picked for the basement stairs
+const stairCarpet = L=>{ if(!L) return false; const on = (id, re)=>{ const q = qById(id); return !!q && asked(q, L) && q.c.some((c, i)=>re.test(c.t) && (L.answers[id + '#' + i] || {}).qty); };
+  const m = qById('b720'); return (!!m && asked(m, L) && (on('b720', /carpet/i) || !on('b720', /./))) || on('bsmt720', /carpet/i); };
 const smartIncl = L=>!!L && (L.line === 'MCC' || ['CL', 'A6', 'AW'].includes(String(L.dev || '').toUpperCase()));
 const metalPorch = L=>!!L && (L.line === 'MCC' || isForge(L) || ['A6', 'AW'].includes(String(L.dev || '').toUpperCase()));
 /* Pictures of the primed doors (owner, 2026-12-21: "add the primed door pictures… if they look different"): Reeb's own drawings from its
@@ -1989,6 +1996,7 @@ const ROOM_OF = { '662':'660', '664':'660', '666':'660', '668':'660', '674':'672
 const asked = (q, L)=>{
   if(ROOM_OF[q.bt]){ const rq = ALL_QS.find(x=>x.bt === ROOM_OF[q.bt]); if(rq && !isIncl(rq, L) && !rq.c.some((c, i)=>(L.answers[rq.id + '#' + i] || {}).qty)) return false; }
   if(q.id === 'b790t'){ const w = ALL_QS.find(x=>x.bt === '790'), i = w ? w.c.findIndex(c=>c.ft === 'tile') : -1; if(i < 0 || !(L.answers[w.id + '#' + i] || {}).qty) return false; }
+  if(q.id === 'b720t' && !stairCarpet(L)) return false;
   if(q.id === 'b523t' && !bsHas(L)) return false;   // no backsplash, no tile to pick
   if(q.bt === '157') return false;   // Laundry Tub Faucet not asked (owner, 2026-12-23)
   if(q.bt === '467') return false;   // Humidifier not asked: every home gets one now (owner, 2026-12-23)
@@ -3196,7 +3204,7 @@ function qAns(q, L){
 // NEEDS TO BE CHOSEN vs OPTION (owner, 2026-12-23): on the Selections side a question with no pick and no default is either something the
 // buyer must pick (a style or colour: mirror, siding colour…) → red "Needs to be chosen", or an extra they may add (surge protector, extra
 // outlets, custom lines) → yellow "Option". Extra = add / custom / misc / upgrade in the title, a single choice, or every choice costs money.
-const SEL_NEED = ['fdcolor', '260', 'b523t', 'b790t'], SEL_OPT = ['204'];   // by question id or BT number: front door colour + master shower tile must be chosen; interior door details are extras
+const SEL_NEED = ['fdcolor', '260', 'b523t', 'b790t', 'b720t'], SEL_OPT = ['204'];   // by question id or BT number: front door colour + master shower tile must be chosen; interior door details are extras
 function qOptional(q, L){
   if(SEL_NEED.includes(q.id) || SEL_NEED.includes(q.bt)) return false;
   if(SEL_OPT.includes(q.id) || SEL_OPT.includes(q.bt)) return true;
