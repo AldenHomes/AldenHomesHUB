@@ -1110,7 +1110,7 @@ const PANTRY_DROP = /^(number of pantry shelves:?|add't wire pantry shelves)$/i;
    (they're moving to LVP Level 10 as standard, but not yet). Prices come from the sheet's main table, priced over that basic level. */
 const FLOOR_TYPES = [{ key:'lvp', t:'LVP', levels:[10, 20, 30, 40] }, { key:'vinyl', t:'Vinyl', levels:[10, 30, 40, 50] },
   { key:'hw', t:'Hardwood', levels:[20, 30, 40, 50, 60] }, { key:'carpet', t:'Carpet', levels:[10, 20, 30] },
-  { key:'io', t:'Indoor/outdoor carpet', levels:[10, 20] }, { key:'tile', t:'Tile', levels:[] }];
+  { key:'io', t:'Indoor/outdoor carpet', levels:[10, 20] }, { key:'tile', t:'Tile floor', levels:[] }];
 let floorPick = { type:'lvp', level:10 };
 /* STANDARD FLOORING PER HOME (owner, 2026-11-11: "sometimes the standard on some homes is level 10"): Office view has "Standard flooring
    for this home" on the Flooring question — Vinyl / carpet (default) or LVP Level 10, kept as answers.floorstd = { label:'lvp10' }.
@@ -1180,7 +1180,8 @@ function patioChoices(bt, list){
      from the calculator); tile is typed in sq ft at a price per sq ft typed on the sheet (c.rate). BT's "Estimate 1-3" go. */
   if(bt === '790') return FLOOR_TYPES.flatMap(ft=>ft.levels.length
       ? ft.levels.map(n=>({ t:ft.t + ' Level ' + n, k:'floor-' + ft.key + n, p:null, unit:'sq ft', ft:ft.key, lv:n }))
-      : [{ t:ft.t, p:0, unit:'sq ft', rate:true, ft:ft.key, lv:0 }]).concat([{ t:'Flooring colors', p:0, unit:'', txt:true, side:true, ph:'e.g. LVP – Coastal Oak, carpet – Gray Mist' }]);
+      : [{ t:ft.t, k:'floor-' + ft.key, p:null, unit:'sq ft', ft:ft.key, lv:0 }])   // tile floor: one price per sq ft from the back end, 'floor-tile' (owner, 2026-12-23)
+     .concat([{ t:'Flooring colors', p:0, unit:'', txt:true, side:true, ph:'e.g. LVP – Coastal Oak, carpet – Gray Mist' }]);
   /* Hose bibs (owner, 2026-10-21): 2 are standard at no charge (stdOf, kept); each one more is a set price (OPT_PRICES 'hosebib', on the
      server), counted with + / -. BuilderTrend's two lines (custom placement of the 2nd, a 3rd at a bundled price) give way to it. */
   if(bt === '175') return [{ t:'Additional hose bib (each)', k:'hosebib', p:null, unit:'' }];
@@ -1632,6 +1633,9 @@ function buildCatalog(cat){
         { id:'fdglass', bt:'', num:231, t:'Front Door Glass', cc:32, line:'', room:sec, opt:1, type:'bt', v1:0, one:true, after:['fdstyle'],
           c:[{ t:'XE Satin Etch glass', p:0, unit:'' }, { t:'Clear glass', p:0, unit:'' }] },
         { id:'fdcolor', bt:'', num:231, t:'Front Door Color (Benjamin Moore)', cc:60, line:'', room:sec, opt:1, type:'bt', v1:0, one:true, door:true, c:paintChoices() }); } }
+  // floor tile style, typed at Selections once a tile floor area is on the sheet (owner, 2026-12-23); b790t also lands on the Hard Floors job
+  { const w = SECTIONS.flatMap(r=>r.qs).find(q=>q.bt === '790'); if(w){ const sec = w.room; sec.qs.splice(sec.qs.indexOf(w) + 1, 0, { id:'b790t', bt:'', num:790, t:'Floor Tile Style', cc:w.cc, line:'', room:sec, opt:1, type:'bt', v1:0, one:true,
+      c:[{ t:'Floor tile style', p:0, unit:'', txt:true, ph:'Type the tile style, color and size' }] }); } }
   // backsplash tile, typed (owner, 2026-12-23); the id b523t also lands on the schedule's Backsplash job (SEL_FOR_TASK 'q:b523')
   { const w = SECTIONS.flatMap(r=>r.qs).find(q=>q.bt === '523'); if(w){ const sec = w.room; sec.qs.splice(sec.qs.indexOf(w) + 1, 0, { id:'b523t', bt:'', num:523, t:'Backsplash Tile', cc:w.cc, line:'', room:sec, opt:1, type:'bt', v1:0, one:true,
       c:[{ t:'Backsplash tile', p:0, unit:'', txt:true, ph:'Type the tile color or kind' }] }); } }
@@ -1984,6 +1988,7 @@ const tubMoved = (q, L)=>{ const i = q.c.findIndex(c=>c.mv); return i >= 0 && !!
 const ROOM_OF = { '662':'660', '664':'660', '666':'660', '668':'660', '674':'672', '676':'672', '678':'672', '680':'672', '686':'684', '688':'684', '690':'684', '694':'684' };
 const asked = (q, L)=>{
   if(ROOM_OF[q.bt]){ const rq = ALL_QS.find(x=>x.bt === ROOM_OF[q.bt]); if(rq && !isIncl(rq, L) && !rq.c.some((c, i)=>(L.answers[rq.id + '#' + i] || {}).qty)) return false; }
+  if(q.id === 'b790t'){ const w = ALL_QS.find(x=>x.bt === '790'), i = w ? w.c.findIndex(c=>c.ft === 'tile') : -1; if(i < 0 || !(L.answers[w.id + '#' + i] || {}).qty) return false; }
   if(q.id === 'b523t' && !bsHas(L)) return false;   // no backsplash, no tile to pick
   if(q.bt === '157') return false;   // Laundry Tub Faucet not asked (owner, 2026-12-23)
   if(q.bt === '467') return false;   // Humidifier not asked: every home gets one now (owner, 2026-12-23)
@@ -2694,6 +2699,7 @@ function bathCard(){
     ${row('gd-dblpane','Garage door: double pane glass', 'Haas windows are single pane as standard; this upgrades the garage door windows (price from Shank Door)')}
     ${row('hosebib', 'Additional hose bib, each', 'Exterior section; 2 are standard')}
     ${row('walk-sf', 'Additional walkway, per sq ft', 'Front porch & entrance section')}
+    ${row('floor-tile', 'Tile floor, per sq ft', 'Flooring section')}
     ${row('wh-gas', 'Water heater adder: gas water heater', 'Heating, water & central vac section')}
     ${row('wh-tankless', 'Water heater adder: gas tankless water heater', 'Heating, water & central vac section')}
     ${row('walk-stamp-sf', 'Stamped concrete walkway, per sq ft', 'Front porch & entrance section')}
@@ -3190,7 +3196,7 @@ function qAns(q, L){
 // NEEDS TO BE CHOSEN vs OPTION (owner, 2026-12-23): on the Selections side a question with no pick and no default is either something the
 // buyer must pick (a style or colour: mirror, siding colour…) → red "Needs to be chosen", or an extra they may add (surge protector, extra
 // outlets, custom lines) → yellow "Option". Extra = add / custom / misc / upgrade in the title, a single choice, or every choice costs money.
-const SEL_NEED = ['fdcolor', '260', 'b523t'], SEL_OPT = ['204'];   // by question id or BT number: front door colour + master shower tile must be chosen; interior door details are extras
+const SEL_NEED = ['fdcolor', '260', 'b523t', 'b790t'], SEL_OPT = ['204'];   // by question id or BT number: front door colour + master shower tile must be chosen; interior door details are extras
 function qOptional(q, L){
   if(SEL_NEED.includes(q.id) || SEL_NEED.includes(q.bt)) return false;
   if(SEL_OPT.includes(q.id) || SEL_OPT.includes(q.bt)) return true;
