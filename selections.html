@@ -1188,7 +1188,7 @@ function patioChoices(bt, list){
   /* Interior paint (owner, 2026-10-19): flat ceiling / flat walls is the standard at no charge (stdOf); the two paint upgrades are per
      sq ft (one or the other, grp 'paint'; BT's "wal" spelt out); "Paint color change" stays a flat price and is a side add. */
   if(bt === '780') return list.map(c=>/color change/i.test(c.t) ? { ...c, side:true }
-    : { ...c, t:String(c.t).replace(/\bwal\b/i, 'walls') + ' (per sq ft)', unit:'sq ft', grp:'paint' });
+    : { ...c, t:(/eggshell/i.test(c.t) ? 'Level 20 paint: washable eggshell walls, white flat ceilings' : 'Level 10 paint: flat walls, white flat ceilings') + ' (per sq ft)', unit:'sq ft', grp:'paint' });
   /* Flooring (owner, 2026-10-19, from the office's "FLOORING Master Sheet" calculator): LVP Level 10 on the first floor and all baths
      is standard at no charge (stdOf, kept while upgrades are added for parts of the house); LVP Levels 20-40 and carpet Levels 10-30
      are typed in sq ft at per-sq-ft prices set in the back end (OPT_PRICES 'floor-…', kept on the server, worked out
@@ -1648,6 +1648,17 @@ function buildCatalog(cat){
         { id:'fdglass', bt:'', num:231, t:'Front Door Glass', cc:32, line:'', room:sec, opt:1, type:'bt', v1:0, one:true, after:['fdstyle'],
           c:[{ t:'XE Satin Etch glass', p:0, unit:'' }, { t:'Clear glass', p:0, unit:'' }] },
         { id:'fdcolor', bt:'', num:231, t:'Front Door Color (Benjamin Moore)', cc:60, line:'', room:sec, opt:1, type:'bt', v1:0, one:true, door:true, c:paintChoices() }); } }
+  /* PAINT COLORS (owner, 2026-12-23, the old paper sheet's Paint box): the level is bought at Pricing (BT 780), so this card shows only that
+     level's boxes. Trim starts as White (unless the trim colour upgrade, BT 220, was bought) and the doors as the trim colour. `dflt` = a box's
+     preset text (not stored; prints once the card is started). Cost code 60 → the painter. */
+  { const w = SECTIONS.flatMap(r=>r.qs).find(q=>q.bt === '780'); if(w){ const sec = w.room, lvl = L=>paintLevel(L); sec.qs.splice(sec.qs.indexOf(w) + 1, 0, { id:'b780c', bt:'', num:780, t:'Paint Colors', cc:60, line:'', room:sec, opt:1, type:'bt', v1:0, one:false, parts:true,
+      vis:(q, c, L)=>!c.when || c.when(L), topNote:L=>['Standard paint: walls and ceilings the same flat color throughout. Trim is semi-gloss, one color throughout.', 'Level 10 paint: walls flat, ceilings white flat. Trim is semi-gloss, one color throughout.', 'Level 20 paint: walls washable eggshell, two colors included, ceilings white flat. Trim is semi-gloss, one color throughout.'][lvl(L)],
+      c:[{ t:'Wall color', p:0, unit:'', txt:true, ph:'Type the paint color', part:'wall color' },
+        { t:'Second wall color', p:0, unit:'', txt:true, ph:'Color and which rooms (optional)', when:L=>lvl(L) === 2 }, { t:'Trim color', p:0, unit:'', txt:true, ph:'Type the trim color', part:'trim color', trimCol:true, dflt:L=>boughtRe(L, ['220'], /./) ? '' : 'White' },
+        { t:'Interior door color', p:0, unit:'', txt:true, ph:'Type the door color', part:'door color', dflt:()=>'Same as trim' }, { t:'Added color', p:0, unit:'', txt:true, ph:'Color and where it goes', part:'added color', when:L=>boughtRe(L, ['780'], /color change/i) }] }); } }
+  // PANTRY DOOR (owner, 2026-12-23, from the paper sheet): on Pricing because glass costs extra — the same price as Interior Door's glass door upgrade
+  { const w = SECTIONS.flatMap(r=>r.qs).find(q=>q.bt === '200'), g = w && w.c.find(c=>/glass door/i.test(c.t)); if(w){ const sec = w.room, p = g ? g.p : null; sec.qs.splice(sec.qs.indexOf(w) + 1, 0, { id:'pdoor', bt:'', num:200, t:'Pantry Door', cc:w.cc, line:'', room:sec, opt:1, type:'bt', v1:1, one:true,
+      c:[{ t:'Clear glass pantry door', p, p0:p, unit:'' }, { t:'Obscure glass pantry door', p, p0:p, unit:'' }] }); } }
   // flooring by room (see frHtml); b790r lands on the Hard Floors and Carpet jobs. It takes the place of Floor Tile Style and the "Flooring colors" box
   { const w = SECTIONS.flatMap(r=>r.qs).find(q=>q.bt === '790'); if(w){ const sec = w.room; sec.qs.splice(sec.qs.indexOf(w) + 1, 0, { id:'b790r', bt:'', num:790, t:'Flooring by Room', cc:w.cc, line:'', room:sec, opt:1, type:'bt', v1:0, one:false, roomFloor:true, c:[] }); } }
   // floor tile style, typed at Selections once a tile floor area is on the sheet (owner, 2026-12-23); b790t also lands on the Hard Floors job
@@ -1881,7 +1892,7 @@ const mmPorch = (q, L)=>q.bt === '182' && !!L && L.dev === 'MM' && (!q.line || q
    the only choice there is a typed credit for a plain concrete porch (MCC also keeps BT's L10 upgrade). Every other home: default "Standard
    concrete porch" (printed) with the upgrade-to-composite choices. Mountain Meadows (mmPorch) keeps its own L10 rule first. */
 const compPorch = (q, L)=>q.bt === '182' && !!L && !mmPorch(q, L) && (!q.line || q.line === vl(L)) && (L.line === 'MCC' || /^forge/i.test(L.model || ''));
-const stdOf = (q, L)=>/^door_/.test(q.id) && L && tileShower(L, q.room.id) ? { label:tileDoorLabel(L, q.room.id), order:true }
+const stdOf = (q, L)=>q.id === 'pdoor' ? { label:'Standard door slab' } : /^door_/.test(q.id) && L && tileShower(L, q.room.id) ? { label:tileDoorLabel(L, q.room.id), order:true }
   : q.bt === '432' && smartIncl(L) ? { label:'Lutron Caseta smart package, 5 scenes (included)', order:true }
   : q.bt === '564' ? { label:'None' }
   : q.bt === '523' ? (bsStd(L) ? { label:'Standard backsplash', order:true } : { label:'None' }) : stdOf0(q, L);
@@ -1907,7 +1918,7 @@ const stdOf0 = (q, L)=>mmPorch(q, L) ? { label:'L10 composite front porch', idx:
   : q.bt === '150' ? { label:'Painted garage', order:true }   // garage paint (owner, 2026-12-03): painted is the default; prints in the Paint section (lines())
   : q.bt === '140' ? { label:'Sump pit', order:true }   // sump (owner, 2026-12-02): pit preset, pump or in-ground basement replace it
   : q.bt === '128' ? { label:"8' basement walls (standard height)" }   // foundation walls (owner, 2026-11-11): 8' preset, 9' / 10' are upgrades
-  : q.bt === '780' ? { label:'Interior paint - flat ceiling/flat walls' }
+  : q.bt === '780' ? { label:'Standard paint: walls and ceilings one flat color throughout', order:true }
   : q.bt === '790' ? { label: floorL10(L) ? 'LVP Level 10 (standard for this home)' : 'Standard flooring (vinyl / carpet)', keep:true }
   : q.bt === '175' ? { label:'2 standard hose bibs', keep:true }
   : q.bt === '184' && metalPorch(L) ? { label:'Metal front porch roof (standard on this home)', order:true }
@@ -1920,7 +1931,7 @@ const stdOf0 = (q, L)=>mmPorch(q, L) ? { label:'L10 composite front porch', idx:
    a choice with `txt` is a text box, saved as { qty:1, price:0, label } through the same handler as the front door colour (data-bm-name),
    printed "Name: what was typed". They're `side` so a one-pick question keeps them. */
 function txtRow(q, c, L, lock){
-  const k = q.id + '#' + c.i, v = (L.answers[k] || {}).label || '';
+  const k = q.id + '#' + c.i, v = (L.answers[k] || {}).label || (c.dflt && c.dflt(L)) || '';
   return `<div class="cho ${v ? 'on' : ''}"><span class="ct">${esc(c.t)}</span><input type="text" data-bm-name="${esc(k)}" value="${esc(v)}" placeholder="${esc(c.ph || 'Type it here')}" style="flex:1 1 220px;min-width:0" ${lock ? 'disabled' : ''}></div>`;
 }
 // FRONT DOOR 8' (owner, 2026-12-03): an 8' front door's part number has an 8 after the S (S4816 -> S84816)
@@ -1963,6 +1974,7 @@ const idNote = L=>{
 function bathTub(L, rid){ const so = ALL_QS.find(x=>['256', '300', '340'].includes(x.bt) && x.room.id === rid); if(!so || !L) return false;
   const i = so.c.findIndex((c, j)=>(L.answers[so.id + '#' + j] || {}).qty); if(i >= 0) return /tub/i.test(so.c[i].t);
   const d = stdOf(so, L); return !!d && /tub/i.test(d.label || ''); }
+const paintLevel = L=>boughtRe(L, ['780'], /eggshell/i) ? 2 : boughtRe(L, ['780'], /white flat|flat white/i) ? 1 : 0;
 // what each tile card shows (see SHOWER TILE in buildCatalog)
 const tileDirs = pre=>['Straight', 'Diagonal', 'Brick', 'Thirds'].map((d, i)=>({ t:pre + ' direction: ' + d.toLowerCase(), show:d, p:0, unit:'', grp:'dir', part:'direction', ...(i ? {} : { head:'Tile direction' }) }));
 const bathPick = (L, rid)=>{ const so = ALL_QS.find(x=>['256', '300', '340'].includes(x.bt) && x.room.id === rid), j = so ? so.c.findIndex((c, j)=>(L.answers[so.id + '#' + j] || {}).qty && !c.side) : -1; return j < 0 ? '' : so.c[j].t; };
@@ -1977,7 +1989,7 @@ function tileVis(q, c, L){
   if(c.grp === 'ht') return !tub && !ALL_QS.some(x=>['262', '302', '342'].includes(x.bt) && x.room.id === q.room.id && x.c.some((y, i)=>/ceiling/i.test(y.t) && (L.answers[x.id + '#' + i] || {}).qty));
   return true;
 }
-const partsLeft = (q, L)=>{ const vis = choicesOf(q, L).filter(c=>c.part); return [...new Set(vis.map(c=>c.part))].filter(p=>!vis.some(c=>c.part === p && (L.answers[q.id + '#' + c.i] || {}).qty)); };
+const partsLeft = (q, L)=>{ const vis = choicesOf(q, L).filter(c=>c.part); return [...new Set(vis.map(c=>c.part))].filter(p=>!vis.some(c=>c.part === p && ((L.answers[q.id + '#' + c.i] || {}).qty || (c.dflt && c.dflt(L))))); };
 // TILE SHOWER → FRAMELESS DOOR INCLUDED (owner, 2026-12-23): a tile shower picked in a bath's Shower Options comes with a frameless
 // shower door, in the colour of that bath's faucets — so the Shower Door question shows it as the included default and asks nothing.
 function tileShower(L, rid){ const so = ALL_QS.find(x=>['256', '300', '340'].includes(x.bt) && x.room.id === rid); if(!so || !L) return false;
@@ -2142,6 +2154,7 @@ const asked = (q, L)=>{
 };
 // the basement line lists every home style: show only this home's, when there is one
 const choicesOf = (q, L)=>{ if(q.bt === '790' && L) return q.c.map((c, i)=>({ ...c, i })).filter(c=>!c.txt || (L.answers[q.id + '#' + c.i] || {}).qty);   // "Flooring colors" only where already typed
+  if(q.bt === '218' && L) return q.c.map((c, i)=>({ ...c, i })).filter(c=>!/^trim color/i.test(c.t) || (L.answers[q.id + '#' + c.i] || {}).qty);   // the trim colour is typed in Paint Colors now
   if(q.vis && L) return q.c.map((c, i)=>({ ...c, i })).filter(c=>q.vis(q, c, L));
   if(q.id === 'dhfin' && L){ const st = hwStyleOf(L), all = q.c.map((c, i)=>({ ...c, i, ...(st && st.fins.includes(c.code) ? { sub:hwParts(st.model, c.code) } : {}) })); return st ? all.filter(c=>st.fins.includes(c.code) || (L.answers['dhfin#' + c.i] || {}).qty) : all; }
   if(q.opts){ const all = q.c.map((c, i)=>({ ...c, i, p:optPrice(c.k) }));
@@ -2210,7 +2223,9 @@ function lines(L){
     r.qs.forEach(q=>{ if(ALWAYS_ORDER[q.bt] && !q.line){ out.push({ key:q.id + '#std', q, where:'', label:ALWAYS_ORDER[q.bt], price:0, cost:0, std:true, count:1 }); return; }
       if(!asked(q, L)) return;
       q.c.forEach((c, i)=>{
-      const k = q.id + '#' + i, a = L.answers[k]; if(!a || !a.qty) return;
+      const k = q.id + '#' + i, a = L.answers[k];
+      if((!a || !a.qty) && c.dflt && c.dflt(L) && q.c.some((x, j)=>(L.answers[q.id + '#' + j] || {}).qty)){ out.push({ key:k, q, where:'', label:c.t + ': ' + c.dflt(L), price:0, cost:0, std:false, count:1 }); return; }   // a preset box
+      if(!a || !a.qty) return;
       if(q.vis && !q.vis(q, c, L)) return;   // a tile detail that no longer applies
       if(/^no man door/i.test(c.t)) return;
       if((c.t === 'None' || c.t === 'No stone') && q.room.id === 'ext') return;   // "None" picked in Exterior isn't printed (owner, 2026-12-02)   // nothing to build or order, so it stays off the sheets (owner, 2026-12-02)
@@ -2309,7 +2324,7 @@ function prow(q, L, force){
   // Selections side: an "as per plan" default isn't preset — they keep it on purpose or pick something (see perPlan)
   const selPlan = tab === 'full' && perPlan(q, L), planOn = selPlan && planOk(q, L) && !pickedOn(q, L);
   const planRow = selPlan ? `<div class="cho std ${planOn ? 'on' : ''}"><span class="ct"><b>${esc(pn(planLabel(q, L)))}</b>${planOn ? '' : '<span class="q-sub" style="display:block;margin:2px 0 0">Left as per plan at pricing. Keep it, or pick a choice below.</span>'}</span><span class="nochg">No charge</span>${planOn ? '<span class="stdmark">&#10003; Kept as per plan</span>' : `<button type="button" class="tog" data-plan="${esc(q.id)}" ${lock ? 'disabled' : ''}>Keep as per plan</button>`}</div>` : '';
-  const rows = q.roomFloor ? frHtml(q, L, lock) : q.gdoor ? garageStage(q, L, lock) : q.door ? doorStage(q, L, lock) : q.photo ? photoGrid(q, L, lock) : (std ? (selPlan ? planRow : stdRow(q, L, std, stdActive, lock)) : '') + (q.bt === '790' ? floorRows(q, L, lock) + choicesOf(q, L).filter(c=>c.txt).map(c=>txtRow(q, c, L, lock)).join('') : choicesOf(q, L).filter(c=>!std || c.i !== std.idx).map(c=>{
+  const rows = (q.topNote ? `<div class="q-sub" style="margin-bottom:8px">${esc(q.topNote(L))}</div>` : '') + (q.roomFloor ? frHtml(q, L, lock) : q.gdoor ? garageStage(q, L, lock) : q.door ? doorStage(q, L, lock) : q.photo ? photoGrid(q, L, lock) : (std ? (selPlan ? planRow : stdRow(q, L, std, stdActive, lock)) : '') + (q.bt === '790' ? floorRows(q, L, lock) + choicesOf(q, L).filter(c=>c.txt).map(c=>txtRow(q, c, L, lock)).join('') : choicesOf(q, L).filter(c=>!std || c.i !== std.idx).map(c=>{
     const k = q.id + '#' + c.i, a = L.answers[k], n = a ? a.qty : 0, p = a ? a.price : c.p;
     const price = view === 'customer' ? '' : c.ceil ? '<span class="cp tbd">extra · add it on Pricing</span>' : c.p == null && !a ? '<span class="cp tbd">price to come</span>' : `<span class="cp">${p ? (p < 0 ? '− ' + money2(-p) + ' credit' : '+ ' + money2(p)) : 'no charge'}${c.unit ? ' / ' + c.unit : ''}</span>`;
     if(c.txt) return (c.head ? `<div class="cho-head">${esc(c.head)}</div>` : '') + txtRow(q, c, L, lock);
@@ -2331,7 +2346,7 @@ function prow(q, L, force){
       : (n && (c.ceilAdd || !(q.one || q.opts || q.ceil || q.nostep || c.side || c.grp)) ? `<div class="stepper"><button type="button" data-bt-step="${esc(k)}" data-d="-1" ${lock ? 'disabled' : ''}>&minus;</button><span>${n}</span><button type="button" data-bt-step="${esc(k)}" data-d="1" ${lock ? 'disabled' : ''}>+</button></div>` : '')
         + `<button type="button" class="tog" data-bt-tog="${esc(k)}" ${lock ? 'disabled' : ''}>${n ? '&#10003; Added' : 'Add'}</button>`;
     return (c.head ? `<div class="cho-head">${esc(c.head)}</div>` : '') + `<div class="cho ${n ? 'on' : ''} ${flashKey === k ? 'flash' : ''}">${c.img ? `<button type="button" class="cho-img" data-photo-view="${esc(k)}" title="See it bigger"><img src="${esc(c.img)}" alt="${esc(pn(c.t))}" loading="lazy"></button>` : ''}<span class="ct">${esc(pn(c.show || c.t))}${c.spec ? `<small class="cho-spec">${esc(pn(c.spec))}</small>` : ''}</span>${price}${ctl}</div>`;
-  }).join(''));
+  }).join('')));
   const isOpen = force || openSel.has(q.id), shown = choicesOf(q, L);
   const stdNote = q.fin && q.id !== 'fin_kit' ? '<div class="q-sub">The finish covers the shower door, faucets and hardware in this bathroom.</div>' : '';
   const autoNow = q.tw && !L.answers['own:' + q.id] && shown.some(c=>(L.answers[q.id + '#' + c.i] || {}).auto);
@@ -3028,6 +3043,7 @@ function nrChecks(L, k){
     if(q.bt === '534' && q.c.some((c, i)=>!c.txt && (L.answers[q.id + '#' + i] || {}).qty) && q.c.every((c, i)=>!c.txt || !((L.answers[q.id + '#' + i] || {}).label || '').trim())) must.push({ t:'Air switch: type the color', room:r.id, q:q.id });
     if(q.id === 'gdcolor' && gdWood(L) && !q.c.some((c, i)=>c.wood && (L.answers[q.id + '#' + i] || {}).qty)) must.push({ t:'Garage door color: pick the wood look', room:r.id, q:q.id }); }));
   if(k === 'full') SECTIONS.forEach(r=>r.qs.forEach(q=>{ if(perPlan(q, L) && askedFor(q, L, true) && !planOk(q, L) && !pickedOn(q, L)) must.push({ t:qTitle(q) + ': keep as per plan or pick one', room:r.id, q:q.id }); }));
+  if(k === 'full'){ const q = qById('b780c'), i = q ? q.c.findIndex(c=>c.trimCol) : -1, v = q ? String((L.answers[q.id + '#' + i] || {}).label || '') : ''; if(v && !/white/i.test(v) && !boughtRe(L, ['220'], /./)) soft.push({ t:'Trim color other than white costs extra, add it on Pricing (Doors & trim)', room:q.room.id, q:q.id }); }
   if(k === 'full') SECTIONS.forEach(r=>r.qs.forEach(q=>{ if(q.vis && asked(q, L) && choicesOf(q, L).some(c=>c.ceil && (L.answers[q.id + '#' + c.i] || {}).qty)) soft.push({ t:qTitle(q) + ': tile to the ceiling costs extra, add it on Pricing', room:r.id, q:q.id }); }));
   const seen = nrSeen(L, k); nrList(L, k).forEach(x=>{ if(!seen.includes(x.id)) soft.push({ t:x.name + ' not looked at yet', room:x.id, q:'' }); });
   return { must, soft };
@@ -3331,7 +3347,7 @@ function qAns(q, L){
 // NEEDS TO BE CHOSEN vs OPTION (owner, 2026-12-23): on the Selections side a question with no pick and no default is either something the
 // buyer must pick (a style or colour: mirror, siding colour…) → red "Needs to be chosen", or an extra they may add (surge protector, extra
 // outlets, custom lines) → yellow "Option". Extra = add / custom / misc / upgrade in the title, a single choice, or every choice costs money.
-const SEL_NEED = ['fdcolor', 'b523w', 'b523x', 'b523y', 'b523t', 'b790t', 'b720t'], SEL_OPT = ['204'];   // by question id or BT number: front door colour + master shower tile must be chosen; interior door details are extras
+const SEL_NEED = ['fdcolor', 'b780c', 'b523w', 'b523x', 'b523y', 'b523t', 'b790t', 'b720t'], SEL_OPT = ['204'];   // by question id or BT number: front door colour + master shower tile must be chosen; interior door details are extras
 function qOptional(q, L){
   if(SEL_NEED.includes(q.id) || SEL_NEED.includes(q.bt)) return false;
   if(SEL_OPT.includes(q.id) || SEL_OPT.includes(q.bt)) return true;
@@ -3834,7 +3850,7 @@ function sign(L){
    Download PDF keeps the links clickable (html2pdf adds them); the link is also printed as text for paper. */
 const DRAFT_PARTS = [
   ['Outside', ['b171','cornerpost','compsiding','b173','b174','vesta','shakes','stone','caststone','roof','standseam','fascia','soffit','spouting','b700','b701','b231','fdstyle','fdglass','fdcolor','b236','b232','b152','gdstyle','gdcolor','b160m','ttcolor','b610','railstyle','b616']],
-  ['Inside', ['b218','b220','wcasing','b200','idstyle','b212','dhstyle','dhfin','b780','b562','b728','b724','b790','b500','fin_kit','fin_mbath','fin_bath2','fin_bath3','fin_powder','tubclr_mbath','tubclr_bath2','tubclr_bath3']]];
+  ['Inside', ['b218','b220','wcasing','b200','idstyle','b212','dhstyle','dhfin','b780','b780c','pdoor','b562','b728','b724','b790','b500','fin_kit','fin_mbath','fin_bath2','fin_bath3','fin_powder','tubclr_mbath','tubclr_bath2','tubclr_bath3']]];
 const BM_CODE = /\b(?:HC|OC|AF|CSP|CC|CW|AC|2\d{3})-?\d{1,3}\b/i;
 function drafterLink(q, l){
   const t = (l && l.label) || '', id = q.id;
