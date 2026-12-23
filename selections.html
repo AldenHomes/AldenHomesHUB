@@ -1862,6 +1862,10 @@ function buildCatalog(cat){
         { t:'Round spindles', p:0, unit:'' }, { t:'Square spindles', p:0, unit:'' },
         { t:'Cable railing', k:'spindle-cable', p:null, unit:'' }, { t:'Metal tube spindles', k:'spindle-tube', p:null, unit:'' },
         { t:'Wrought iron pickets', k:'spindle-iron', p:null, unit:'' }] }); } }
+  /* SMART LOCK COLOR (owner, 2026-12-23): asked once the Schlage Encode smart lock is picked (BT 232); matches the interior door finish unless
+     another is chosen. Schlage makes the Encode deadbolt (BE489) in these five; photos = Schlage's Century trim. */
+  { const w = SECTIONS.flatMap(r=>r.qs).find(q=>q.bt === '232'); if(w){ const sec = w.room; sec.qs.splice(sec.qs.indexOf(w) + 1, 0, { id:'enccolor', bt:'', num:w.num, t:'Smart Lock Color', cc:w.cc, line:'', room:sec, opt:1, type:'bt', v1:0, one:true, photo:true,
+      c:['h619', 'h622', 'h716', 'h625', 'h608'].map(k=>({ t:HW_FIN[k][0], show:HW_FIN[k][0], code:k, p:0, unit:'', brand:'Schlage Encode smart lock', img:'selection-photos/hardware/schlage-encode-' + k.slice(1) + '.jpg' })) }); } }
   /* ALL TILE IN FLOORING (owner, 2026-12-23): the Shower Tile cards and Backsplash Tile are asked, and printed, in the Flooring section, after
      Flooring by Room. `bath` remembers whose shower it is. */
   { const at0 = SECTIONS.find(r=>r.qs.some(q=>q.id === 'b790r'));
@@ -1954,7 +1958,11 @@ const compPorch = (q, L)=>q.bt === '182' && !!L && !mmPorch(q, L) && (!q.line ||
 /* FRONT DOOR HARDWARE (owner, 2026-12-23): BT 232's standard is the same handle and finish as the interior doors, unless the smart lock is picked */
 const fdhLabel = L=>{ const st = hwStyleOf(L), fq = qById('dhfin'), i = fq ? pickedIdx(fq, L) : -1;
   return st || i >= 0 ? 'Matches the interior doors: ' + (st ? st.t : 'style not picked yet') + ' · ' + (i >= 0 ? fq.c[i].t : 'finish not picked yet') : 'Matches the interior door handles (not picked yet)'; };
-const stdOf = (q, L)=>q.bt === '232' ? { label:fdhLabel(L), idx:0, order:true, orderLabel:fdhLabel(L) } : q.id === 'gdupg' && gdSV(L) ? { label:'Haas SelectView door with one column of glass (standard on this home)' } : q.id === 'pdoor' ? { label:'Standard door slab' } : /^door_/.test(q.id) && L && tileShower(L, q.room.id) ? { label:tileDoorLabel(L, q.room.id), order:true }
+const encPicked = L=>{ const q = ALL_QS.find(x=>x.bt === '232'), i = q ? pickedIdx(q, L) : -1; return i >= 0 && /smart lock/i.test(q.c[i].t); };
+const encIdx = L=>{ const q = qById('enccolor'), i = q ? pickedIdx(q, L) : -1; if(!q || i >= 0) return i; const f = qById('dhfin'), j = f ? pickedIdx(f, L) : -1; return j < 0 ? -1 : q.c.findIndex(c=>c.code === f.c[j].code); };   // picked, else the interior finish
+function encStd(L){ const q = qById('enccolor'), f = qById('dhfin'), j = f ? pickedIdx(f, L) : -1; if(j < 0) return { label:'Matches the interior door handles (not picked yet)' };
+  const i = q.c.findIndex(c=>c.code === f.c[j].code); return i < 0 ? null : { label:q.c[i].t + ' (matches the interior doors)', idx:i }; }   // null = not made in that finish, so one has to be chosen
+const stdOf = (q, L)=>q.id === 'enccolor' ? encStd(L) : q.bt === '232' ? { label:fdhLabel(L), idx:0, order:true, orderLabel:fdhLabel(L) } : q.id === 'gdupg' && gdSV(L) ? { label:'Haas SelectView door with one column of glass (standard on this home)' } : q.id === 'pdoor' ? { label:'Standard door slab' } : /^door_/.test(q.id) && L && tileShower(L, q.room.id) ? { label:tileDoorLabel(L, q.room.id), order:true }
   : q.bt === '432' && smartIncl(L) ? { label:'Lutron Caseta smart package, 5 scenes (included)', order:true }
   : q.bt === '564' ? { label:'None' }
   : q.bt === '523' ? (bsStd(L) ? { label:'Standard backsplash', order:true } : { label:'None' }) : stdOf0(q, L);
@@ -2182,6 +2190,7 @@ const isLotPrem = q=>!q.num && /lot premium/i.test(q.t);
 function lineExtra(q, L){
   const pick = id=>{ const x = ALL_QS.find(y=>y.id === id || y.bt === id), i = x ? pickedIdx(x, L) : -1; return i >= 0 ? x.c[i].t : ''; };
   if(q.id === 'dhstyle'){ const f = pick('dhfin'); return f ? ' · ' + f : ''; }
+  if(q.bt === '232' && encPicked(L)){ const i = encIdx(L), f = pick('dhfin'); return i >= 0 ? ' · ' + qById('enccolor').c[i].t : f ? ' · color to be chosen' : ' · color matches the interior door handles (not picked yet)'; }
   if(/^door_/.test(q.id)) return ' · ' + FIN_LABEL[bathFin(L, q.room.id)] + ' finish';   // the shower door follows the bath's fixture finish
   if(q.bt === '208'){ const tc = String((L.answers['btrack#0'] || {}).label || '').trim(); return (pick('210') ? ' · hidden track' : '') + (tc ? ' · track color: ' + tc : '') + (pick('212') ? ' · dark color' : ''); }
   return '';
@@ -2191,7 +2200,7 @@ function lineExtra(q, L){
    the tile crew (72), and For vendors lists it under plumbing too (owner, 2026-12-23). */
 const isTileShower = l=>SHOWER_BT.includes(l.q.bt) && /tile shower/i.test(l.label);
 const ccOf = l=>isTileShower(l) ? 72 : l.q.cc;
-const colDone = (l, L)=>l.q.id === 'btrack' || (!!l.q.col && ALL_QS.some(q=>q.fauc && q.room.id === l.q.room.id && ['lav', 'shower'].includes(FAUCET_KIND[q.bt]) && pickedIdx(q, L) >= 0));   // the track colour is on the barn door's own line
+const colDone = (l, L)=>l.q.id === 'btrack' || l.q.id === 'enccolor' || (!!l.q.col && ALL_QS.some(q=>q.fauc && q.room.id === l.q.room.id && ['lav', 'shower'].includes(FAUCET_KIND[q.bt]) && pickedIdx(q, L) >= 0));   // the track colour is on the barn door's own line
 const tubMoved = (q, L)=>{ const i = q.c.findIndex(c=>c.mv); return i >= 0 && !!(L.answers[q.id + '#' + i] || {}).qty; };
 // each room's own details (extra sq ft, walls, ceiling, custom) only once THAT room is added (owner, 2026-12-23)
 const ROOM_OF = { '662':'660', '664':'660', '666':'660', '668':'660', '674':'672', '676':'672', '678':'672', '680':'672', '686':'684', '688':'684', '690':'684', '694':'684' };
@@ -2204,6 +2213,7 @@ const asked = (q, L)=>{
   if(q.bt === '234'){ const w = ALL_QS.find(x=>x.bt === '164'); if(w && w.c.some((c, i)=>/dead ?bolt/i.test(c.t) && (L.answers[w.id + '#' + i] || {}).qty)) return false; }   // already bought at Pricing
   if(q.id === 'b720t' && !(stairCarpet(L) && (L.answers['b720t#0'] || {}).qty)) return false;   // stair carpet is typed in Flooring by Room now; kept only where already filled in
   if(q.bathTile && !bathTiled(L, q.bath || q.room.id)) return false;
+  if(q.id === 'enccolor' && !encPicked(L)) return false;
   if(['484', '486', '488'].includes(q.bt)) return false;   // central vac is no longer offered (owner, 2026-12-23)
   if(q.id === 'bstain' && boughtRe(L, ['720'], /^carpet stairs/i) && !bsmtWood(L)) return false;   // carpeted basement stairs have no stain
   if(q.locOf && !bought(L, q.locOf[0], q.locOf[1])) return false;   // a location box only once the thing itself is on the sheet
@@ -2379,7 +2389,7 @@ function photoGridInner(q, L, lock, head, only){
   const cs = choicesOf(q, L).filter(c=>!c.txt).filter(only || (()=>true)), brands = [...new Set(cs.map(c=>c.brand || ''))];
   const fin = q.col ? (()=>{ const fq = ALL_QS.find(x=>x.id === 'fin_' + q.room.id); if(!fq) return ''; const i = fq.c.findIndex((c, j)=>(L.answers[fq.id + '#' + j] || {}).qty); return i >= 0 ? FIN_CODE[fq.c[i].t] : ''; })() : '';
   // groups sit side by side, each as wide as its tiles (owner, 2026-10-27: one-tile collections were "one large list")
-  return '<div class="ph-groups">' + brands.map(b=>`<div class="ph-group ${q.id === 'idstyle' || q.bt === '152' ? 'ph-door' : (q.fauc || q.col || q.hwq || ['277', '317', '357', '383'].includes(q.bt) ? 'ph-product' : '')}" style="--n:${cs.filter(c=>(c.brand || '') === b).length}">${b || head ? `<div class="ph-brand">${head ? esc(head) + (b ? ' · ' + esc(b) : '') : esc(b)}${(cs.find(c=>c.brand === b) || {}).note ? ` <span class="ph-note">· ${esc(pn(cs.find(c=>c.brand === b).note))}</span>` : ''}</div>` : ''}<div class="ph-grid">${cs.filter(c=>(c.brand || '') === b).map(c=>{
+  return '<div class="ph-groups">' + brands.map(b=>`<div class="ph-group ${q.id === 'idstyle' || q.bt === '152' ? 'ph-door' : (q.fauc || q.col || q.hwq || q.id === 'enccolor' || ['277', '317', '357', '383', '232'].includes(q.bt) ? 'ph-product' : '')}" style="--n:${cs.filter(c=>(c.brand || '') === b).length}">${b || head ? `<div class="ph-brand">${head ? esc(head) + (b ? ' · ' + esc(b) : '') : esc(b)}${(cs.find(c=>c.brand === b) || {}).note ? ` <span class="ph-note">· ${esc(pn(cs.find(c=>c.brand === b).note))}</span>` : ''}</div>` : ''}<div class="ph-grid">${cs.filter(c=>(c.brand || '') === b).map(c=>{
     const k = q.id + '#' + c.i, isStd = !!(stdOn && (std0.idx != null && std0.idx >= 0 ? c.i === std0.idx : c.t === std0.label)), on = !!(L.answers[k] || {}).qty || isStd, name = c.show || (c.brand ? c.t.slice(c.brand.length + 3) : c.t);
     const pr = view === 'customer' || isStd ? '' : c.p == null ? '<small class="ph-price tbd">price to come</small>' : c.p ? `<small class="ph-price">${c.p < 0 ? '− ' + money2(-c.p) + ' credit' : '+ ' + money2(c.p)}</small>` : '';
     return `<div class="ph-tile ${on ? 'on' : ''} ${isStd ? 'stdon' : ''} ${flashKey === k ? 'flash' : ''}">
@@ -3437,7 +3447,7 @@ function qAns(q, L){
 // NEEDS TO BE CHOSEN vs OPTION (owner, 2026-12-23): on the Selections side a question with no pick and no default is either something the
 // buyer must pick (a style or colour: mirror, siding colour…) → red "Needs to be chosen", or an extra they may add (surge protector, extra
 // outlets, custom lines) → yellow "Option". Extra = add / custom / misc / upgrade in the title, a single choice, or every choice costs money.
-const SEL_NEED = ['fdcolor', 'gdcolor', 'b206p', 'b224p', 'b553p', 'b780c', 'b523w', 'b523x', 'b523y', 'b523t', 'b790t', 'b720t'], SEL_OPT = ['btrack', '204'];   // by question id or BT number: front door colour + master shower tile must be chosen; interior door details are extras
+const SEL_NEED = ['enccolor', 'fdcolor', 'gdcolor', 'b206p', 'b224p', 'b553p', 'b780c', 'b523w', 'b523x', 'b523y', 'b523t', 'b790t', 'b720t'], SEL_OPT = ['btrack', '204'];   // by question id or BT number: front door colour + master shower tile must be chosen; interior door details are extras
 function qOptional(q, L){
   if(q.id === 'bstain') return !bsmtWood(L);
   if(SEL_NEED.includes(q.id) || SEL_NEED.includes(q.bt)) return false;
@@ -3602,6 +3612,7 @@ function linePhoto(l, L){
   if(q.id === 'idstyle' && isForge(L) && idPrimedImg(c.t)) return idPrimedImg(c.t);
   if(c.gbFin) return gbPic(L, q.room.id, c.gbFin);
   if(q.id === 'gdstyle' && c.gd) return gdPic(c.gd, (gdColorOf(L) || {}).hex || '#f1f1ec', 360) || '';
+  if(q.bt === '232' && encPicked(L)){ const i = encIdx(L); return i >= 0 ? qById('enccolor').c[i].img : ''; }
   if(c.fins && c.model) return moenImg(c.model, c.fins.includes(fin) ? fin : 'ch');
   return c.img || '';
 }
