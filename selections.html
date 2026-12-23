@@ -1233,6 +1233,7 @@ function patioChoices(bt, list){
   if(bt === '726') return list.map(c=>({ ...c, t:String(c.t).replace(/\s*l\.?f\.?$/i, '').trim() + ' (per linear ft)', unit:'ft' }));
   if(bt === '610') return [{ t:'Railing (per linear ft)', k:'rail-lf', p:null, unit:'ft' }, ...list];
   if(bt === '228') return list.map(c=>({ ...c, t:String(c.t).trim() + ' (per sq ft)', unit:'sq ft' }));   // Add't Insulation typed in sq ft (owner, 2026-12-03)
+  if(bt === '130') return list.map((c, i)=>({ ...c, t:String(c.t).trim() + ' (per sq ft)', unit:'sq ft', k:['found-brick-sf','found-stone-sf','found-tcs-sf','found-paint-sf'][i] || undefined, p:null }));   // exposed foundation priced per sq ft in the back end (owner, 2026-12-23)
   if(bt === '186') return [...list, { t:'Curved walkway', p:0, unit:'' }];   // Custom - Exterior (owner, 2026-12-03): a no-charge curved walkway; appended so Misc. keeps its index
   if(bt === '608') return list.map(c=>/composite/i.test(c.t) ? { ...c, t:'Composite deck flooring', unit:'sq ft' } : c);
   return null;
@@ -2624,6 +2625,10 @@ function bathCard(){
     ${row('gd-dblpane','Garage door: double pane glass', 'Haas windows are single pane as standard; this upgrades the garage door windows (price from Shank Door)')}
     ${row('hosebib', 'Additional hose bib, each', 'Exterior section; 2 are standard')}
     ${row('walk-sf', 'Additional walkway, per sq ft', 'Front porch & entrance section')}
+    ${row('found-brick-sf', 'Exposed foundation: brick, per sq ft', 'Foundation section')}
+    ${row('found-stone-sf', 'Exposed foundation: stone, per sq ft', 'Foundation section')}
+    ${row('found-tcs-sf', 'Exposed foundation: TCS, per sq ft', 'Foundation section')}
+    ${row('found-paint-sf', 'Exposed foundation: painted, per sq ft', 'Foundation section')}
     <div class="eyebrow" style="margin-top:16px">Kitchen (price per finish, from the kitchen faucet sheet)</div>
     ${row('want-510', 'Kitchen: bar faucet in the butlers pantry', 'Pricing sheet, Kitchen Extras; any style, any finish')}
     ${row('want-530', 'Kitchen: soap dispenser', 'Pricing sheet, Kitchen Extras; any style, any finish')}
