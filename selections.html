@@ -1462,7 +1462,7 @@ function gdBrowse(L){ const q = qById('gdstyle'); if(!q) return []; const lst = 
 let gdMode = 'garage', gdAt = null;
 const gdPic = (spec, hex, w)=>window.House3D && House3D.garagePic ? House3D.garagePic(spec, hex, w) : '';
 function gdShown(L){ const q = qById('gdstyle'); if(!q) return null; const lst = gdBrowse(L), pk = pickedIdx(q, L), i = gdAt != null && lst.includes(gdAt) ? gdAt : pk >= 0 ? pk : lst[0]; return { q, i, c:q.c[i] }; }
-function gdColorOf(L){ const q = qById('gdcolor'), i = q ? pickedIdx(q, L) : -1; return i >= 0 ? q.c[i] : q && !gdWood(L) ? q.c.find(c=>c.t === GD_STD_COLOR) || null : null; }
+function gdColorOf(L){ const q = qById('gdcolor'), i = q ? pickedIdx(q, L) : -1; return i >= 0 ? q.c[i] : q && !gdWood(L) && !gdSV(L) ? q.c.find(c=>c.t === GD_STD_COLOR) || null : null; }
 const GD_STD_COLOR = 'Brown';   // the standard garage door colour (owner, 2026-12-03: "Brown is the standard by default")
 // what the house shows: the garage door being looked at (or picked / the standard) in the picked colour, and the front door picked (or the one on screen)
 function houseAttrs(L, opt = {}){
@@ -1487,7 +1487,7 @@ const pn = t=>view === 'customer' ? noPart(t) : String(t == null ? '' : t);
 // thumbnail name: the model, numbered when several share it (SelectView 1–4)
 const gdShort = (q, i)=>{ const m = q.c[i].model, same = q.c.filter(c=>c.model === m); return same.length > 1 ? m + ' ' + (same.indexOf(q.c[i]) + 1) : m; };
 function garageStage(q, L, lock){
-  if(q.id === 'gdcolor'){ const none = pickedIdx(q, L) < 0, chip = (c, i)=>`<button type="button" class="ds-chip ${(L.answers[q.id + '#' + i] || {}).qty || (none && c.t === GD_STD_COLOR) ? 'on' : ''}" data-bt-tog="${esc(q.id + '#' + i)}" ${lock ? 'disabled' : ''}><span style="background:${c.hex}"></span><b>${esc(c.t.replace(/ \((wood look|RA 360)\)$/, ''))}</b></button>`;   // the group heading says wood look / RA 360 and the price (owner, 2026-12-03: the price squeezed into each chip)
+  if(q.id === 'gdcolor'){ const none = pickedIdx(q, L) < 0, chip = (c, i)=>`<button type="button" class="ds-chip ${(L.answers[q.id + '#' + i] || {}).qty || (none && !gdSV(L) && c.t === GD_STD_COLOR) ? 'on' : ''}" data-bt-tog="${esc(q.id + '#' + i)}" ${lock ? 'disabled' : ''}><span style="background:${c.hex}"></span><b>${esc(c.t.replace(/ \((wood look|RA 360)\)$/, ''))}</b></button>`;   // the group heading says wood look / RA 360 and the price (owner, 2026-12-03: the price squeezed into each chip)
     const wd = gdWood(L), ra3 = gdUpg(L) === 'ra360', sh = (c, i)=>(L.answers[q.id + '#' + i] || {}).qty || (!c.hide && (/RA 360/.test(c.t) ? ra3 : true)), grp = f=>q.c.map((c, i)=>sh(c, i) && f(c) ? chip(c, i) : '').join('');
     const wdg = grp(c=>c.wood), stg = grp(c=>!c.wood && !/RA 360/.test(c.t)), rag = grp(c=>!c.wood && /RA 360/.test(c.t));
     return `<div class="ds">${stg ? `<div class="q-sub"><b>Standard colors</b> · no charge</div><div class="ds-sw">${stg}</div>` : ''}
@@ -1923,7 +1923,7 @@ const stdOf = (q, L)=>q.id === 'gdupg' && gdSV(L) ? { label:'Haas SelectView doo
   : q.bt === '523' ? (bsStd(L) ? { label:'Standard backsplash', order:true } : { label:'None' }) : stdOf0(q, L);
 const stdOf0 = (q, L)=>mmPorch(q, L) ? { label:'L10 composite front porch', idx: q.c.findIndex(c=>/l10/i.test(c.t)), order:true, orderLabel:'L10 composite front porch (Mountain Meadows standard)' } : compPorch(q, L) ? { label:'Composite front porch', order:true } : q.bt === '182' ? { label:'Standard concrete porch', order:true } : q.bt === '160' ? { label:'No glass' } /* owner, 2026-12-02 */ : DEF_ID[q.id] ? { label:DEF_ID[q.id] } : q.id === 'gdupg' ? { label:'Standard Haas door (style picked at selections)' } : q.id === 'gdwood' ? { label:'Standard colors (picked at selections)' } : q.bt === '134' || NONE_BT.includes(q.bt) || q.id === 'kadd' ? { label: NONE_LABEL[q.bt] || 'None' } /* owner, 2026-12-02: default None, not 'As per plan' */ : q.bt === '152' ? { label:'No man door', idx:2 }
   : q.bt === '256' ? { label:'Standard shower', idx: q.c.findIndex(c=>c.t === 'Standard shower'), order:true }
-  : ['300', '340'].includes(q.bt) ? { label:'Standard tub/shower', idx: q.c.findIndex(c=>c.t === 'Standard tub/shower'), order:true } : q.id === 'gdstyle' ? { label:q.c[gdList(L)[0]].t, idx:gdList(L)[0], order:true } : q.id === 'gdcolor' && gdWood(L) ? null : q.id === 'gdcolor' ? { label:GD_STD_COLOR, idx:q.c.findIndex(c=>c.t === GD_STD_COLOR), order:true } : q.ceil ? { label: ceilStd(L) + "' ceilings (standard height)", idx: q.c.findIndex(c=>c.h === ceilStd(L)) } : q.fin ? { label:'Chrome' }
+  : ['300', '340'].includes(q.bt) ? { label:'Standard tub/shower', idx: q.c.findIndex(c=>c.t === 'Standard tub/shower'), order:true } : q.id === 'gdstyle' ? { label:q.c[gdList(L)[0]].t, idx:gdList(L)[0], order:true } : q.id === 'gdcolor' && (gdWood(L) || gdSV(L)) ? null   /* no standard colour on the Forge / Cyber / West collections: the buyer picks (owner, 2026-12-23) */ : q.id === 'gdcolor' ? { label:GD_STD_COLOR, idx:q.c.findIndex(c=>c.t === GD_STD_COLOR), order:true } : q.ceil ? { label: ceilStd(L) + "' ceilings (standard height)", idx: q.c.findIndex(c=>c.h === ceilStd(L)) } : q.fin ? { label:'Chrome' }
   : q.one && /toilet/i.test(q.t) ? { label:'Standard toilet', idx: q.c.findIndex(c=>c.t === 'Standard toilet') }
   : q.one && /^shower faucet/i.test(q.t) ? { label:'Standard shower faucet', idx: q.c.findIndex(c=>c.t === 'Standard shower faucet') }
   : ['277', '317', '357', '383'].includes(q.bt) ? { label:'Standard mirror', idx: q.c.findIndex(c=>/^std. mirror/i.test(c.t)), order:true }   /* prints even when left alone: the closet shelving crew (code 59) installs the frameless mirrors (owner, 2026-12-23) */
@@ -3381,7 +3381,7 @@ function qAns(q, L){
 // NEEDS TO BE CHOSEN vs OPTION (owner, 2026-12-23): on the Selections side a question with no pick and no default is either something the
 // buyer must pick (a style or colour: mirror, siding colour…) → red "Needs to be chosen", or an extra they may add (surge protector, extra
 // outlets, custom lines) → yellow "Option". Extra = add / custom / misc / upgrade in the title, a single choice, or every choice costs money.
-const SEL_NEED = ['fdcolor', 'b206p', 'b224p', 'b553p', 'b780c', 'b523w', 'b523x', 'b523y', 'b523t', 'b790t', 'b720t'], SEL_OPT = ['204'];   // by question id or BT number: front door colour + master shower tile must be chosen; interior door details are extras
+const SEL_NEED = ['fdcolor', 'gdcolor', 'b206p', 'b224p', 'b553p', 'b780c', 'b523w', 'b523x', 'b523y', 'b523t', 'b790t', 'b720t'], SEL_OPT = ['204'];   // by question id or BT number: front door colour + master shower tile must be chosen; interior door details are extras
 function qOptional(q, L){
   if(SEL_NEED.includes(q.id) || SEL_NEED.includes(q.bt)) return false;
   if(SEL_OPT.includes(q.id) || SEL_OPT.includes(q.bt)) return true;
