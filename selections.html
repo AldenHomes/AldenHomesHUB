@@ -1774,6 +1774,9 @@ function buildCatalog(cat){
      The price stays BuilderTrend's per sq ft price / Every price. */
   SECTIONS.forEach(r=>{ const a = r.qs.findIndex(q=>q.bt === '600'), b = r.qs.findIndex(q=>q.bt === '608'); if(a < 0 || b < 0) return;
     const [q] = r.qs.splice(b, 1); q.t = 'Upgrade Deck to Composite'; q.c.forEach(c=>{ if(/^composite deck flooring/i.test(c.t)) c.t = 'Upgrade to composite decking'; }); r.qs.splice(r.qs.findIndex(x=>x.bt === '600') + 1, 0, q); });
+  // French doors are their own thing (owner, 2026-12-23): right after Interior Door, away from the barn door questions
+  { const sec = SECTIONS.find(r=>r.id === 'doors'), f = sec ? sec.qs.findIndex(q=>q.bt === '214') : -1;
+    if(f >= 0){ const [q] = sec.qs.splice(f, 1); sec.qs.splice(sec.qs.findIndex(x=>x.bt === '200') + 1, 0, q); } }
   { const sec = SECTIONS.find(r=>r.id === 'doors'), at = sec ? sec.qs.findIndex(q=>q.bt === '200') : -1;
     if(at >= 0) sec.qs.splice(at + 1, 0,
       { id:'dhstyle', bt:'', num:200, t:'Door Hardware Style (Schlage)', cc:58, line:'', room:sec, opt:1, type:'bt', v1:0, one:true, photo:true, hwq:true,
@@ -2006,6 +2009,7 @@ const asked = (q, L)=>{
   if(ROOM_OF[q.bt]){ const rq = ALL_QS.find(x=>x.bt === ROOM_OF[q.bt]); if(rq && !isIncl(rq, L) && !rq.c.some((c, i)=>(L.answers[rq.id + '#' + i] || {}).qty)) return false; }
   if(q.id === 'b790t'){ const w = ALL_QS.find(x=>x.bt === '790'), i = w ? w.c.findIndex(c=>c.ft === 'tile') : -1; if(i < 0 || !(L.answers[w.id + '#' + i] || {}).qty) return false; }
   if(q.id === 'b193p'){ const w = ALL_QS.find(x=>x.bt === '193'); if(!w || !(w.c.some((c, i)=>(L.answers[w.id + '#' + i] || {}).qty) || (L.custom || []).some(c=>c.q === w.id) || isIncl(w, L))) return false; }
+  if(q.bt === '210' || q.bt === '212'){ const w = ALL_QS.find(x=>x.bt === '208'); if(w && !w.c.some((c, i)=>(L.answers[w.id + '#' + i] || {}).qty) && !(L.custom || []).some(c=>c.q === w.id) && !isIncl(w, L)) return false; }   // barn door track / color only with a barn door
   if(q.id === 'b720t' && !stairCarpet(L)) return false;
   if(q.id === 'b523t' && !bsHas(L)) return false;   // no backsplash, no tile to pick
   if(q.bt === '157') return false;   // Laundry Tub Faucet not asked (owner, 2026-12-23)
