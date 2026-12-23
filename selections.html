@@ -364,6 +364,15 @@
   .ds-chip.on{border-color:#1f3550; background:#eef3f8;}
   .ds-other{display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-top:10px; padding:10px; border:2px dashed #d6d1c4; border-radius:10px;}
   .ds-other.on{border-style:solid; border-color:#1f3550; background:#eef3f8;} .ds-other input[type=text]{flex:1; min-width:220px;}
+  .fr-f{border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;margin:6px 0;background:#fff}.fr-f.on{border-color:var(--good,#3f7a4e);background:#eaf1ea}
+  .fr-in{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px;align-items:center}.fr-in input[type=text]{flex:1 1 170px;min-width:0}.fr-in select{flex:0 0 auto;width:auto}
+  .fr-pad{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--ink-soft)}.fr-pad input[type=text]{flex:0 0 74px;width:74px}
+  .fr-r{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:7px 2px;border-bottom:1px solid var(--line-soft)}.fr-n{flex:1 1 120px;font-size:14.5px}
+  .fr-b{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}.fr-b button{border:0;background:#fff;padding:7px 11px;font:inherit;font-size:13px;color:var(--ink-soft);cursor:pointer;min-height:36px}
+  .fr-b button + button{border-left:1px solid var(--line)}.fr-b button.on{background:var(--navy);color:#fff;font-weight:600}
+  .fr-x{display:inline-flex;gap:2px;align-items:center}.fr-l{border:0;background:transparent;color:var(--ink-soft);font:inherit;font-size:12.5px;cursor:pointer;padding:6px;min-height:36px}.fr-l:hover{color:var(--navy);text-decoration:underline}
+  .fr-own{flex:1 1 100%}.fr-own input{width:100%}
+  .fr-add{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:10px 0;font-size:13px;color:var(--ink-soft)}.fr-add button{border:1px solid var(--line);background:#fff;border-radius:16px;padding:6px 11px;font:inherit;font-size:13px;cursor:pointer}.fr-add input{width:150px}
   .cho-head{font-size:13px;font-weight:700;color:var(--ink-soft);margin:14px 0 2px}
   .cho-spec{display:block;font-size:12.5px;font-weight:400;color:var(--ink-soft);margin-top:2px}
   .cho-img{flex:0 0 auto; width:64px; height:64px; padding:0; border:1px solid #e3e0d8; border-radius:8px; background:#fff; overflow:hidden; cursor:zoom-in; margin-right:4px;}
@@ -1639,6 +1648,8 @@ function buildCatalog(cat){
         { id:'fdglass', bt:'', num:231, t:'Front Door Glass', cc:32, line:'', room:sec, opt:1, type:'bt', v1:0, one:true, after:['fdstyle'],
           c:[{ t:'XE Satin Etch glass', p:0, unit:'' }, { t:'Clear glass', p:0, unit:'' }] },
         { id:'fdcolor', bt:'', num:231, t:'Front Door Color (Benjamin Moore)', cc:60, line:'', room:sec, opt:1, type:'bt', v1:0, one:true, door:true, c:paintChoices() }); } }
+  // flooring by room (see frHtml); b790r lands on the Hard Floors and Carpet jobs. It takes the place of Floor Tile Style and the "Flooring colors" box
+  { const w = SECTIONS.flatMap(r=>r.qs).find(q=>q.bt === '790'); if(w){ const sec = w.room; sec.qs.splice(sec.qs.indexOf(w) + 1, 0, { id:'b790r', bt:'', num:790, t:'Flooring by Room', cc:w.cc, line:'', room:sec, opt:1, type:'bt', v1:0, one:false, roomFloor:true, c:[] }); } }
   // floor tile style, typed at Selections once a tile floor area is on the sheet (owner, 2026-12-23); b790t also lands on the Hard Floors job
   { const w = SECTIONS.flatMap(r=>r.qs).find(q=>q.bt === '790'); if(w){ const sec = w.room; sec.qs.splice(sec.qs.indexOf(w) + 1, 0, { id:'b790t', bt:'', num:790, t:'Floor Tile Style', cc:w.cc, line:'', room:sec, opt:1, type:'bt', v1:0, one:true,
       c:[{ t:'Floor tile style', p:0, unit:'', txt:true, ph:'Type the tile style, color and size' }] }); } }
@@ -1990,6 +2001,56 @@ function firstFloorNote(L){
     ? `<b>The first floor is ${x} sq ft bigger</b> (picked at Pricing). Remember to add flooring for the extra ${x} sq ft.`
     : `<b>The first floor is ${x} sq ft smaller</b> (picked at Pricing). Remember there's ${x} sq ft less floor to cover.`}</div>`;
 }
+/* FLOORING BY ROOM (owner, 2026-12-23, the old paper sheet's room table: "not sure the best way to add this without it feeling crazy"):
+   Selections question b790r. Most homes are one hard floor + one carpet, so each floor's manufacturer / colour is typed ONCE and the rooms
+   come filled in (hard floor in the living areas and baths, carpet in the bedrooms); only a room that differs is touched. Answers (no
+   price): fr:r:<room> = floor key | 'off', fr:c:<room> = its own colour, fr:n:x1..x4 = a typed room's name, fr:m|k|t|d|g:<floor> =
+   manufacturer / colour / thickness / direction / grout, fr:pad = carpet padding (8 lb unless typed). Sheet lines are one per floor. */
+const FR_ROOMS = [['kitchen', 'Kitchen', 'h'], ['dining', 'Dining', 'h'], ['foyer', 'Foyer', 'h'], ['great', 'Great room', 'h'], ['sun', 'Sunroom', 'h', L=>boughtRe(L, ['672'], /./)],
+  ['hall1', 'First floor hall', 'h'], ['laundry', 'Laundry', 'h'], ['powder', 'Powder room', 'h', L=>hasFeat(L, FEATURES.find(f=>f.id === 'powder'))], ['mbath', 'Master bath', 'h'], ['bath2', 'Main bath', 'h'],
+  ['bath3', 'Third bath', 'h', L=>hasFeat(L, FEATURES.find(f=>f.id === 'bath3'))], ['mbed', 'Master bedroom', 'c'], ['wic', 'Walk-in closet', 'c'], ['bed2', 'Bedroom 2', 'c'], ['bed3', 'Bedroom 3', 'c'],
+  ['bed4', 'Bedroom 4', 'c', ()=>false], ['office', 'Office', 'c', ()=>false], ['loft', 'Loft', 'c', ()=>false], ['hall2', 'Second floor hall', 'h', ()=>false], ['landing', 'Stair landing', 'c', ()=>false]];
+const frA = (L, k)=>String((L.answers['fr:' + k] || {}).label || '').trim();
+const frLevels = (L, t)=>{ const q = ALL_QS.find(x=>x.bt === '790'); return q ? q.c.filter((c, i)=>c.ft === t && (L.answers[q.id + '#' + i] || {}).qty).map(c=>c.lv).filter(Boolean) : []; };
+const frBought = L=>{ const q = ALL_QS.find(x=>x.bt === '790'); return q ? [...new Set(q.c.filter((c, i)=>c.ft && (L.answers[q.id + '#' + i] || {}).qty).map(c=>c.ft))] : []; };
+const frStdHard = L=>floorL10(L) ? 'lvp' : 'vinyl';
+const frHard = L=>frBought(L).includes('lvp') ? 'lvp' : frStdHard(L);
+function frRooms(L){
+  const all = FR_ROOMS.map(([id, t, d, on])=>({ id, t, d, on:on ? on(L) : true })).concat(['x1', 'x2', 'x3', 'x4'].filter(x=>frA(L, 'n:' + x)).map(x=>({ id:x, t:frA(L, 'n:' + x), d:'h', on:true, own:true })));
+  return all.map(r=>{ const v = frA(L, 'r:' + r.id); return { ...r, on:v ? v !== 'off' : r.on, f:v && v !== 'off' ? v : r.d === 'c' ? 'carpet' : frHard(L), col:frA(L, 'c:' + r.id) }; });
+}
+const frTypes = (L, rooms)=>{ const have = [frHard(L), 'carpet', frStdHard(L), ...frBought(L), ...rooms.filter(r=>r.on).map(r=>r.f)]; return FLOOR_TYPES.filter(x=>have.includes(x.key)).map(x=>x.key); };
+const frName = (L, t)=>{ const ft = FLOOR_TYPES.find(x=>x.key === t) || { t }, lv = frLevels(L, t), base = t === 'tile' ? 'Tile' : ft.t; return lv.length ? base + ' Level ' + lv.join(' / ') : t === 'lvp' && floorL10(L) ? 'LVP Level 10' : base; };
+const frUsed = (L, rooms)=>frTypes(L, rooms).filter(t=>rooms.some(r=>r.on && r.f === t && !r.col));
+const frLeft = L=>{ const rooms = frRooms(L); return frUsed(L, rooms).flatMap(t=>[...(frA(L, 'k:' + t) ? [] : [frName(L, t).replace(/ Level.*/, '') + ' color']), ...(t === 'tile' && !frA(L, 'g:tile') ? ['tile grout'] : [])]); };
+const frStarted = L=>Object.keys(L.answers).some(k=>/^fr:/.test(k) && (L.answers[k] || {}).label);
+function frLines(q, L){
+  if(!frStarted(L)) return [];
+  const rooms = frRooms(L).filter(r=>r.on), out = [], put = (key, title, label)=>out.push({ key:'fr:' + key, q, where:'', title, label, price:0, cost:0, std:false, count:1 });
+  frTypes(L, rooms).forEach(t=>{ const mine = rooms.filter(r=>r.f === t), plain = mine.filter(r=>!r.col); if(!mine.length) return; const nm = frName(L, t);
+    const spec = [[frA(L, 'm:' + t), frA(L, 'k:' + t)].filter(Boolean).join(', ') || 'color to come', frA(L, 't:' + t) && frA(L, 't:' + t) + '" thick', frA(L, 'd:' + t) && 'direction: ' + frA(L, 'd:' + t), t === 'tile' && frA(L, 'g:tile') && 'grout: ' + frA(L, 'g:tile'), t === 'carpet' && 'padding: ' + (frA(L, 'pad') || '8 lb')].filter(Boolean).join(' · ');
+    if(plain.length) put('line:' + t, nm, spec + ' — ' + plain.map(r=>r.t).join(', '));
+    mine.filter(r=>r.col).forEach(r=>put('line:' + t + ':' + r.id, nm, r.t + ' only: ' + r.col)); });
+  return out;
+}
+let frOwn = {};   // rooms whose "different color" box is open (screen only)
+function frHtml(q, L, lock){
+  const rooms = frRooms(L), types = frTypes(L, rooms), used = frUsed(L, rooms), on = rooms.filter(r=>r.on), off = rooms.filter(r=>!r.on), dis = lock ? 'disabled' : '', cv = custView();
+  const box = (k, ph, dflt)=>`<input type="text" id="fr-${esc(k.replace(/:/g, '-'))}" data-fr="${esc(k)}" value="${esc(frA(L, k) || dflt || '')}" placeholder="${esc(ph)}" aria-label="${esc(ph)}" maxlength="120" ${dis}>`;
+  const sel = (k, opts)=>`<select data-fr="${esc(k)}" aria-label="Thickness" ${dis}><option value="">Thickness</option>${opts.map(o=>`<option ${frA(L, k) === o ? 'selected' : ''}>${o}</option>`).join('')}</select>`;
+  const floors = used.map(t=>`<div class="fr-f ${frA(L, 'k:' + t) ? 'on' : ''}"><b>${esc(frName(L, t))}</b><div class="fr-in">${box('m:' + t, 'Manufacturer')}${box('k:' + t, 'Color / code')}${t === 'tile' ? box('g:tile', 'Grout color') : ''}${t === 'hw' ? sel('t:hw', ['3/8', '1/2', '5/8', '3/4']) : t === 'lvp' ? sel('t:lvp', ['0', '1/4', '3/8']) : ''}${t === 'hw' || t === 'lvp' ? box('d:' + t, 'Direction (optional)') : ''}${t === 'carpet' ? `<label class="fr-pad">Padding ${box('pad', 'Padding', '8 lb')}</label>` : ''}</div></div>`).join('');
+  const row = r=>`<div class="fr-r"><span class="fr-n">${esc(r.t)}</span><span class="fr-b" role="group" aria-label="${esc(r.t)} floor">${types.map(t=>`<button type="button" data-fr-set="${esc(r.id)}|${t}" class="${r.f === t ? 'on' : ''}" aria-pressed="${r.f === t}" ${dis}>${esc((FLOOR_TYPES.find(x=>x.key === t) || {}).key === 'tile' ? 'Tile' : FLOOR_TYPES.find(x=>x.key === t).t)}</button>`).join('')}</span>
+    ${lock ? '' : `<span class="fr-x">${r.col || frOwn[r.id] ? '' : `<button type="button" class="fr-l" data-fr-own="${esc(r.id)}">Different color</button>`}<button type="button" class="fr-l" data-fr-off="${esc(r.id)}" aria-label="Take ${esc(r.t)} off" title="Not in this home">&times;</button></span>`}
+    ${r.col || frOwn[r.id] ? `<span class="fr-own">${box('c:' + r.id, 'Color for ' + r.t + ' only')}</span>` : ''}</div>`;
+  return `<div class="fr"><div class="cho-head">1. Type each floor's color once</div>${floors}
+    <div class="cho-head">2. Check the rooms, tap only what's different</div><div class="fr-g">${on.map(row).join('')}</div>
+    ${lock ? '' : `<div class="fr-add"><span>Add a room:</span>${off.map(r=>`<button type="button" data-fr-on="${esc(r.id)}">+ ${esc(r.t)}</button>`).join('')}<input type="text" id="frNew" data-fr-new="1" placeholder="Another room" maxlength="40" aria-label="Another room"></div>`}
+    ${cv || lock ? '' : '<div class="q-sub">Need another kind of floor (hardwood, tile, LVP)? Add its square feet in Flooring on Pricing and it shows up here.</div>'}</div>`;
+}
+// redraw without losing the box being typed in, or the tap that ended the typing
+function calmRender(){ setTimeout(()=>{ const go = ()=>{ const ae = document.activeElement, sel = ae && ae.dataset ? (ae.dataset.bmName ? '[data-bm-name="' + ae.dataset.bmName + '"]' : ae.dataset.fr ? '[data-fr="' + ae.dataset.fr + '"]' : ae.id === 'frNew' ? '#frNew' : '') : '', y = window.scrollY;
+  render(); window.scrollTo(0, y); const nx = sel && document.querySelector(sel); if(nx) nx.focus({ preventScroll:true }); };
+  if(ptrDown) window.addEventListener('click', ()=>setTimeout(go, 0), { once:true }); else go(); }, 0); }
 function floorRows(q, L, lock){
   const cs = choicesOf(q, L), cust = view === 'customer';
   const have = cs.filter(c=>{ const a = L.answers[q.id + '#' + c.i]; return !c.txt && a && (a.qty || (c.rate && a.price)); });
@@ -2042,6 +2103,7 @@ const tubMoved = (q, L)=>{ const i = q.c.findIndex(c=>c.mv); return i >= 0 && !!
 const ROOM_OF = { '662':'660', '664':'660', '666':'660', '668':'660', '674':'672', '676':'672', '678':'672', '680':'672', '686':'684', '688':'684', '690':'684', '694':'684' };
 const asked = (q, L)=>{
   if(ROOM_OF[q.bt]){ const rq = ALL_QS.find(x=>x.bt === ROOM_OF[q.bt]); if(rq && !isIncl(rq, L) && !rq.c.some((c, i)=>(L.answers[rq.id + '#' + i] || {}).qty)) return false; }
+  if(q.id === 'b790t' && !(L.answers['b790t#0'] || {}).qty) return false;   // the tile is typed in Flooring by Room now
   if(q.id === 'b790t'){ const w = ALL_QS.find(x=>x.bt === '790'), i = w ? w.c.findIndex(c=>c.ft === 'tile') : -1; if(i < 0 || !(L.answers[w.id + '#' + i] || {}).qty) return false; }
   if(q.id === 'b193p'){ const w = ALL_QS.find(x=>x.bt === '193'); if(!w || !(w.c.some((c, i)=>(L.answers[w.id + '#' + i] || {}).qty) || (L.custom || []).some(c=>c.q === w.id) || isIncl(w, L))) return false; }
   if(q.bt === '210' || q.bt === '212'){ const w = ALL_QS.find(x=>x.bt === '208'); if(w && !w.c.some((c, i)=>(L.answers[w.id + '#' + i] || {}).qty) && !(L.custom || []).some(c=>c.q === w.id) && !isIncl(w, L)) return false; }   // barn door track / color only with a barn door
@@ -2077,7 +2139,8 @@ const asked = (q, L)=>{
   return !f || hasFeat(L, f);
 };
 // the basement line lists every home style: show only this home's, when there is one
-const choicesOf = (q, L)=>{ if(q.vis && L) return q.c.map((c, i)=>({ ...c, i })).filter(c=>q.vis(q, c, L));
+const choicesOf = (q, L)=>{ if(q.bt === '790' && L) return q.c.map((c, i)=>({ ...c, i })).filter(c=>!c.txt || (L.answers[q.id + '#' + c.i] || {}).qty);   // "Flooring colors" only where already typed
+  if(q.vis && L) return q.c.map((c, i)=>({ ...c, i })).filter(c=>q.vis(q, c, L));
   if(q.id === 'dhfin' && L){ const st = hwStyleOf(L), all = q.c.map((c, i)=>({ ...c, i, ...(st && st.fins.includes(c.code) ? { sub:hwParts(st.model, c.code) } : {}) })); return st ? all.filter(c=>st.fins.includes(c.code) || (L.answers['dhfin#' + c.i] || {}).qty) : all; }
   if(q.opts){ const all = q.c.map((c, i)=>({ ...c, i, p:optPrice(c.k) }));
     if(/^door_/.test(q.id) && L && tileShower(L, q.room.id)) return all.filter(c=>(L.answers[q.id + '#' + c.i] || {}).qty);   // tile shower: frameless door included
@@ -2151,6 +2214,7 @@ function lines(L){
       if((c.t === 'None' || c.t === 'No stone') && q.room.id === 'ext') return;   // "None" picked in Exterior isn't printed (owner, 2026-12-02)   // nothing to build or order, so it stays off the sheets (owner, 2026-12-02)
       out.push({ key:k, q, where:'', label:(q.col && FAUCET_COUNT[q.room.id] ? c.t + ' — ' + FAUCET_COUNT[q.room.id] : q.ceil ? ceilLabel(L, c, a.qty) : (q.fauc || q.sh || c.gb) && (c.model || c.kit) ? orderLabel(q, c, L) : q.id === 'fdcolor' ? 'Benjamin Moore ' + (a.label || '(name to come)') : c.txt ? c.t + ': ' + (a.label || '') : q.id === 'fdstyle' && c.model ? fdLabel(c, L) : q.id === 'idstyle' ? idLabel(c, L) : c.gbFin ? gbLabel(q, c, L) : c.hwFin ? hwLabel(c, L) : c.spec ? (c.show || c.t) + ' — ' + c.spec : c.t) + (c.unit ? ' · ' + a.qty.toLocaleString('en-US') + ' ' + c.unit : a.qty > 1 && !c.ceilAdd ? ' × ' + a.qty : ''), price:a.price * a.qty, cost:0, std:false, count:a.qty, tbd: c.kf ? optPrice(headPriceKey(c, L, q)) == null : c.k ? optPrice(c.k) == null : c.ceilAdd ? ceilFt() == null : c.p == null });
       });
+      if(q.roomFloor) out.push(...frLines(q, L));
       const so = stdOf(q, L);
       if(so && so.order && !q.c.some((c, i)=>!c.side && (L.answers[q.id + '#' + i] || {}).qty)){   // a side add-on (e.g. a typed seat color) keeps the standard
         const c = so.idx >= 0 ? q.c[so.idx] : null;   // a default that isn't one of the choices (sump pit) prints its own label
@@ -2243,7 +2307,7 @@ function prow(q, L, force){
   // Selections side: an "as per plan" default isn't preset — they keep it on purpose or pick something (see perPlan)
   const selPlan = tab === 'full' && perPlan(q, L), planOn = selPlan && planOk(q, L) && !pickedOn(q, L);
   const planRow = selPlan ? `<div class="cho std ${planOn ? 'on' : ''}"><span class="ct"><b>${esc(pn(planLabel(q, L)))}</b>${planOn ? '' : '<span class="q-sub" style="display:block;margin:2px 0 0">Left as per plan at pricing. Keep it, or pick a choice below.</span>'}</span><span class="nochg">No charge</span>${planOn ? '<span class="stdmark">&#10003; Kept as per plan</span>' : `<button type="button" class="tog" data-plan="${esc(q.id)}" ${lock ? 'disabled' : ''}>Keep as per plan</button>`}</div>` : '';
-  const rows = q.gdoor ? garageStage(q, L, lock) : q.door ? doorStage(q, L, lock) : q.photo ? photoGrid(q, L, lock) : (std ? (selPlan ? planRow : stdRow(q, L, std, stdActive, lock)) : '') + (q.bt === '790' ? floorRows(q, L, lock) + choicesOf(q, L).filter(c=>c.txt).map(c=>txtRow(q, c, L, lock)).join('') : choicesOf(q, L).filter(c=>!std || c.i !== std.idx).map(c=>{
+  const rows = q.roomFloor ? frHtml(q, L, lock) : q.gdoor ? garageStage(q, L, lock) : q.door ? doorStage(q, L, lock) : q.photo ? photoGrid(q, L, lock) : (std ? (selPlan ? planRow : stdRow(q, L, std, stdActive, lock)) : '') + (q.bt === '790' ? floorRows(q, L, lock) + choicesOf(q, L).filter(c=>c.txt).map(c=>txtRow(q, c, L, lock)).join('') : choicesOf(q, L).filter(c=>!std || c.i !== std.idx).map(c=>{
     const k = q.id + '#' + c.i, a = L.answers[k], n = a ? a.qty : 0, p = a ? a.price : c.p;
     const price = view === 'customer' ? '' : c.ceil ? '<span class="cp tbd">extra · add it on Pricing</span>' : c.p == null && !a ? '<span class="cp tbd">price to come</span>' : `<span class="cp">${p ? (p < 0 ? '− ' + money2(-p) + ' credit' : '+ ' + money2(p)) : 'no charge'}${c.unit ? ' / ' + c.unit : ''}</span>`;
     if(c.txt) return (c.head ? `<div class="cho-head">${esc(c.head)}</div>` : '') + txtRow(q, c, L, lock);
@@ -3179,7 +3243,7 @@ const perPlanOld = (q, L)=>{ if(!q.v1 || isLotPrem(q) || isIncl(q, L)) return fa
 const planOk = (q, L)=>!!(L.answers['plan:' + q.id] || {}).label;
 const planLabel = (q, L)=>{ const s = stdOf(q, L); return s ? s.label : 'As per plan'; };
 const onSelSide = (q, L)=>!isLotPrem(q) && !(q.v1 && !q.fauc && !q.sh && !SEL_ALWAYS.includes(q.bt) && !pickedOn(q, L) && !perPlan(q, L));
-const SEL_ALWAYS = ['518', '790'];   // pantry shelving, flooring colour (owner, 2026-12-03)
+const SEL_ALWAYS = ['518'];   // pantry shelving (owner, 2026-12-03); the flooring colours are typed in Flooring by Room (b790r)
 const askedFor = (q, L, sel)=>FAUCET_KIND[q.bt] !== 'spa' && asked(q, L) && (!sel || onSelSide(q, L));
 /* THE WALK-THROUGH (owner, 2026-10-27: "feel so clear and easy for the customer and the person going over it with them… look nice"):
    Customer view hides the office-only parts (lot premium, notes, custom-item adding, the "this home has" switches and view switch, the
@@ -3238,6 +3302,9 @@ function qSeenSet(L, k){ try{ return new Set(JSON.parse(localStorage.getItem(nrQ
 function qSeenAdd(L, k, ids){ const s = qSeenSet(L, k); ids.forEach(id=>s.add(id)); try{ localStorage.setItem(nrQKey(L, k), JSON.stringify([...s])); } catch(e){} }
 const qIsOpen = (q, r, k)=>!!(qOpen && qOpen.lead === cur && qOpen.tab === k && qOpen.room === r.id && qOpen.id === q.id);
 function qAns(q, L){
+  if(q.roomFloor){ const cu = L.custom.filter(c=>c.q === q.id).map(c=>c.desc), left = frLeft(L);
+    if(!frStarted(L)) return { t:'Needs to be chosen', todo:true, need:true };
+    return left.length ? { t:'Still needs: ' + left.join(', '), todo:true, need:true } : { t:frLines(q, L).filter(l=>/^fr:line:[a-z]+$/.test(l.key)).map(l=>l.title + ': ' + (frA(L, 'k:' + l.key.slice(8)) || '')).concat(cu).join(' · '), p:0, ch:true }; }
   if(isLotPrem(q)){ const a = L.answers[q.id + '#0']; return a && a.price ? { t:'Lot premium', p:a.price, ch:true } : { t:'Nothing entered yet', todo:true }; }
   if(isIncl(q, L)) return { t:'Included with the ' + (L.model || 'home'), incl:true };
   const shown = choicesOf(q, L), got = shown.filter(c=>(L.answers[q.id + '#' + c.i] || {}).qty), cu = L.custom.filter(c=>c.q === q.id);
@@ -3292,7 +3359,7 @@ function quietRow(q, L, r, k, seen, lock){
   const picked = choicesOf(q, L).some(c=>(L.answers[q.id + '#' + c.i] || {}).qty) || L.custom.some(c=>c.q === q.id);
   return `<div class="qr open ${isSeen ? 'seen' : ''} ${a.ch ? 'ch' : ''}" id="q-${esc(q.id)}">${head}<div class="qr-b">
     ${nrGalleryHtml(q)}${prow(q, L, true)}
-    ${!picked && !lock && !stdOf(q, L) && !isIncl(q, L) && !q.v1 ? '<div class="g-std">Nothing picked yet.</div>' : ''}
+    ${!picked && !lock && !q.roomFloor && !stdOf(q, L) && !isIncl(q, L) && !q.v1 ? '<div class="g-std">Nothing picked yet.</div>' : ''}
     ${customBlock(L, r, q)}
     ${!PRESENT && !cv ? `<div class="qnote noprint"><label class="f">Note for this question</label><textarea data-note="${esc(qNoteKey(q))}" maxlength="600" placeholder="Anything to remember about ${esc(qTitle(q))}" ${lock ? 'disabled' : ''}>${esc(note ? note.label : '')}</textarea></div>` : ''}
     <div class="qr-f noprint">${tvTourHere(q, L)}<button type="button" class="btn sm" data-qr-close="1">Done</button></div></div></div>`;
@@ -3973,6 +4040,9 @@ function quickSheet(L, kind){
       if(!P && q.v1 && !q.fauc && !SEL_ALWAYS.includes(q.bt)) return;                            // decided at pricing (see the pricing sheet)
       if(P && (q.fauc || q.col)) return;                                                         // faucet styles are picked at selections
       if(q.c.length === 1 && /^(custom|misc)/i.test(q.c[0].t + ' ' + q.t)) return;              // BuilderTrend's blank custom lines: Notes cover them
+      if(q.roomFloor){ const rs = frRooms(L), on = rs.filter(x=>x.on);
+        frTypes(L, rs).forEach(t=>amts.push(`${esc(noPart(frName(L, t)))}: maker <span class="qk-bl wide">${esc(frA(L, 'm:' + t))}</span> color <span class="qk-bl wide">${esc(frA(L, 'k:' + t))}</span>`));
+        rows.push(`<tr><td class="cc-l"><em>${esc(name(q))}:</em><span class="qk-tv">write in what's different</span></td><td class="cc-v">${frTypes(L, on).map(t=>{ const m = on.filter(x=>x.f === t); return m.length ? `<div><b>${esc(frName(L, t))}:</b> ${m.map(x=>esc(x.t)).join(', ')}</div>` : ''; }).join('')}</td></tr>`); return; }
       const so = stdOf(q, LX) || {};
       let chs = choicesOf(q, LX).filter(c=>!/^(none|no stone)$/i.test(c.t));
       if(q.id === 'gdstyle'){ const lst = gdList(L); chs = chs.filter(c=>lst.includes(c.i)); }
@@ -4390,6 +4460,13 @@ document.addEventListener('click', async e=>{
     const tile = fv.closest('.ph-tile'); if(q && c && tile){ const img = tile.querySelector('img'); if(img) img.src = tileImg(q, { ...c, i:Number(k.split('#')[1]) }, lead()); tile.querySelectorAll('.ph-fin').forEach(b=>b.classList.toggle('on', b === fv)); }
     return; }
   const pv = t.closest('[data-photo-view]'); if(pv){ photoView(pv.dataset.photoView); return; }
+  const fr = t.closest('[data-fr-set],[data-fr-off],[data-fr-on],[data-fr-own]');
+  if(fr && !locked(L)){ const d = fr.dataset, set = (k, v)=>{ L.answers['fr:' + k] = { label:v, qty:0, price:0 }; }, home = id=>{ const r = FR_ROOMS.find(x=>x[0] === id); return r && r[2] === 'c' ? 'carpet' : frHard(L); };
+    if(d.frOwn){ frOwn[d.frOwn] = true; const y = window.scrollY; render(); window.scrollTo(0, y); const b = document.querySelector('[data-fr="c:' + d.frOwn + '"]'); if(b) b.focus({ preventScroll:true }); return; }
+    if(d.frSet){ const [id, v] = d.frSet.split('|'); set('r:' + id, v); }
+    if(d.frOn) set('r:' + d.frOn, home(d.frOn));
+    if(d.frOff){ const id = d.frOff; delete L.answers['fr:c:' + id]; delete frOwn[id]; if(/^x\d$/.test(id)){ delete L.answers['fr:n:' + id]; delete L.answers['fr:r:' + id]; } else set('r:' + id, 'off'); }
+    touch(L); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
   const tg = t.closest('[data-bt-tog]'), stp = t.closest('[data-bt-step]');
   if(tg || stp){
     const k = tg ? tg.dataset.btTog : stp.dataset.btStep, q = qOfKey(k), c = q && q.c[Number(k.split('#')[1])];
@@ -4555,6 +4632,12 @@ document.addEventListener('change', e=>{
     if(!Number.isFinite(v) || v < 0){ toast('Type a dollar amount'); render(); return; }
     ALLOW_CFG[e.target.dataset.allowdef] = v; styleSave(); toast('Default allowance saved'); return;
   }
+  if(e.target.dataset && (e.target.dataset.fr || e.target.dataset.frNew)){             // flooring by room
+    const L5 = lead(); if(!L5 || locked(L5)) return; const v = e.target.value.trim();
+    if(e.target.dataset.frNew){ const x = ['x1', 'x2', 'x3', 'x4'].find(x=>!frA(L5, 'n:' + x)); if(!v) return; if(!x){ toast('Four extra rooms is the most; put the rest in the note'); return; } L5.answers['fr:n:' + x] = { label:v, qty:0, price:0 }; e.target.value = ''; }
+    else { const k = e.target.dataset.fr; if(v) L5.answers['fr:' + k] = { label:v, qty:0, price:0 }; else { delete L5.answers['fr:' + k]; if(k.startsWith('c:')) delete frOwn[k.slice(2)]; } }
+    touch(L5); calmRender(); return;
+  }
   if(e.target.dataset && (e.target.dataset.bmName || e.target.dataset.bmHex)){   // another Benjamin Moore colour: typed name + a shade for the screen
     const L3 = lead(); if(!L3 || locked(L3)) return;
     const k = e.target.dataset.bmName || e.target.dataset.bmHex, q = qOfKey(k); if(!q) return;
@@ -4563,8 +4646,7 @@ document.addEventListener('change', e=>{
     const label = (nameBox ? nameBox.value : '').trim(), hex = hexBox ? hexBox.value : '';
     if(!label){ delete L3.answers[k]; }
     else { const tc = q.c[Number(k.split('#')[1])]; if(q.door || (q.one && tc && !tc.side)) q.c.forEach((x, j)=>{ if(q.id + '#' + j !== k) delete L3.answers[q.id + '#' + j]; }); L3.answers[k] = { qty:1, price:0, label }; }
-    if(q.parts){ touch(L3); setTimeout(()=>{ const go = ()=>{ const ae = document.activeElement, ak = ae && ae.dataset && ae.dataset.bmName, y = window.scrollY; render(); window.scrollTo(0, y); const nx = ak && document.querySelector('[data-bm-name="' + ak + '"]'); if(nx) nx.focus({ preventScroll:true }); };
-      if(ptrDown) window.addEventListener('click', ()=>setTimeout(go, 0), { once:true }); else go(); }, 0); return; }
+    if(q.parts){ touch(L3); calmRender(); return; }
     touch(L3); const y = window.scrollY; render(); window.scrollTo(0, y); return;
   }
   if(e.target.dataset && e.target.dataset.lotprem){
