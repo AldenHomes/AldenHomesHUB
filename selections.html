@@ -1090,7 +1090,7 @@ const faucetOf = name=>FAUCETS.find(x=>x.name === name);
 const STD_FIRST = { '273':['Standard toilet'], '313':['Standard toilet'], '353':['Standard toilet'], '379':['Standard toilet'],
   '256':['Standard shower', 'Standard tub/shower'], '300':['Standard shower', 'Standard tub/shower'], '340':['Standard shower', 'Standard tub/shower'],
   '270':['Standard shower faucet'], '310':['Standard shower faucet'], '350':['Standard shower faucet'],
-  '720':['Standard carpet stairs'] };   // stair material (owner, 2026-10-21): carpet is standard, no charge   // shower faucets (owner, 2026-10-21): standard preset, no charge
+  '720':['Standard box carpet'] };   // stair material (owner, 2026-10-21): carpet is standard, no charge   // shower faucets (owner, 2026-10-21): standard preset, no charge
 /* Countertop allowance (owner, 2026-10-19): BuilderTrend's one "Countertop Allowance" on Kitchen/Bath Cabinetry (BT 500) becomes a
    Granite and a Quartz allowance. Both are typed allowances (named "…allowance", so isAllow picks them up and the back end's
    Allowance amounts sets their starting amounts); they share grp 'counter', so taking one takes the other off. */
@@ -1740,7 +1740,7 @@ function buildCatalog(cat){
   { const sec = SECTIONS.find(r=>r.id === 'stairs'), at = sec ? sec.qs.findIndex(q=>q.bt === '720') : -1;
     if(at >= 0){ const q = sec.qs[at];
       sec.qs.splice(at + 1, 0, { ...q, id:'bsmt720', num:146, t:'Basement Stairs', bsmtStair:true,
-        c:[...q.c.map(c=>c.t === 'Standard carpet stairs' ? { ...c, t:'Unfinished basement stairs', p:0 } : { ...c }),
+        c:[...q.c.map(c=>c.t === 'Standard box carpet' ? { ...c, t:'Unfinished basement stairs', p:0 } : { ...c }),
           { t:'Carpet stairs', k:'bsmt-carpet', p:null, unit:'' }] }); } }   // carpet (owner, 2026-12-03), at the end so picks keep their place; price on the server
   /* SPINDLE TYPE (owner, 2026-12-21): Selections side, Stairs section, right after the stair railing. Round / square no charge; cable, metal
      tube and wrought iron pickets are priced on the server (k keys, Home styles → Every price / Other option prices; unset = price to come). */
@@ -1841,7 +1841,7 @@ const stdOf0 = (q, L)=>mmPorch(q, L) ? { label:'L10 composite front porch', idx:
   : q.one && /^shower faucet/i.test(q.t) ? { label:'Standard shower faucet', idx: q.c.findIndex(c=>c.t === 'Standard shower faucet') }
   : ['277', '317', '357', '383'].includes(q.bt) ? { label:'Standard mirror', idx: q.c.findIndex(c=>/^std. mirror/i.test(c.t)) }
   : q.bsmtStair ? { label:'Unfinished basement stairs', idx: q.c.findIndex(c=>c.t === 'Unfinished basement stairs') }
-  : q.bt === '720' ? { label:'Standard carpet stairs', idx: q.c.findIndex(c=>c.t === 'Standard carpet stairs') }
+  : q.bt === '720' ? { label:'Standard box carpet', idx: q.c.findIndex(c=>c.t === 'Standard box carpet') }
   : q.bt === '518' ? { label:'4 wire shelves', keep:true }
   : q.bt === '226' ? { label:'Std. superslide wire shelving throughout', idx:0, keep:true, order:true }
   : q.bt === '460' ? { label:'Lennox Wi-Fi thermostat', idx:0, order:true }
