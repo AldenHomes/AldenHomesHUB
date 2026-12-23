@@ -1596,6 +1596,9 @@ function buildCatalog(cat){
   { const sec = SECTIONS.find(r=>r.id === 'bsmt');
     if(sec) sec.qs.push({ id:'bstairs', bt:'', num:146, t:'Basement Stairs', cc:57, line:'', room:sec, opt:1, type:'bt', v1:1, nostep:true,
       c:[{ t:'Open stairs to basement', k:'bsmt-open', p:null, unit:'' }] }); }   // basement railing taken off (owner, 2026-12-03)
+  { const sec = SECTIONS.find(r=>r.id === 'bsmt');   // utility shed in the basement, per sq ft, default None (owner, 2026-12-23); num 147 = only with a basement
+    if(sec) sec.qs.push({ id:'bshed', bt:'', num:147, t:'Utility Shed in Basement', cc:30, line:'', room:sec, opt:1, type:'bt', v1:1,
+      c:[{ t:'Utility shed in the basement (per sq ft)', k:'bsmt-shed-sf', p:null, unit:'sq ft' }] }); }
   { const gar = SECTIONS.find(r=>r.id === 'gar'), lau = SECTIONS.find(r=>r.id === 'lau'), q = gar && gar.qs.find(x=>x.bt === '156');
     if(q && lau){ q.mvHome = true; lau.qs.unshift({ ...q, room:lau, mvHome:false, mvAway:true }); } }
   // a fixture finish at the top of every bathroom (its number puts it inside the bathroom's own on/off feature)
@@ -1827,6 +1830,7 @@ const stdOf = (q, L)=>mmPorch(q, L) ? { label:'L10 composite front porch', idx: 
   : q.bt === '608' ? { label:'#1 pressure treated' }
   : q.bt === '701' ? { label:'White windows' }
   : q.id === 'bstairs' ? { label:'Closed stairs to basement' }
+  : q.id === 'bshed' ? { label:'None' }
   : q.ze ? { label:'No', idx:1, order:true }
   : q.vesta ? { label:'None', idx:0 }
   : q.bt === '150' ? { label:'Painted garage', order:true }   // garage paint (owner, 2026-12-03): painted is the default; prints in the Paint section (lines())
@@ -2631,6 +2635,7 @@ function bathCard(){
     ${row('gd-dblpane','Garage door: double pane glass', 'Haas windows are single pane as standard; this upgrades the garage door windows (price from Shank Door)')}
     ${row('hosebib', 'Additional hose bib, each', 'Exterior section; 2 are standard')}
     ${row('walk-sf', 'Additional walkway, per sq ft', 'Front porch & entrance section')}
+    ${row('bsmt-shed-sf', 'Utility shed in the basement, per sq ft', 'Foundation & basement section')}
     ${row('metal-roof-sf', 'Additional metal roof, per sq ft', 'Exterior section, Metal Roof question')}
     ${row('found-brick-sf', 'Exposed foundation: brick, per sq ft', 'Foundation section')}
     ${row('found-stone-sf', 'Exposed foundation: stone, per sq ft', 'Foundation section')}
