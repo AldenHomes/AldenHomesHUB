@@ -117,6 +117,9 @@
   .rooms{display:grid;grid-template-columns:230px minmax(0,1fr);gap:18px;margin-top:16px;align-items:start}
   @media (max-width:820px){ .rooms{grid-template-columns:1fr} .roomnav{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;position:static!important} .roomnav button{flex:none;width:auto;min-width:150px;background:var(--paper-2);border-color:var(--line-soft)} }
   .roomnav{position:sticky;top:76px}
+  /* side bars scroll on their own (owner, 2026-12-23): sideFit() keeps each one between the page header and the bottom of the screen */
+  @media (min-width:821px){ .roomnav{top:var(--side-top,104px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:0 4px 8px 2px} }
+  .nr-lines{overscroll-behavior:contain;scrollbar-width:thin}
   .roomnav button{display:block;width:100%;text-align:left;border:1px solid transparent;background:none;border-radius:var(--radius);padding:9px 11px;margin-bottom:4px;color:var(--ink)}
   .roomnav button.on{background:var(--paper-2);border-color:var(--line);box-shadow:var(--shadow);border-left:4px solid var(--navy)}
   .roomnav .tick{color:var(--good);font-weight:800}
@@ -700,7 +703,7 @@
   .nr-title{flex:1 1 0;text-align:center;font-size:19px;font-weight:700;color:var(--navy)}.nr-act{flex:1 1 0;text-align:right}
   .nr-grid{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:16px;align-items:start;margin-top:4px}
   .nr-main .hasbar .modesw{margin-left:auto}.nr-main .rooms{grid-template-columns:200px minmax(0,1fr)}
-  .nr-side{position:sticky;top:12px;margin-top:16px;background:#fff;border:1px solid var(--line);border-radius:var(--radius);display:flex;flex-direction:column;max-height:calc(100vh - 28px);overflow:hidden}
+  .nr-side{position:sticky;top:var(--side-top,104px);margin-top:16px;background:#fff;border:1px solid var(--line);border-radius:var(--radius);display:flex;flex-direction:column;max-height:calc(100vh - 28px);overflow:hidden}
   .nr-sh{display:flex;justify-content:space-between;align-items:baseline;padding:11px 13px 8px;border-bottom:1px solid var(--line-soft)}.nr-sh b{font-size:15px;color:var(--navy)}.nr-sh span{font-size:11.5px;font-weight:700;color:var(--staff)}
   .nr-lines{flex:1 1 auto;min-height:90px;overflow:auto;padding:3px 7px}.nr-gh{font-size:11.5px;font-weight:700;color:var(--ink-soft);padding:9px 6px 2px}
   .nr-ln{display:flex;gap:8px;width:100%;border:0;background:none;text-align:left;padding:6px;border-radius:var(--radius);font:inherit;font-size:13px;color:var(--ink);cursor:pointer}.nr-ln.plain{cursor:default}.nr-ln:not(.plain):hover{background:var(--paper)}
@@ -1578,6 +1581,27 @@ function doorStage(q, L, lock){
       <label class="muted" style="font-size:13px">Shade for the screen <input type="color" data-bm-hex="${esc(ok)}" value="${esc(oa.hex || '#5a6470')}" ${lock ? 'disabled' : ''}></label></div>
     <div class="q-sub">Any Benjamin Moore colour. The swatches are a guide — the paint chip is what counts. ${view === 'customer' ? '' : 'The office adds colours under Home styles → Door colours.'}</div></div>`;
 }
+/* The side bars: as tall as the room left on screen, and a redraw keeps each one scrolled where it was (a new section is brought into view) */
+function sideFit(){
+  const top = document.querySelector('.top'), h = top && getComputedStyle(top).position === 'sticky' ? top.offsetHeight + 12 : 12, bar = $('totalbar'), foot = bar && bar.offsetHeight ? bar.offsetHeight : 0;
+  document.documentElement.style.setProperty('--side-top', h + 'px');
+  const mid = document.querySelector('.rooms > :not(.roomnav)'), floor = innerHeight - foot - 14;
+  [['.roomnav', 820], ['.nr-side', 1180]].forEach(([sel, w])=>{ const e = document.querySelector(sel); if(!e) return;
+    if(innerWidth <= w || !mid){ e.style.maxHeight = ''; return; }
+    const box = e.parentElement.getBoundingClientRect().top + (parseFloat(getComputedStyle(e).marginTop) || 0);
+    // it never reaches past the questions beside it (or the first screen), so a short section doesn't grow the page and slide the bars under the header
+    const end = Math.min(floor, Math.max(floor - scrollY, mid.getBoundingClientRect().bottom));
+    e.style.maxHeight = Math.max(260, end - Math.max(box, h)) + 'px'; });
+}
+addEventListener('scroll', sideFit, { passive:true }); addEventListener('resize', sideFit);
+{ const draw = render, pos = {}; let was = ''; render = function(){
+    ['.roomnav', '.nr-lines'].forEach(x=>{ const e = document.querySelector(x); if(e) pos[x] = e.scrollTop; });
+    const r = draw.apply(this, arguments);
+    try { sideFit(); ['.roomnav', '.nr-lines'].forEach(x=>{ const e = document.querySelector(x); if(e && pos[x]) e.scrollTop = pos[x]; });
+      const nav = document.querySelector('.roomnav'), on = nav && nav.querySelector('[data-room].on'), now = cur + tab + roomId;
+      if(on && now !== was && innerWidth > 820){ const n = nav.getBoundingClientRect(), b = on.getBoundingClientRect(); if(b.top < n.top + 8) nav.scrollTop -= n.top - b.top + 60; else if(b.bottom > n.bottom - 8) nav.scrollTop += b.bottom - n.bottom + 60; }
+      was = now; } catch(e){}
+    return r; }; }
 { const draw = render; render = function(){ const r = draw.apply(this, arguments); try { paintStages(); } catch(e){} return r; }; }
 // back end: the office's own Benjamin Moore door colours
 function doorsScreen(){
