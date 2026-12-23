@@ -478,6 +478,8 @@
   .qr-a{flex:0 1 46%;text-align:right;color:var(--ink-soft);font-size:14px;line-height:1.35}
   .qr.ch .qr-a{color:var(--ink);font-weight:700}
   .qr.todo .qr-a{color:#9a6a12}
+  .qr.qneed .qr-a{color:#b3452f;font-weight:700}
+  .qr.qopt .qr-a{flex:none;margin-left:auto;color:#7a5c08;background:#fbf0c8;border:1px solid #ecd58a;border-radius:10px;padding:1px 10px;font-size:12.5px;font-weight:600}
   .qr-p{flex:none;min-width:84px;text-align:right;font-weight:700;font-size:14px;font-variant-numeric:tabular-nums;color:var(--ink)}
   .qr-p.nc{font-weight:400;color:var(--ink-soft)} .qr-p.tbd{color:#9a6a12;font-weight:600}
   .qr-arrow{flex:none;color:var(--ink-soft);transition:transform .12s}
@@ -3112,7 +3114,20 @@ function qAns(q, L){
   const std = stdOf(q, L);
   if(std) return { t:pn(std.label) };
   if(q.v1 && !PLAN_SKIP.includes(q.bt)) return { t:'Standard' };
-  return { t:q.v1 ? 'Not picked yet' : 'Not chosen yet', todo:!q.v1 };
+  if(q.v1) return { t:'Not picked yet' };
+  return qOptional(q, L) ? { t:'Option', opt:true } : { t:'Needs to be chosen', todo:true, need:true };
+}
+// NEEDS TO BE CHOSEN vs OPTION (owner, 2026-12-23): on the Selections side a question with no pick and no default is either something the
+// buyer must pick (a style or colour: mirror, siding colour…) → red "Needs to be chosen", or an extra they may add (surge protector, extra
+// outlets, custom lines) → yellow "Option". Extra = add / custom / misc / upgrade in the title, a single choice, or every choice costs money.
+const SEL_NEED = ['fdcolor', '260'], SEL_OPT = ['204'];   // by question id or BT number: front door colour + master shower tile must be chosen; interior door details are extras
+function qOptional(q, L){
+  if(SEL_NEED.includes(q.id) || SEL_NEED.includes(q.bt)) return false;
+  if(SEL_OPT.includes(q.id) || SEL_OPT.includes(q.bt)) return true;
+  if(/add'?t|additional|custom|misc|extra|upgrade|\bupg\b|^add /i.test(q.t)) return true;
+  const cs = choicesOf(q, L).filter(c=>!c.txt);
+  if(cs.length <= 1) return true;
+  return cs.every(c=>(c.p || 0) !== 0 || c.k || isAllow(q, c));
 }
 const FEAT_DESC = { bsmt:'A basement under the home, finished or unfinished, with its stairs, windows and bathroom.', bath3:'A third full bathroom: vanity, toilet, shower or tub and its finishes.',
   powder:'A half bath: vanity, toilet, mirror and fixture finish.', fire:'A fireplace with its surround, mantel and accessories.', deck:'A patio or deck out back, its size, decking and railing.',
@@ -3127,11 +3142,11 @@ function addHomeHtml(L){
 }
 function quietRow(q, L, r, k, seen, lock){
   const open = qIsOpen(q, r, k), a = qAns(q, L), cv = custView();
-  const isSeen = seen.has(q.id) || a.ch || !!L.answers[qNoteKey(q)];
+  const isSeen = k === 'full' ? !!a.ch : (seen.has(q.id) || a.ch || !!L.answers[qNoteKey(q)]);
   const price = cv || !a.ch ? '' : a.tbd ? '<span class="qr-p tbd">price to come</span>' : a.p ? `<span class="qr-p">${a.p < 0 ? '− ' + money(-a.p) : '+ ' + money(a.p)}</span>` : '<span class="qr-p nc">no charge</span>';
   const note = L.answers[qNoteKey(q)];
   const head = `<button type="button" class="qr-h" data-qr="${esc(q.id)}" aria-expanded="${open}"><span class="qr-ck" aria-hidden="true">&#10003;</span><span class="qr-t">${esc(qTitle(q))}${note && !cv ? '<small class="qr-n">note</small>' : ''}</span><span class="qr-a">${esc(a.t)}</span>${price}<svg class="qr-arrow" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg></button>`;
-  if(!open) return `<div class="qr ${isSeen ? 'seen' : ''} ${a.ch ? 'ch' : ''} ${a.todo ? 'todo' : ''}" id="q-${esc(q.id)}">${head}</div>`;
+  if(!open) return `<div class="qr ${isSeen ? 'seen' : ''} ${a.ch ? 'ch' : ''} ${a.todo ? 'todo' : ''} ${a.need ? 'qneed' : ''} ${a.opt ? 'qopt' : ''}" id="q-${esc(q.id)}">${head}</div>`;
   const picked = choicesOf(q, L).some(c=>(L.answers[q.id + '#' + c.i] || {}).qty) || L.custom.some(c=>c.q === q.id);
   return `<div class="qr open ${isSeen ? 'seen' : ''} ${a.ch ? 'ch' : ''}" id="q-${esc(q.id)}">${head}<div class="qr-b">
     ${nrGalleryHtml(q)}${prow(q, L, true)}
@@ -3150,7 +3165,7 @@ function sheetView(L, kind){
   if(r.id !== roomId) roomId = r.id;
   const ls = lines(L), lock = locked(L);
   const qSeen = qSeenSet(L, kind), quiet = modeOf() !== 'guide';
-  const allSeen = x=>quiet && x.qs.filter(q=>shownFor(q, L, !pricing)).every(q=>qSeen.has(q.id) || qAns(q, L).ch);
+  const allSeen = x=>quiet && x.qs.filter(q=>shownFor(q, L, !pricing)).every(q=>pricing ? (qSeen.has(q.id) || qAns(q, L).ch) : !qAns(q, L).need);
   const nav = `<div class="nav-prog"><span>${pricing ? 'Pricing' : 'Selections'}</span><b>Section ${i + 1} of ${list.length}</b><div class="bar"><span style="width:${(i + 1) / list.length * 100}%"></span></div></div>` + list.map(x=>{ const n = ls.filter(l=>l.q.room.id === x.id && !l.typed).length + L.custom.filter(c=>c.room === x.id).length;
     return `<button type="button" class="${r.id===x.id?'on':''} ${n ? 'has' : ''} ${allSeen(x) ? 'allseen' : ''}" data-room="${x.id}"><div class="rn"><span>${esc(x.name)}</span>${n ? '<span class="tick">&#10003;</span>' : ''}</div><div class="rp">${n ? n + ' chosen' : pricing ? 'standard' : 'nothing chosen yet'}</div></button>`; }).join('');
   const qs = r.qs.filter(q=>shownFor(q, L, !pricing));
@@ -3189,9 +3204,9 @@ function sheetView(L, kind){
   } else {
     if(qOpen && !qs.some(q=>qIsOpen(q, r, kind))) qOpen = null;
     if(qOpen && !PRESENT) qSeenAdd(L, kind, [qOpen.id]);
-    const seenNow = qSeenSet(L, kind), left = qs.filter(q=>!seenNow.has(q.id) && !qAns(q, L).ch).length;
+    const seenNow = qSeenSet(L, kind), left = pricing ? qs.filter(q=>!seenNow.has(q.id) && !qAns(q, L).ch).length : qs.filter(q=>qAns(q, L).need).length;
     body = `<div class="qlist">${qs.map(q=>quietRow(q, L, r, kind, seenNow, lock)).join('') || '<p class="muted" style="padding:14px 16px">Nothing to choose here for this home.</p>'}</div>
-      ${qs.length && !PRESENT && !custView() ? `<div class="qr-all noprint"><span>${left ? left + ' of ' + qs.length + ' still to go through' : 'All ' + qs.length + ' gone through'}</span>${left ? `<button type="button" class="btn sm" data-qr-all="1">No other changes here</button>` : ''}</div>` : ''}
+      ${qs.length && !PRESENT && !custView() ? `<div class="qr-all noprint"><span>${pricing ? (left ? left + ' of ' + qs.length + ' still to go through' : 'All ' + qs.length + ' gone through') : (left ? left + (left === 1 ? ' still needs' : ' still need') + ' to be chosen' : 'Everything needed here is chosen')}</span>${left && pricing ? `<button type="button" class="btn sm" data-qr-all="1">No other changes here</button>` : ''}</div>` : ''}
       <div class="q" style="padding:6px 18px 12px;margin-top:14px">${notes}</div>
       ${customBlock(L, r, null, true)}
       ${finish}
