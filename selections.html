@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Alden Homes | Selections</title>
-<script src="moneyfmt.js"></script>
+<script src="moneyfmt.js?v=2"></script>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#ffffff">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -775,7 +775,7 @@ const ago = s=>{ if(!s) return 'a while ago'; const [y,m,d]=s.split('-').map(Num
 function toast(m){ const t=$('toast'); t.textContent=m; t.classList.add('show'); clearTimeout(toast.t); toast.t=setTimeout(()=>t.classList.remove('show'),2400); }
 
 /* ---------- what's for sale ---------- */
-const DEVS = [{code:'AP',name:'Alden Place'},{code:'CL',name:'Cliffs'},{code:'MM',name:'Mountain Meadows'},{code:'ML',name:'Maple Lane'},{code:'A6',name:'Alden on 6'},{code:'AW',name:'Alden West'}];
+const DEVS = [{code:'AP',name:'Alden Place'},{code:'CL',name:'Cliffs'},{code:'MM',name:'Mountain Meadows'},{code:'ML',name:'Maple Lane'},{code:'A6',name:'Alden on 6'},{code:'AW',name:'Alden West'},{code:'ET',name:'The Gables at Elm Tree'}];
 let LOTS = [];   // from Available Lots (loadLots)
 // (a home's base price is typed on the lead: BuilderTrend's "Contract Price" line has no figure in it)
 const CODE_NAMES = {2:'Site Improvements',16:'Concrete',36:'Roofing',40:'Siding',55:'Energy Star',57:'Specialty Stairs',59:'Shelves / Mirrors',60:'Painting',14:'Footer / Foundation',32:'Doors / Windows',34:'Framing',41:'Railing',50:'Plumbing',54:'Electrical',56:'Drywall',58:'Trim',70:'Kitchens / Vanities',71:'Fireplace',72:'Floor Covering',90:'Misc.'};
@@ -811,10 +811,10 @@ const PRICING_BT = new Set([130,132,214,146,164,168,176,178,179,183,185,190,220,
 // home styles, as they appear on the basement line (126) of each collection
 const STYLES = { ALDEN:['Percy','Tiffany','Coleman','Sherman','Bradford','Hinderton','Alden 2.1','Coleman 2.1','Grant','Alden','Stanford'],
                  MCC:['Avonlea','Montgomery','Harbor','Bainbridge','Edward','Winsloe','Carmody','Carmody 2.1'],
-                 FORGE:['Anvil','Artisan','Rexmont','Rivet','Saber','Forge'], CYBER:['Byte','Tera','Exa','Zetta'], AW:['Teton','Antero','Vermilion','Sonora'] };
+                 FORGE:['Cutlass','Vulcan','Anvil','Alloy','Rivet','Rexmont','Artisan','Saber','Forge'], CYBER:['Byte','Tera','Exa','Zetta'], AW:['Teton','Antero','Vermilion','Sonora'] };
 const LINE_NAMES = { ALDEN:'Alden Collection', MCC:'Modern Cottage Collection', FORGE:'Forge Collection (The Cliffs)', CYBER:'Cyber Collection (Alden on 6)', AW:'Alden West Collection' };
 // Forge Collection (owner, 2026-12-23): the Cliffs' own styles; "Forge" stays for sheets started before (or when the style isn't decided)
-const DEV_LINE = { CL:'FORGE', A6:'CYBER', AW:'AW' };   // picking the development on a new lead picks its collection
+const DEV_LINE = { CL:'FORGE', A6:'CYBER', AW:'AW', ET:'MCC' };   // picking the development on a new lead picks its collection
 /* Cyber Collection (Alden on 6) and Alden West Collection (owner, 2026-12-21): their own style lists, but BuilderTrend only has Alden / MCC
    versions of some lines, so they use the Alden Collection's versions (vl = the price-list line a home follows). */
 const vl = L=>!L || !L.line ? (L && L.line) : (L.line === 'MCC' ? 'MCC' : 'ALDEN');
@@ -849,6 +849,27 @@ let PRICE_OVER = {};
    rep types the lot price, and house + lot = the lead's base price (L.basePrice). L.housePrice / L.lotPrice are office only: the buyer
    only ever sees the base price. */
 let BASE_CFG = {};
+/* ELEVATIONS (owner, 2026-12-23, from the office's price sheets): styles that come in more than one. The pick is kept on the sheet as
+   answers.elev = { label:'B' }; answers.villa = { label:'Villa' } marks a villa at The Gables at Elm Tree (ET), which has its own price sheet.
+   House price keys in BASE_CFG: 'Percy' (elevation A, or the only one), 'Percy|B', and for the Gables 'ET|Avonlea|B' (single home) /
+   'ETV|Avonlea|B' (villa). The prices themselves are on the server only. */
+const ELEVS = { Percy:['A', 'B'], Grant:['A', 'B'], Stanford:['A', 'B'], Avonlea:['A', 'B', 'C'], Montgomery:['A', 'B', 'C', 'D'], Harbor:['A', 'B'], Bainbridge:['A', 'B'] };
+const ET_STYLES = { ET:['Avonlea', 'Harbor', 'Edward', 'Montgomery', 'Bainbridge', 'Winsloe', 'Carmody', 'Carmody 2.1'], ETV:['Avonlea', 'Harbor', 'Edward', 'Montgomery', 'Bainbridge'] };
+const elevsOf = m=>ELEVS[m] || ['A'];
+const sheetElev = L=>{ const e = ((L && L.answers && L.answers.elev) || {}).label || ''; return e && elevsOf(L.model).length > 1 && elevsOf(L.model).includes(e) ? e : ''; };
+const isVilla = L=>!!(L && L.dev === 'ET' && L.answers && (L.answers.villa || {}).label);
+const styleName = L=>[L.model, sheetElev(L) && 'Elevation ' + sheetElev(L), isVilla(L) && 'Villa'].filter(Boolean).join(' · ');
+const styleShort = L=>[L.model, sheetElev(L)].filter(Boolean).join(' ');   // "Percy B", the way the rest of the hub writes a home's model
+function housePriceFor(model, elev, dev, villa){
+  const e = elev || 'A', own = dev === 'ET' ? (villa ? 'ETV' : 'ET') : '';
+  if(own && ET_STYLES[own].includes(model)) return Number(BASE_CFG[own + '|' + model + '|' + e]) || '';
+  if(villa) return '';
+  return Number(BASE_CFG[e === 'A' ? model : model + '|' + e]) || '';
+}
+// every house price the office can set: { g: heading, m, t: what the row says, k: key }
+const houseRows = ()=>[...Object.keys(STYLES).flatMap(l=>STYLES[l].flatMap(m=>elevsOf(m).map(e=>({ g:LINE_NAMES[l], m, t:m + (elevsOf(m).length > 1 ? ' · Elevation ' + e : ''), k:e === 'A' ? m : m + '|' + e })))),
+  ...['ET', 'ETV'].flatMap(o=>ET_STYLES[o].flatMap(m=>elevsOf(m).map(e=>({ g:'The Gables at Elm Tree (ET) · ' + (o === 'ET' ? 'single homes' : 'villas'), m, t:m + (elevsOf(m).length > 1 ? ' · Elevation ' + e : ''), k:o + '|' + m + '|' + e }))))];
+const houseRowName = k=>{ const r = houseRows().find(x=>x.k === k); return r ? r.t : k; };
 /* HOME SIZES (owner, 2026-10-26: square footage per home style, plus whatever the selection sheet adds — for permit forms):
    SIZE_CFG = { style: { sqft, len, wid, hgt } } typed in Home styles → "Home style sizes" (settings/selections.sizes). */
 let SIZE_CFG = {};
@@ -1468,7 +1489,7 @@ const GD_STD_COLOR = 'Brown';   // the standard garage door colour (owner, 2026-
 function houseAttrs(L, opt = {}){
   const gq = qById('gdstyle'), gi = opt.gd != null ? opt.gd : gq ? (pickedIdx(gq, L) >= 0 ? pickedIdx(gq, L) : gdList(L)[0]) : -1, gc = gdColorOf(L);
   const fq = qById('fdstyle'), fi = opt.door ? -1 : fq ? pickedIdx(fq, L) : -1, door = opt.door || (fi >= 0 ? fq.c[fi] : (doorShown(L) || {}).c), dh = doorHexOf(L);
-  return ` data-model="${esc(L.model || '')}" data-door="${esc(door ? door.img : '')}" data-door-hex="${esc((dh && dh.hex) || '#f4f3ee')}" data-siding="${esc(sidingImgOf(L))}"`
+  return ` data-model="${esc(L.model || '')}" data-elev="${esc(sheetElev(L))}" data-door="${esc(door ? door.img : '')}" data-door-hex="${esc((dh && dh.hex) || '#f4f3ee')}" data-siding="${esc(sidingImgOf(L))}"`
     + (gq && gi >= 0 ? ` data-gd="${esc(gq.c[gi].gd)}" data-gd-hex="${esc(gc ? gc.hex : '#f1f1ec')}"` : '');
 }
 /* NO PART NUMBERS FOR THE BUYER (owner, 2026-11-09: "we do not want the customers looking at them and going to compare pricing"):
@@ -2459,7 +2480,7 @@ function officeCard(L){
 }
 const stageChip = L=>L.stage === 'signed' ? '<span class="chip signed">Signed &amp; locked</span>'
   : L.stage === 'v2' ? '<span class="chip v2">Selections in progress</span>' : '<span class="chip v1">Pricing done · not back yet</span>';
-const homeLabel = L=>[L.model, L.dev ? (DEVS.find(d=>d.code===L.dev)||{}).name : '', L.lot ? 'Lot ' + L.lot : 'lot not chosen'].filter(Boolean).join(' · ');
+const homeLabel = L=>[styleName(L), L.dev ? (DEVS.find(d=>d.code===L.dev)||{}).name : '', L.lot ? 'Lot ' + L.lot : 'lot not chosen'].filter(Boolean).join(' · ');
 
 /* ---------- saving: the open sheet and the hub's server ----------
    Every second the open sheet either sends what changed or asks whether anything is new (another office device, or the
@@ -2625,7 +2646,7 @@ function showScreen(){
   // the two meetings both have a Kitchen: on this page they are one section
   const rooms = [...new Set(SECTIONS.map(r=>r.name))].map(name=>({ r:{ name }, mine: ls.filter(l=>l.q.room.name === name && !sig.includes(l)) })).filter(x=>x.mine.length);
   const ups = ls.filter(l=>l.price > 0).length + made.length;
-  const where = [L.model, (DEVS.find(d=>d.code === L.dev) || {}).name, L.lot ? 'Lot ' + L.lot : ''].filter(Boolean).join(' · ');
+  const where = [styleName(L), (DEVS.find(d=>d.code === L.dev) || {}).name, L.lot ? 'Lot ' + L.lot : ''].filter(Boolean).join(' · ');
   return `<div class="sh">
     <div class="sh-hero"><div class="wrap">
       <div class="sh-logo"><img src="icons/logo.png" alt="Alden Homes"></div>
@@ -2766,7 +2787,7 @@ function priceListDoc(){
       add(key, { s: q.tw && room(q) && !c.k ? 'Bathrooms (same price in every bathroom)' : sec.name, q: q.tw && !c.k ? q.tw : qt, c:c.t.replace(/ with (chrome|matte black|brushed nickel) tub filler$/i, ' with tub filler (any finish)') + (allow ? ' (starting amount)' : ''), p:pr, u:c.unit });
     });
   }));
-  const houses = []; Object.keys(STYLES).forEach(k=>STYLES[k].forEach(m=>houses.push({ s:'House prices (by home style)', q:LINE_NAMES[k] || k, c:m, p:BASE_CFG[m] == null || BASE_CFG[m] === '' ? null : Number(BASE_CFG[m]), u:'' }))); rows.unshift(...houses);
+  const houses = houseRows().map(r=>({ s:'House prices (by home style)', q:r.g, c:r.t, p:BASE_CFG[r.k] == null || BASE_CFG[r.k] === '' ? null : Number(BASE_CFG[r.k]), u:'' })); rows.unshift(...houses);
   const need = rows.filter(r=>r.p == null), have = rows.filter(r=>r.p != null);
   const table = (list, blank)=>{ const secs = [];
     list.forEach(r=>{ let S = secs.find(x=>x.s === r.s); if(!S) secs.push(S = { s:r.s, qs:[] }); let Q = S.qs.find(x=>x.q === r.q); if(!Q) S.qs.push(Q = { q:r.q, rs:[] }); Q.rs.push(r); });
@@ -2816,7 +2837,7 @@ function pricesScreen(){
   const n = Object.keys(PRICE_OVER).length;
   return `<div class="card"><h2 style="font-size:18px">House price per home style</h2>
       <p class="muted" style="font-size:13.5px;margin-top:4px">A new lead starts with its style's house price; the rep types the lot price, and house + lot is the base price the customer sees. A sheet already started keeps its own prices (they can be changed on the sheet).</p>
-      ${Object.keys(STYLES).map(k=>`<div class="eyebrow" style="margin-top:12px">${esc(LINE_NAMES[k])}</div>${STYLES[k].map(m=>`<div class="pr"><span class="pt"><b>${esc(m)}</b></span><span class="pv"><span class="muted">$</span><input type="number" min="0" step="100" data-basep="${esc(m)}" value="${BASE_CFG[m] || ''}" placeholder="not set" style="width:130px">${chg('bases', m)}</span></div>`).join('')}`).join('')}</div>
+      ${houseRows().map((r, i, all)=>`${!i || all[i - 1].g !== r.g ? `<div class="eyebrow" style="margin-top:12px">${esc(r.g)}</div>` : ''}<div class="pr"><span class="pt"><b>${esc(r.t)}</b></span><span class="pv"><span class="muted">$</span><input type="number" min="0" step="100" data-basep="${esc(r.k)}" value="${BASE_CFG[r.k] || ''}" placeholder="not set" style="width:130px">${chg('bases', r.k)}</span></div>`).join('')}</div>
     <div class="card"><h2 style="font-size:18px">Every price</h2>
       <p class="muted" style="font-size:13.5px;margin-top:4px">Every choice on the pricing and selection sheets. Type a new price to change it; leave the box empty to use BuilderTrend's (shown greyed in the box). A credit is a minus number. Prices on sheets already quoted don't change by themselves: those sheets get the usual "prices have changed" offer.</p>
       <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px"><input type="search" id="priceFind" placeholder="Find a question or choice…" style="flex:1 1 260px;padding:9px 11px;border:1px solid var(--line);border-radius:var(--radius)">
@@ -2846,7 +2867,7 @@ function stylesScreen(){
       <p class="lede" style="display:${styView === 'sizes' || styView === 'doors' ? 'none' : ''}">Allowance amounts are at the top. Below them, pick a home style and choose what its pricing sheet asks. <strong>Show</strong> = asked as normal. <strong>Included</strong> = comes with this style, no charge (the sheet says so and nothing is added). <strong>Hide</strong> = left off this style's sheets. Prices themselves don't change here.</p></div>
     <div class="card" style="display:${styView !== 'show' ? 'none' : 'flex'};gap:12px 18px;align-items:flex-end;flex-wrap:wrap">
       <div><label class="f">Home style</label><select id="styPick">${opts}</select></div>
-      <div><label class="f">House price</label><span class="muted">$</span> <input type="number" min="0" step="100" data-basep="${esc(styName)}" value="${BASE_CFG[styName] || ''}" placeholder="not set" style="width:130px;padding:8px;border:1px solid var(--line);border-radius:var(--radius)"></div>
+      <div><label class="f">House price${elevsOf(styName).length > 1 ? ' · Elevation A' : ''}</label><span class="muted">$</span> <input type="number" min="0" step="100" data-basep="${esc(styName)}" value="${BASE_CFG[styName] || ''}" placeholder="not set" style="width:130px;padding:8px;border:1px solid var(--line);border-radius:var(--radius)"></div>
       <div><label class="f">Standard ceilings</label><select id="styCeil"><option value="8" ${ceilStd(fake) === 8 ? 'selected' : ''}>8'</option><option value="9" ${ceilStd(fake) === 9 ? 'selected' : ''}>9'</option></select></div>
       <div class="muted" style="font-size:13.5px;padding-bottom:8px">${n.incl} included · ${n.hide} hidden · <span id="styState">${esc(styState)}</span></div>
       <div class="grow"></div>
@@ -3019,6 +3040,8 @@ function leadsScreen(){
           <div style="grid-column:1/-1"><label class="f">Street address (optional)</label><input type="text" id="nAddr"></div>
           <div><label class="f">Collection</label><select id="nLine">${Object.keys(LINE_NAMES).map(k=>`<option value="${k}">${LINE_NAMES[k]}</option>`).join('')}</select></div>
           <div><label class="f">Home style</label><select id="nModel">${STYLES.ALDEN.map(m=>`<option>${m}</option>`).join('')}</select></div>
+          <div id="nElevBox"><label class="f">Elevation</label><select id="nElev">${elevsOf(STYLES.ALDEN[0]).map(e=>`<option value="${e}">Elevation ${e}</option>`).join('')}</select></div>
+          <div id="nTypeBox" style="display:none"><label class="f">Home type</label><select id="nType"><option value="">Single home</option><option value="Villa">Villa</option></select></div>
           <div><label class="f">House price ($)</label><input type="number" id="nBase" min="0" step="100" placeholder="from the home style"></div>
           <div><label class="f">Lot price ($)</label><input type="number" id="nLotPrice" min="0" step="100" placeholder="type the lot price"></div>
           <div class="muted" id="nBaseSum" style="grid-column:1/-1;font-size:13.5px"></div>`}
@@ -3115,7 +3138,7 @@ function nrSide(L, k){
   const items = [...ck.must, ...ck.soft], shown = items.slice(0, 4);
   const issue = (x, i)=>`<button type="button" class="nr-iss ${i < ck.must.length ? 'must' : ''}" data-nr-jump="${esc(x.room)}|${esc(x.q)}">${esc(x.t)}</button>`;
   return `<aside class="nr-side" id="nrFinish"><div class="nr-sh"><b>${k === 'v1' ? 'Pricing sheet' : 'Selection sheet'}</b><span>Only you see prices</span></div>
-    <div class="nr-lines"><div class="nr-ln plain"><span>Base price<small>${esc(L.model || '')}</small></span><em>${money(base(L))}</em></div>${group(row)}</div>
+    <div class="nr-lines"><div class="nr-ln plain"><span>Base price<small>${esc(styleName(L))}</small></span><em>${money(base(L))}</em></div>${group(row)}</div>
     <div class="nr-tot"><span>Total</span><span>${money(total(L))}</span></div>
     ${lock ? '<div class="nr-fin"><div class="nr-ok">Signed and locked</div></div>' : `<div class="nr-fin"><h4>Before you finish${items.length ? ' (' + items.length + ')' : ''}</h4>
       ${items.length ? shown.map(issue).join('') + (items.length > shown.length ? `<div class="nr-more">and ${items.length - shown.length} more</div>` : '') : '<div class="nr-ok">Everything has been looked at</div>'}
@@ -3614,13 +3637,13 @@ function quoteDoc(L, forCustomer, opts){
       <div style="grid-column:span 2"><span>Address</span><b>${esc(L.address || 'To be decided')}</b></div>
       <div><span>Community</span><b>${esc(dname || 'To be decided')}</b></div>
       <div><span>Lot</span><b>${esc(L.lot ? '#' + L.lot : 'To be decided')}${phase ? ' · Phase ' + esc(phase) : ''}</b></div>
-      <div><span>Home style</span><b>${esc(L.model || '')}</b></div>
+      <div><span>Home style</span><b>${esc(styleName(L))}</b></div>
       <div><span>Base price</span><b>${money(base(L))}</b></div>
     </div>
     ${secs || '<p class="muted" style="margin-top:20px">Nothing has been added to the base home yet.</p>'}
     ${L.cos.length ? `<h3>Change orders<span>${plus(co)}</span></h3><table><tbody>${L.cos.map(c=>`<tr><td>${esc(nice(c.date))}</td><td>${esc(c.desc)}</td><td class="num">${plus(c.price)}</td>${staff ? `<td class="num st">${money(c.cost)}</td><td class="num st">${money(c.price - c.cost)}</td>` : ''}</tr>`).join('')}<tr><td colspan="2">Change order fees</td><td class="num">${plus(L.cos.length * CO_FEE)}</td>${staff ? '<td></td><td></td>' : ''}</tr></tbody></table>` : ''}
     <div class="doc-total">
-      <div><span>Base price · ${esc(L.model || '')}</span><span class="mono">${money(base(L))}</span></div>
+      <div><span>Base price · ${esc(styleName(L))}</span><span class="mono">${money(base(L))}</span></div>
       ${office && Number(L.lotPrice) ? `<div style="color:var(--staff);font-size:13px"><span>Office only: house ${money(houseOf(L))} + lot ${money(Number(L.lotPrice))}</span><span></span></div>` : ''}
       <div><span>Options, upgrades &amp; lot premium</span><span class="mono">${plus(up)}</span></div>
       ${co ? `<div><span>Change orders</span><span class="mono">${plus(co)}</span></div>` : ''}
@@ -3965,7 +3988,7 @@ function drafter(L){
       <div style="grid-column:span 2"><span>Address</span><b>${esc(L.address || 'To be decided')}</b></div>
       <div><span>Community</span><b>${esc(dname || 'To be decided')}</b></div>
       <div><span>Lot</span><b>${esc(L.lot ? '#' + L.lot : 'To be decided')}</b></div>
-      <div><span>Home style</span><b>${esc(L.model || '')}</b></div>
+      <div><span>Home style</span><b>${esc(styleName(L))}</b></div>
     </div>
     ${parts || '<p class="muted" style="margin-top:20px">No colors have been chosen yet.</p>'}
     <div class="doc-fine">Every color and finish picked for this home, with a link to the maker's page for matching it in the rendering. Lines marked (standard) were left at the home's standard. Colors on screen and in print can differ slightly from the real product.</div>
@@ -4150,7 +4173,7 @@ function quickSheet(L, kind){
   return `<div class="docbar noprint"><span class="muted" style="font-size:13px">To keep a PDF: Print, then Save as PDF.</span><div class="grow"></div><button type="button" class="btn primary" id="docPrint">Print</button></div>
     <div class="docwrap"><div class="doc cc qk" id="quoteDoc">
     <div class="cc-top"><div><b>Name:</b><span>${esc([L.name, L.name2].filter(Boolean).join(' & '))}</span><b>Date:</b><span class="sm"></span></div>
-      <div><b>Lot / development:</b><span>${esc([L.lot ? 'Lot ' + L.lot : '', dname].filter(Boolean).join(' · '))}</span><b>Home style:</b><span>${esc(L.model || '')}</span></div></div>
+      <div><b>Lot / development:</b><span>${esc([L.lot ? 'Lot ' + L.lot : '', dname].filter(Boolean).join(' · '))}</span><b>Home style:</b><span>${esc(styleName(L))}</span></div></div>
     <h1 class="cc-h">Alden Homes · ${P ? 'Pricing Meeting' : 'Selections Meeting'}</h1>
     <p class="cc-how">${P ? 'Circle only what changes. Underlined = standard: leave it if nothing changes. Write amounts and sizes on the Amounts line.' : 'Circle what they pick. Colors and styles with pictures are chosen on the screen or TV: write the pick on its line. Underlined = standard. For what was decided at pricing, see the pricing sheet.'}</p>
     ${feats}<div class="qk-cols">${secs || '<p class="muted">Nothing to ask for this home.</p>'}</div>
@@ -4210,6 +4233,8 @@ function infoForm(L){
       <div><label class="f">Email</label><input type="email" id="eEmail" value="${esc(L.email || '')}"></div>
       <div><label class="f">Development</label><select id="eDev"><option value="">Not sure yet</option>${devs.map(d=>`<option value="${esc(d.code)}" ${d.code === L.dev ? 'selected' : ''}>${esc(d.code)} — ${esc(d.name)}</option>`).join('')}</select></div>
       <div><label class="f">Lot</label><input type="text" id="eLot" value="${esc(L.lot || '')}" placeholder="Lot number"></div>
+      ${!locked(L) && elevsOf(L.model).length > 1 ? `<div><label class="f">Elevation (${esc(L.model)})</label><select id="eElev">${sheetElev(L) ? '' : '<option value="">Not picked yet</option>'}${elevsOf(L.model).map(e=>{ const p = housePriceFor(L.model, e, L.dev, isVilla(L)); return `<option value="${e}" ${e === sheetElev(L) ? 'selected' : ''}>Elevation ${e}${p ? ' · ' + money(p) : ''}</option>`; }).join('')}</select></div>` : ''}
+      ${!locked(L) && L.dev === 'ET' ? `<div><label class="f">Home type</label><select id="eType"><option value="">Single home</option><option value="Villa" ${isVilla(L) ? 'selected' : ''}>Villa</option></select></div>` : ''}
       <div style="grid-column:1/-1"><label class="f">Street address</label><input type="text" id="eAddr" value="${esc(L.address || '')}" data-auto="${esc(L.address && addrFor(L.dev, L.lot) === L.address ? L.address : '')}"></div>
     </div>
     ${locked(L) ? '<p class="muted" style="font-size:13px;margin:10px 0 0">This sheet is signed. The home itself keeps its own details — change them in Home details on the Signed copy tab (or on the home\'s page) too.</p>' : ''}
@@ -4312,7 +4337,7 @@ document.addEventListener('click', async e=>{
   if(t.closest('#nStart')){
     const name = $('nName').value.trim(); if(!name){ toast('Add the buyer\'s name first'); return; }
     const n = { id:'L'+Math.random().toString(36).slice(2,8)+Math.random().toString(36).slice(2,6), name, name2:$('nName2').value.trim(), phone:$('nPhone').value.trim(), email:$('nEmail').value.trim(), address:$('nAddr').value.trim(), dev:$('nDev').value, lot:$('nLot').value, model:$('nModel').value, line:$('nLine').value, housePrice:Math.round(Number($('nBase').value) || 0), lotPrice:Math.round(Number($('nLotPrice').value) || 0), basePrice:Math.round(Number($('nBase').value) || 0) + Math.round(Number($('nLotPrice').value) || 0),
-      stage:'v1', created:iso(new Date()), v1Date:iso(new Date()), updated:iso(new Date()), pricedOn:iso(new Date()), answers:{}, v1Snap:null, custom:[], favs:{}, cos:[], signedOn:'', notes:[], follow:null };
+      stage:'v1', created:iso(new Date()), v1Date:iso(new Date()), updated:iso(new Date()), pricedOn:iso(new Date()), answers:{ elev:{ label:$('nElev').value }, ...($('nType').value ? { villa:{ label:'Villa' } } : {}) }, v1Snap:null, custom:[], favs:{}, cos:[], signedOn:'', notes:[], follow:null };
     const lf = leadForm, from = lf && lf.id ? leads.find(x=>x.id === lf.id) : null;
     if(lf && lf.mode === 'start' && from){ Object.assign(from, n, { id:from.id, created:from.created, notes:from.notes, follow:from.follow }); n.id = from.id; }
     else { if(lf && lf.mode === 'home' && from) n.family = familyOf(from); leads.push(n); }
@@ -4409,7 +4434,18 @@ document.addEventListener('click', async e=>{
     L.name = name; L.name2 = $('eName2').value.trim(); L.phone = $('ePhone').value.trim(); L.email = $('eEmail').value.trim();
     L.dev = $('eDev').value; L.lot = $('eLot').value.trim(); L.address = $('eAddr').value.trim();
     L.updated = iso(new Date());   // saved by the sync like any change; pricing stays confirmed
-    infoEdit = false; render(); toast('Details saved');
+    // a different elevation / home type moves the house price with it, if the sheet was still at the list price (typed prices are left alone)
+    let priceMsg = '';
+    if(!locked(L) && ($('eElev') || $('eType'))){
+      const e0 = sheetElev(L), v0 = isVilla(L), e1 = $('eElev') ? $('eElev').value : e0, v1 = $('eType') ? !!$('eType').value : v0, was = housePriceFor(L.model, e0, 'ET' === L.dev ? 'ET' : L.dev, v0);
+      if(e1 !== e0 || v1 !== v0){
+        if(e1) L.answers.elev = { label:e1 }; if(v1) L.answers.villa = { label:'Villa' }; else delete L.answers.villa;
+        const now = housePriceFor(L.model, e1, L.dev, v1), have = houseOf(L);
+        if(now && now !== have && (!have || have === was)){ L.housePrice = now; L.basePrice = now + (Number(L.lotPrice) || 0); touch(L); priceMsg = ' · house price is now ' + money(now); }
+        else if(now && now !== have) priceMsg = ' · house price left at ' + money(have) + ' (list price ' + money(now) + ')';
+      }
+    }
+    infoEdit = false; render(); toast('Details saved' + priceMsg);
     const who = { name:L.name, name2:L.name2, phone:L.phone, email:L.email };
     for(const x of leads.filter(x=>x.id !== L.id && familyOf(x) === familyOf(L) && x.stage !== 'signed' && !same({ name:x.name, name2:x.name2, phone:x.phone, email:x.email }, who))){
       Object.assign(x, who, { updated:iso(new Date()) });
@@ -4660,10 +4696,19 @@ function openLeadForm(form){
   const S = form && form.id ? leads.find(x=>x.id === form.id) : null, set = (id, v)=>{ const el = $(id); if(el) el.value = v == null ? '' : v; };
   if(S){ set('nName', S.name); set('nName2', S.name2); set('nPhone', S.phone); set('nEmail', S.email); if(form.mode !== 'home') set('nAddr', S.address); }
   if(S && form.mode === 'home'){ if($('nLine') && S.line){ $('nLine').value = S.line; $('nLine').dispatchEvent(new Event('change', { bubbles:true })); } if($('nDev') && S.dev){ $('nDev').value = S.dev; $('nDev').dispatchEvent(new Event('change', { bubbles:true })); } }
-  if($('nBase')){ $('nBase').value = BASE_CFG[$('nModel').value] || ''; baseSum(); }
+  if($('nBase')){ if(S && form.mode === 'home' && $('nType') && isVilla(S)) $('nType').value = 'Villa'; formPrice(true); }
   const box = $('leadFormBox'); if(box && form) box.scrollIntoView({ block:'center' });
   const first = form && form.mode !== 'contact' ? $('nModel') : $('nName'); if(first) first.focus();
 }
+/* the form's elevation list + house price follow the style, elevation, development and home type (newStyle = refill the elevations) */
+function formPrice(newStyle){
+  const m = $('nModel'), b = $('nBase'), el = $('nElev'), ty = $('nType'); if(!m || !b || !el || !ty) return;
+  const et = $('nDev').value === 'ET'; if(!et) ty.value = ''; $('nTypeBox').style.display = et ? '' : 'none';
+  const pick = newStyle ? 'A' : el.value;
+  el.innerHTML = elevsOf(m.value).map(e=>{ const p = housePriceFor(m.value, e, $('nDev').value, ty.value); return `<option value="${e}" ${e === pick ? 'selected' : ''}>Elevation ${e}${p ? ' · ' + money(p) : ''}</option>`; }).join('');
+  b.value = housePriceFor(m.value, el.value, $('nDev').value, ty.value); baseSum();
+}
+document.addEventListener('change', e=>{ if(['nElev', 'nType', 'nDev'].includes(e.target.id)) formPrice(false); });
 function baseSum(){ const el = $('nBaseSum'); if(!el) return; const h = Number($('nBase').value) || 0, l = Number($('nLotPrice').value) || 0;
   el.textContent = h || l ? 'Base price the customer sees: ' + money(h + l) + ' (house ' + money(h) + ' + lot ' + money(l) + ')' : ''; }
 document.addEventListener('input', e=>{ if(e.target.id === 'nBase' || e.target.id === 'nLotPrice') baseSum(); if(e.target.id === 'eLot') fillAddr($('eAddr'), ($('eDev') || {}).value, e.target.value); });
@@ -4674,7 +4719,7 @@ document.addEventListener('input', e=>{
   document.querySelectorAll('.psec').forEach(x=>{ x.style.display = [...x.querySelectorAll('.pq')].some(p=>p.style.display !== 'none') ? '' : 'none'; });
 });
 document.addEventListener('change', e=>{
-  if(e.target.id === 'nLine'){ $('nModel').innerHTML = (STYLES[e.target.value] || []).map(m=>`<option>${m}</option>`).join(''); if($('nBase')) $('nBase').value = BASE_CFG[$('nModel').value] || ''; baseSum(); return; }
+  if(e.target.id === 'nLine'){ $('nModel').innerHTML = (STYLES[e.target.value] || []).map(m=>`<option>${m}</option>`).join(''); formPrice(true); return; }
   if(e.target.dataset && e.target.dataset.allow){
     const L3 = lead(); if(!L3 || locked(L3)) return;
     const k = e.target.dataset.allow, v = Math.max(0, Math.round(Number(e.target.value) || 0)); markOwn(L3, qOfKey(k));
@@ -4769,9 +4814,9 @@ document.addEventListener('change', e=>{
     if(e.target.value === '') delete BASE_CFG[m];
     else if(!Number.isFinite(v) || v <= 0){ toast('Type the base price'); render(); return; }
     else BASE_CFG[m] = v;
-    styleSave(); toast(e.target.value === '' ? m + ' has no house price set' : m + ' house price saved'); return;
+    styleSave(); toast(e.target.value === '' ? houseRowName(m) + ' has no house price set' : houseRowName(m) + ' house price saved'); return;
   }
-  if(e.target.id === 'nModel'){ const b = $('nBase'); if(b) b.value = BASE_CFG[e.target.value] || ''; baseSum(); return; }
+  if(e.target.id === 'nModel'){ formPrice(true); return; }
   if(e.target.dataset && e.target.dataset.over){
     const k = e.target.dataset.over, v = Math.round(Number(e.target.value) * 100) / 100;
     if(e.target.value === '') delete PRICE_OVER[k];
@@ -5105,6 +5150,7 @@ async function saveBudget(L){
     const add = (cc, p)=>{ p = Number(p) || 0; if(!p) return; const k = Number(cc) ? String(Number(cc)) : 'none'; byCode[k] = Math.round(((byCode[k] || 0) + p) * 100) / 100; total += p; };
     lines(L).filter(l=>l.q && !l.typed && secOf[l.q.id] !== 'lot').forEach(l=>add(l.q.cc, l.price));
     L.custom.filter(c=>!c.pending).forEach(c=>add(c.cc, c.price));
+    if(sheetElev(L)){ const jr = firebase.firestore().collection('jobs').doc(L.houseId), j = (await jr.get()).data() || {}; if(!j.model || j.model === L.model) await jr.set({ model: styleShort(L) }, { merge: true }); }   // "Percy B", like the rest of the hub
     const up = { selCost: { sheetId: L.id, at: new Date().toISOString(), total: Math.round(total * 100) / 100, byCode } };
     const mb = (await firebase.firestore().collection('settings').doc('model-budgets').get()).data() || {};
     const model = String(L.model || '').toLowerCase();
@@ -5147,7 +5193,7 @@ async function toSchedule(L){
     if(!id){
       const u = firebase.auth().currentUser, now = new Date().toISOString(), cut = (s, n)=>String(s == null ? '' : s).slice(0, n);
       const ref = col.doc();
-      await ref.set({ community: dev, lot: cut(L.lot, 20), model: cut(L.model, 60), client: cut([L.name, L.name2].filter(Boolean).join(' & '), 120), address: cut(L.address, 160),
+      await ref.set({ community: dev, lot: cut(L.lot, 20), model: cut(styleShort(L), 60), client: cut([L.name, L.name2].filter(Boolean).join(' & '), 120), address: cut(L.address, 160),
         phone: cut(L.phone, 40), email: cut(L.email, 120), filesUrl: '', plan: '', draftsman: '', fndn: '', walk: '', move: '', settle: '',
         addedFrom: 'selections-verbal', verbal: true, verbalAt: now, verbalBy: u ? (u.displayName || u.email || '') : '', verbalSheet: L.id, addedAt: now });
       id = ref.id;
@@ -5157,7 +5203,7 @@ async function toSchedule(L){
       /* the lot already has a home record (e.g. started in Permits, or from BuilderTrend): fill in what it's missing and mark it verbal */
       const j = hit.data(), u = firebase.auth().currentUser, now = new Date().toISOString(), cut = (s, n)=>String(s == null ? '' : s).slice(0, n), up = {};
       const client = [L.name, L.name2].filter(Boolean).join(' & ');
-      if(!j.client && client) up.client = cut(client, 120); if(!j.model && L.model) up.model = cut(L.model, 60); if(!j.address && L.address) up.address = cut(L.address, 160);
+      if(!j.client && client) up.client = cut(client, 120); if((!j.model || j.model === L.model) && L.model) up.model = cut(styleShort(L), 60); if(!j.address && L.address) up.address = cut(L.address, 160);
       if(!j.phone && L.phone) up.phone = cut(L.phone, 40); if(!j.email && L.email) up.email = cut(L.email, 120);
       if(!j.selectionSheet) Object.assign(up, { verbal: true, verbalAt: now, verbalBy: u ? (u.displayName || u.email || '') : '', verbalSheet: L.id });
       await col.doc(id).set(up, { merge: true });
@@ -5187,7 +5233,7 @@ async function priceFromLead(id){
 async function linkLead(n, lf, from){
   try{
     const FV = firebase.firestore.FieldValue, at = new Date().toISOString(), by = meRef();
-    const note = { text:'Pricing started in Selections' + (n.model ? ' · ' + n.model : '') + (n.dev ? ' · ' + n.dev + (n.lot ? ' lot ' + n.lot : '') : '') + '.', at, by };
+    const note = { text:'Pricing started in Selections' + (n.model ? ' · ' + styleName(n) : '') + (n.dev ? ' · ' + n.dev + (n.lot ? ' lot ' + n.lot : '') : '') + '.', at, by };
     if(lf && lf.mode === 'lead' && lf.leadId){
       await leadDb().doc(lf.leadId).set({ sheets:FV.arrayUnion(n.id), status:'pricing', notes:FV.arrayUnion(note), updatedAt:at }, { merge:true }); return;
     }
@@ -5206,8 +5252,8 @@ async function leadSigned(L, houseId){
 }
 async function makeHome(L){
   if(!(await flush())){ toast('Still saving. Try "Add the home" again in a moment.'); render(); return; }
-  const saleLines = [...(Number(L.lotPrice) ? [{ bt:'', title:'House price', choice:L.model || '', price:houseOf(L) }, { bt:'', title:'Lot price', choice:L.lot ? 'Lot ' + L.lot : '', price:Number(L.lotPrice) }]
-      : [{ bt:'', title:'Base price', choice:L.model || '', price:base(L) }]),
+  const saleLines = [...(Number(L.lotPrice) ? [{ bt:'', title:'House price', choice:styleName(L), price:houseOf(L) }, { bt:'', title:'Lot price', choice:L.lot ? 'Lot ' + L.lot : '', price:Number(L.lotPrice) }]
+      : [{ bt:'', title:'Base price', choice:styleName(L), price:base(L) }]),
     ...lines(L).filter(l=>!l.typed).map(l=>({ bt:l.q.bt || '', title:l.q.t, choice:l.label, price:l.price })),
     ...L.custom.filter(c=>!c.pending).map(c=>({ bt:'', title:'Custom item', choice:c.desc, price:c.price }))];
   try{
@@ -5275,7 +5321,7 @@ boot();
 
 </script>
 <script src="sorttables.js"></script>
-<script src="house3d.js?v=12"></script>
+<script src="house3d.js?v=13"></script>
 <script>
 /* SQ FT CALCULATOR (owner, 2026-10-27: "a little simple pop out tool to calculate sqft on the right side of the screen when doing the
    pricing part and selections"). Office view only, on the Pricing and Selections tabs of an open sheet: a "Sq ft" tab on the right edge

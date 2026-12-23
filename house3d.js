@@ -44,6 +44,7 @@
     'winsloe': { style: 'Winsloe', elev: '', file: 'models/winsloe/house.dae', door: [-4.087, 0.03, -2.819, 0.905, 2.4], garages: [[1.373, 0.01, 0.729, 4.87, 2.12]] },
   };
   const STYLE_KEYS = {}; Object.entries(MODELS).forEach(([k, m])=>(STYLE_KEYS[m.style.toLowerCase()] = STYLE_KEYS[m.style.toLowerCase()] || []).push(k));
+  const sheetElev = {};
   const elevOf = {};   // the elevation being looked at, per style (screen only)
   const keyOf = style=>{ const ks = STYLE_KEYS[String(style || '').trim().toLowerCase()]; if(!ks) return null; const e = elevOf[MODELS[ks[0]].style]; return ks.find(k=>MODELS[k].elev === e) || ks[0]; };
 
@@ -362,6 +363,8 @@
   async function update(slot){
     if(busy){ again = true; return; } busy = true;
     try {
+      // the sheet's own elevation comes up first (data-elev); the A / B switch can still show the others
+      if(slot.dataset.elev && slot.dataset.elev !== sheetElev[slot.dataset.model]){ sheetElev[slot.dataset.model] = slot.dataset.elev; const ks = STYLE_KEYS[slot.dataset.model.trim().toLowerCase()]; if(ks) elevOf[MODELS[ks[0]].style] = slot.dataset.elev; }
       const want = { key: keyOf(slot.dataset.model), view: ['far', 'garage'].includes(slot.dataset.h3d) ? slot.dataset.h3d : 'close', door: slot.dataset.door || '', hex: slot.dataset.doorHex || '#f4f3ee', siding: slot.dataset.siding || '',
         gd: slot.dataset.gd || '', gdHex: slot.dataset.gdHex || '#f2f2ee' };
       if(!want.key){ say('There’s no 3D model of this home style yet.'); return; }
@@ -411,7 +414,7 @@
     const slot = document.querySelector('.h3d-slot'); if(!slot) return;
     if(!V) makeView();
     if(V.wrap.parentNode !== slot) slot.appendChild(V.wrap);
-    const sig = [slot.dataset.model, slot.dataset.h3d, slot.dataset.door, slot.dataset.doorHex, slot.dataset.siding, slot.dataset.gd, slot.dataset.gdHex].join('|');
+    const sig = [slot.dataset.model, slot.dataset.elev, slot.dataset.h3d, slot.dataset.door, slot.dataset.doorHex, slot.dataset.siding, slot.dataset.gd, slot.dataset.gdHex].join('|');
     if(sig !== lastSig || !V.renderer){ lastSig = sig; update(slot); } else fit();
   }
   new MutationObserver(check).observe(document.documentElement, { childList: true, subtree: true });

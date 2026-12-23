@@ -28,7 +28,7 @@
   Object.defineProperty(HTMLInputElement.prototype, 'value', {
     configurable: true, enumerable: desc.enumerable,
     get(){ const v = desc.get.call(this); return isMoney(this) ? plain(v) : v; },
-    set(v){ desc.set.call(this, isMoney(this) ? withCommas(v) : v); },
+    set(v){ if(isMoney(this)) fix(this); desc.set.call(this, isMoney(this) ? withCommas(v) : v); },
   });
   // a number box can't hold commas: money boxes become text boxes (with the number keypad on phones)
   function fix(el){
