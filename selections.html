@@ -1103,6 +1103,7 @@ const faucPlural = (bt, room, t)=>lavCount(room) < 2 ? t : FAUCET_KIND[bt] === '
 /* HOW MANY OF A PICK THE BATH NEEDS (owner, 2026-12-23: "because its two sinks the faucets… should all be plural and make sure vendor sheets show
    quantity well"): one pick on a two-sink bath is ordered twice: the lav faucet, and the mirror when "Two smaller mirrors" is picked. Printed as
    " × 2" and in the vendors' Qty column. A mirror's price is each, so two mirrors charge twice (owner); a faucet's price is for the bath. */
+const MIR_BT = ['277', '317', '357', '383'];
 const priceMult = (q, L)=>q.bt === '277' ? perBath(q, L) : 1;
 const perBath = (q, L)=>FAUCET_KIND[q.bt] === 'lav' ? lavCount(q.room.id) : q.bt === '277' && (L.answers['mmirror#1'] || {}).qty ? 2 : 1;
 const lavPicked = (L, room)=>ALL_QS.some(q=>FAUCET_KIND[q.bt] === 'lav' && q.room.id === room && q.c.some((c, i)=>(L.answers[q.id + '#' + i] || {}).qty));
@@ -1916,7 +1917,7 @@ const stdOf0 = (q, L)=>mmPorch(q, L) ? { label:'L10 composite front porch', idx:
   : ['300', '340'].includes(q.bt) ? { label:'Standard tub/shower', idx: q.c.findIndex(c=>c.t === 'Standard tub/shower'), order:true } : q.id === 'gdstyle' ? { label:q.c[gdList(L)[0]].t, idx:gdList(L)[0], order:true } : q.id === 'gdcolor' && gdWood(L) ? null : q.id === 'gdcolor' ? { label:GD_STD_COLOR, idx:q.c.findIndex(c=>c.t === GD_STD_COLOR), order:true } : q.ceil ? { label: ceilStd(L) + "' ceilings (standard height)", idx: q.c.findIndex(c=>c.h === ceilStd(L)) } : q.fin ? { label:'Chrome' }
   : q.one && /toilet/i.test(q.t) ? { label:'Standard toilet', idx: q.c.findIndex(c=>c.t === 'Standard toilet') }
   : q.one && /^shower faucet/i.test(q.t) ? { label:'Standard shower faucet', idx: q.c.findIndex(c=>c.t === 'Standard shower faucet') }
-  : ['277', '317', '357', '383'].includes(q.bt) ? { label:'Standard mirror', idx: q.c.findIndex(c=>/^std. mirror/i.test(c.t)) }
+  : ['277', '317', '357', '383'].includes(q.bt) ? { label:'Standard mirror', idx: q.c.findIndex(c=>/^std. mirror/i.test(c.t)), order:true }   /* prints even when left alone: the closet shelving crew (code 59) installs the frameless mirrors (owner, 2026-12-23) */
   : q.bsmtStair ? { label:'Unfinished basement stairs', idx: q.c.findIndex(c=>c.t === 'Unfinished basement stairs') }
   : q.bt === '720' ? { label:'Standard box carpet', idx: q.c.findIndex(c=>c.t === 'Standard box carpet') }
   : q.bt === '518' ? { label:'4 wire shelves', keep:true }
@@ -2258,7 +2259,7 @@ function lines(L){
         const c = so.idx >= 0 ? q.c[so.idx] : null;   // a default that isn't one of the choices (sump pit) prints its own label
         if(q.bt === '150'){ const pq = ALL_QS.find(x=>x.bt === '780') || q;   // the painted garage prints under Interior Paint (owner, 2026-12-03)
           out.push({ key:q.id + '#std', q:pq, where:'', label:'Garage painted — same color as the house interior', price:0, cost:0, std:true, count:1 }); }
-        else if(c || so.idx === undefined) out.push({ key:q.id + '#' + (c ? so.idx : 'std'), q, where:'', qn:['256', '300', '340', '460', '538'].includes(q.bt) ? '1' : '', label:so.orderLabel || (c ? (c.show || c.t) + (c.spec ? ' — ' + c.spec : '') : so.label), price:0, cost:0, std:true, count:1 });
+        else if(c || so.idx === undefined) out.push({ key:q.id + '#' + (c ? so.idx : 'std'), q, where:'', qn:['256', '300', '340', '460', '538'].includes(q.bt) ? '1' : MIR_BT.includes(q.bt) ? String(perBath(q, L)) : '', label:so.orderLabel || (c ? (c.show || c.t) + (c.spec ? ' — ' + c.spec : '') + (MIR_BT.includes(q.bt) && perBath(q, L) > 1 ? ' × ' + perBath(q, L) : '') : so.label), price:0, cost:0, std:true, count:1 });
       }
       if(planOk(q, L) && perPlan(q, L) && !pickedOn(q, L)) out.push({ key:'plan:' + q.id, q, where:'', label:planLabel(q, L), price:0, cost:0, std:true, count:1 });
       if(isGdStdQ(q) && gdStdOf(q, L)) out.push({ key:'gdstd:' + q.id, q, where:'', title:'Garage Door Size', label:'Standard ' + gdStdOf(q, L), price:0, cost:0, std:false });   // its own row, not an 'Upgrade…' note (owner, 2026-12-03)
