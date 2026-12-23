@@ -1816,7 +1816,8 @@ const mmPorch = (q, L)=>q.bt === '182' && !!L && L.dev === 'MM' && (!q.line || q
    the only choice there is a typed credit for a plain concrete porch (MCC also keeps BT's L10 upgrade). Every other home: default "Standard
    concrete porch" (printed) with the upgrade-to-composite choices. Mountain Meadows (mmPorch) keeps its own L10 rule first. */
 const compPorch = (q, L)=>q.bt === '182' && !!L && !mmPorch(q, L) && (!q.line || q.line === vl(L)) && (L.line === 'MCC' || /^forge/i.test(L.model || ''));
-const stdOf = (q, L)=>mmPorch(q, L) ? { label:'L10 composite front porch', idx: q.c.findIndex(c=>/l10/i.test(c.t)), order:true, orderLabel:'L10 composite front porch (Mountain Meadows standard)' } : compPorch(q, L) ? { label:'Composite front porch', order:true } : q.bt === '182' ? { label:'Standard concrete porch', order:true } : q.bt === '160' ? { label:'No glass' } /* owner, 2026-12-02 */ : DEF_ID[q.id] ? { label:DEF_ID[q.id] } : q.id === 'gdupg' ? { label:'Standard Haas door (style picked at selections)' } : q.id === 'gdwood' ? { label:'Standard colors (picked at selections)' } : q.bt === '134' || NONE_BT.includes(q.bt) || q.id === 'kadd' ? { label: NONE_LABEL[q.bt] || 'None' } /* owner, 2026-12-02: default None, not 'As per plan' */ : q.bt === '152' ? { label:'No man door', idx:2 }
+const stdOf = (q, L)=>/^door_/.test(q.id) && L && tileShower(L, q.room.id) ? { label:tileDoorLabel(L, q.room.id), order:true } : stdOf0(q, L);
+const stdOf0 = (q, L)=>mmPorch(q, L) ? { label:'L10 composite front porch', idx: q.c.findIndex(c=>/l10/i.test(c.t)), order:true, orderLabel:'L10 composite front porch (Mountain Meadows standard)' } : compPorch(q, L) ? { label:'Composite front porch', order:true } : q.bt === '182' ? { label:'Standard concrete porch', order:true } : q.bt === '160' ? { label:'No glass' } /* owner, 2026-12-02 */ : DEF_ID[q.id] ? { label:DEF_ID[q.id] } : q.id === 'gdupg' ? { label:'Standard Haas door (style picked at selections)' } : q.id === 'gdwood' ? { label:'Standard colors (picked at selections)' } : q.bt === '134' || NONE_BT.includes(q.bt) || q.id === 'kadd' ? { label: NONE_LABEL[q.bt] || 'None' } /* owner, 2026-12-02: default None, not 'As per plan' */ : q.bt === '152' ? { label:'No man door', idx:2 }
   : q.bt === '256' ? { label:'Standard shower', idx: q.c.findIndex(c=>c.t === 'Standard shower'), order:true }
   : ['300', '340'].includes(q.bt) ? { label:'Standard tub/shower', idx: q.c.findIndex(c=>c.t === 'Standard tub/shower'), order:true } : q.id === 'gdstyle' ? { label:q.c[gdList(L)[0]].t, idx:gdList(L)[0], order:true } : q.id === 'gdcolor' && gdWood(L) ? null : q.id === 'gdcolor' ? { label:GD_STD_COLOR, idx:q.c.findIndex(c=>c.t === GD_STD_COLOR), order:true } : q.ceil ? { label: ceilStd(L) + "' ceilings (standard height)", idx: q.c.findIndex(c=>c.h === ceilStd(L)) } : q.fin ? { label:'Chrome' }
   : q.one && /toilet/i.test(q.t) ? { label:'Standard toilet', idx: q.c.findIndex(c=>c.t === 'Standard toilet') }
@@ -1884,6 +1885,11 @@ const idNote = L=>{
 function bathTub(L, rid){ const so = ALL_QS.find(x=>['256', '300', '340'].includes(x.bt) && x.room.id === rid); if(!so || !L) return false;
   const i = so.c.findIndex((c, j)=>(L.answers[so.id + '#' + j] || {}).qty); if(i >= 0) return /tub/i.test(so.c[i].t);
   const d = stdOf(so, L); return !!d && /tub/i.test(d.label || ''); }
+// TILE SHOWER → FRAMELESS DOOR INCLUDED (owner, 2026-12-23): a tile shower picked in a bath's Shower Options comes with a frameless
+// shower door, in the colour of that bath's faucets — so the Shower Door question shows it as the included default and asks nothing.
+function tileShower(L, rid){ const so = ALL_QS.find(x=>['256', '300', '340'].includes(x.bt) && x.room.id === rid); if(!so || !L) return false;
+  return so.c.some((c, j)=>(L.answers[so.id + '#' + j] || {}).qty && /tile shower/i.test(c.t)); }
+const tileDoorLabel = (L, rid)=>'Frameless shower door, included with the tile shower · ' + FIN_LABEL[bathFin(L, rid)] + ' to match the faucets';
 const fdModel = (c, L)=>c.model && L && fd8(L) ? c.model.replace(/^S/, 'S8') : c.model;
 const fdLabel = (c, L)=>fd8(L) ? c.t.replace(c.model, c.model.replace(/^S/, 'S8')) + " (8' door)" : c.t;
 /* First floor bigger / smaller → flooring reminder (owner, 2026-12-21: "adding square footage to first floor or making it smaller should
@@ -1965,6 +1971,7 @@ const asked = (q, L)=>{
      (tub/shower or TO-3660), or nothing is picked and its default is the standard tub/shower (main / third bath). */
   if(['263', '303', '343'].includes(q.bt) && bathTub(L, q.room.id)) return false;
   // no curtain rod once a shower door is picked for that bath (owner, 2026-12-21)
+  if(['268', '308', '348'].includes(q.bt) && tileShower(L, q.room.id)) return false;   // tile shower comes with a glass door
   if(['268', '308', '348'].includes(q.bt)){ const d = qById('door_' + q.room.id); if(d && d.c.some((c, i)=>(L.answers[d.id + '#' + i] || {}).qty)) return false; }
   // composite decking is only asked for a deck: a patio-only home doesn't see it
   if(q.bt === '608' && !q.c.some((c, i)=>(L.answers[q.id + '#' + i] || {}).qty)){ const pick = bt=>{ const p = ALL_QS.find(x=>x.bt === bt); return p ? p.c.filter((c, i)=>(L.answers[p.id + '#' + i] || {}).qty).map(c=>c.t).join(' ') : ''; }, got = pick('600') + ' ' + pick('640'); if(/patio/i.test(got) && !/deck/i.test(got)) return false; }
@@ -1975,6 +1982,7 @@ const asked = (q, L)=>{
 // the basement line lists every home style: show only this home's, when there is one
 const choicesOf = (q, L)=>{ if(q.id === 'dhfin' && L){ const st = hwStyleOf(L), all = q.c.map((c, i)=>({ ...c, i })); return st ? all.filter(c=>st.fins.includes(c.code) || (L.answers['dhfin#' + c.i] || {}).qty) : all; }
   if(q.opts){ const all = q.c.map((c, i)=>({ ...c, i, p:optPrice(c.k) }));
+    if(/^door_/.test(q.id) && L && tileShower(L, q.room.id)) return all.filter(c=>(L.answers[q.id + '#' + c.i] || {}).qty);   // tile shower: frameless door included
     if(q.fin && q.id !== 'fin_kit'){ const col = faucetOf(faucetCol(L, q.room.id)); if(col) return all.filter(c=>col.fins.includes(FIN_CODE[c.t]) || (L.answers[q.id + '#' + c.i] || {}).qty); }
     return all; }
   if(q.fauc){ const col = faucetCol(L, q.room.id), all = q.c.map((c, i)=>({ ...c, i, ...(c.kf && L ? { p: KADD_BT.includes(q.bt) ? 0 : optPrice(headPriceKey(c, L, q)) } : {}) }));
