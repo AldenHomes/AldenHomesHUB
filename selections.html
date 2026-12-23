@@ -1839,6 +1839,7 @@ const stdOf = (q, L)=>mmPorch(q, L) ? { label:'L10 composite front porch', idx: 
   : q.bt === '780' ? { label:'Interior paint - flat ceiling/flat walls' }
   : q.bt === '790' ? { label: floorL10(L) ? 'LVP Level 10 (standard for this home)' : 'Standard flooring (vinyl / carpet)', keep:true }
   : q.bt === '175' ? { label:'2 standard hose bibs', keep:true }
+  : q.bt === '184' && metalPorch(L) ? { label:'Metal front porch roof (standard on this home)', order:true }
   : q.bt === '200' && isForge(L) ? { label:"8' interior doors (standard on the Forge)", order:true }
   : ['263', '303', '343'].includes(q.bt) ? { label:'Standard corner seat', order:true }
   : DEF_LABEL[q.bt] && q.v1 ? { label:DEF_LABEL[q.bt] } : null;
@@ -1862,6 +1863,8 @@ const id8Count = L=>{ const q = ALL_QS.find(x=>x.bt === '200'); if(!q) return 0;
 /* The Forge always has 8' interior doors (owner, 2026-12-21): default "8' interior doors (standard on the Forge)" on BT 200 (printed),
    the paid "Add 8' interior door" choice hidden there, and every door is the primed stile & rail twin. */
 const isForge = L=>!!L && /^forge/i.test(L.model || '');
+// METAL FRONT PORCH ROOF (owner, 2026-12-23): standard on the Modern Cottage Collection, the Forge, Alden on 6 (A6) and Alden West (AW)
+const metalPorch = L=>!!L && (L.line === 'MCC' || isForge(L) || ['A6', 'AW'].includes(String(L.dev || '').toUpperCase()));
 /* Pictures of the primed doors (owner, 2026-12-21: "add the primed door pictures… if they look different"): Reeb's own drawings from its
    primed stile & rail catalog, selection-photos/misc/door-int-<pr>.jpg. A Forge shows them on the style tiles and the selection sheet;
    other homes with 8' doors see the picked style's primed door in the note. */
@@ -1979,6 +1982,7 @@ const choicesOf = (q, L)=>{ if(q.id === 'dhfin' && L){ const st = hwStyleOf(L), 
     return q.mix && mixOpen[q.id] ? mine.concat(all.filter(c=>!mine.includes(c))) : mine; }
   if(q.ceil) return q.c.map((c, i)=>({ ...c, i, t: c.ceilAdd ? 'Add a foot of ceiling height' : c.h + "' ceilings (standard height)", p: c.ceilAdd ? ceilFt() : 0 }));
   const all = q.c.map((c, i)=>({ ...c, i, ...(c.k ? { p: q.bt === '790' ? floorPrice(c, L) : optPrice(c.k) } : {}), ...(c.kf && L ? { p:optPrice(headPriceKey(c, L, q)) } : {}) }));
+  if(q.bt === '184' && metalPorch(L)) return all.filter(c=>(L.answers[q.id + '#' + c.i] || {}).qty);   // metal porch roof is already standard here
   if(q.bt === '200' && isForge(L)) return all.filter(c=>!/8' interior door/i.test(c.t) || (L.answers[q.id + '#' + c.i] || {}).qty);   // the Forge: all doors are 8' already
   if(mmPorch(q, L)) return all.filter(c=>c.credit || (L.answers[q.id + '#' + c.i] || {}).qty);   // MM: the L10 default + the typed credit (owner, 2026-12-03)
   if(q.bt === '182') return all.filter(c=>(L.answers[q.id + '#' + c.i] || {}).qty || (compPorch(q, L) ? c.credit || (L.line === 'MCC' && /l10/i.test(c.t)) : !c.credit));
