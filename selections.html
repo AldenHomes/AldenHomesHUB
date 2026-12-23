@@ -1187,6 +1187,7 @@ function patioChoices(bt, list){
     { t:'Make the first floor smaller (credit per sq ft)', k:'ff-less-sf', p:null, unit:'sq ft' }];
   // pet space (owner, 2026-10-21): just an allowance the rep types (named "…allowance", so isAllow treats it as one)
   if(bt === '196') return [{ t:'Pet space allowance', p:0, unit:'' }];
+  if(bt === '132') return [{ t:'Custom structural allowance', p:0, unit:'', typed:true }];   // typed dollar allowance (owner, 2026-12-23)
   // fireplaces (owner, 2026-10-21): the 50" linear electric fireplace is a count, not feet ("linear" in its name read as per foot)
   if(bt === '550') return list.map(c=>({ ...c, unit:'' }));
   // front porch composite (owner, 2026-10-21): BuilderTrend's upgrade prices are per sq ft — typed in sq ft, one or the other
