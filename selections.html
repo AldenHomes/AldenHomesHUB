@@ -2040,10 +2040,16 @@ function orderLabel(q, c, L){
   if(/Spa package/.test(c.t)) return c.t + ' · ' + fname + ' (order every part in ' + fname.toLowerCase() + ')';
   return c.t + ' · ' + fname + ' · order ' + moenOrder(c.model, fin);
 }
+/* ALWAYS ORDERED (owner, 2026-12-23: "humidifier still needs to be ordered… if we remove something like that it still might need to follow
+   through to the vendor notes"): a question taken off the sheet because EVERY home gets it still prints its standard line, under its own
+   cost code, so it reaches the pricing / selection sheets, "For vendors" and the job's vendor notes. Add one here whenever a question is
+   removed for that reason. */
+const ALWAYS_ORDER = { '467':'Humidifier (standard on every home)' };
 function lines(L){
   const out = [];
   SECTIONS.forEach(r=>{
-    r.qs.forEach(q=>{ if(!asked(q, L)) return;
+    r.qs.forEach(q=>{ if(ALWAYS_ORDER[q.bt] && !q.line){ out.push({ key:q.id + '#std', q, where:'', label:ALWAYS_ORDER[q.bt], price:0, cost:0, std:true, count:1 }); return; }
+      if(!asked(q, L)) return;
       q.c.forEach((c, i)=>{
       const k = q.id + '#' + i, a = L.answers[k]; if(!a || !a.qty) return;
       if(/^no man door/i.test(c.t)) return;
