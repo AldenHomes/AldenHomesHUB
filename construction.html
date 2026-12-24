@@ -223,6 +223,15 @@
   .import-preview .ok{color:var(--good); font-weight:700;}
   .import-preview .bad{color:var(--danger); font-weight:700;}
   .confirm-summary{display:flex; gap:14px; font-size:13.5px; font-weight:700; margin:2px 0 10px;}
+  .vs-sum{display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:14px;}
+  .vs-sum div{background:#f4f3ee; border-radius:var(--radius); padding:10px 6px; text-align:center; font-size:12.5px;}
+  .vs-sum b{display:block; font-size:24px; line-height:1.15;}
+  .vs-yes{color:var(--good);} .vs-no{color:var(--danger);} .vs-wait{color:var(--amber);}
+  .vs-sec{margin:0 0 16px;} .vs-sec h3{font-size:14.5px; margin:0 0 4px;}
+  .vs-v{border-top:1px solid #e4e1d8; padding:8px 0;} .vs-v strong{font-size:14.5px;}
+  .vs-job{display:flex; justify-content:space-between; gap:12px; width:100%; padding:7px 0; border:0; background:none; font:inherit; font-size:13.5px; text-align:left; color:inherit; cursor:pointer;}
+  .vs-job:hover .vs-t{text-decoration:underline;} .vs-job .vs-d{white-space:nowrap; color:var(--ink-soft);}
+  .vs-why{font-size:12.5px; color:var(--ink-soft);}
   .confirm-summary .c-yes{color:var(--good);} .confirm-summary .c-no{color:var(--danger);} .confirm-summary .c-wait{color:var(--amber);}
   .confirm-row{display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; padding:9px 0; border-top:1px solid #ece8dd;}
   .confirm-row .who{font-weight:600; font-size:14px;}
@@ -459,6 +468,7 @@ html, body{max-width:100%; overflow-x:clip;}
             <button type="button" class="icon-btn" id="calNext" title="Next month"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M9 18l6-6-6-6"/></svg></button>
           </div>
           <div class="grow"></div>
+          <button class="btn btn-ghost" id="statusBtn" type="button" title="See which vendors have accepted">Status</button>
           <button class="btn btn-ghost" id="addJobCalBtn" type="button">+ Add a job</button>
           <div class="cal-legend" id="calLegend"></div>
         </div>
@@ -628,6 +638,15 @@ html, body{max-width:100%; overflow-x:clip;}
       <button class="btn btn-ghost" data-close="startOverlay">Cancel</button>
       <button class="btn btn-primary" id="startSaveBtn">Build Schedule</button>
     </div>
+  </div>
+</div>
+
+<!-- Who has accepted, declined or not answered (kept before the job popup, so a job opens on top of it) -->
+<div class="overlay" id="statusOverlay">
+  <div class="modal">
+    <div class="modal-head"><div><div class="muted small" id="vsHouse"></div><h2>Vendor status</h2></div><button class="modal-close" data-close="statusOverlay">&times;</button></div>
+    <div class="modal-body" id="vsBody"></div>
+    <div class="modal-foot"><button class="btn btn-ghost" data-close="statusOverlay">Close</button></div>
   </div>
 </div>
 
@@ -1605,8 +1624,44 @@ function renderHouseDetail(){
   $('listView').style.display = isCal ? 'none' : 'block';
   if(isCal) renderCalendar(sched, laid);
   else $('scheduleBody').innerHTML = laid.tasks.map((t,i)=>taskRowHtml(t, i, 'schedule', laid.span)).join('');
+  renderVendorStatus(sched, laid, h);
   renderTaskModal(sched, laid, h);
 }
+
+/* ---- "Status": every vendor's answer on this house in one look (owner, 2026-12-24) ----
+   Jobs that are checked off are left out. Tap a job to open it. */
+function renderVendorStatus(sched, laid, h){
+  const live = laid.tasks.filter(t=>!t.done), done = laid.tasks.length - live.length;
+  const by = { declined:{}, pending:{}, confirmed:{} }, n = { declined:0, pending:0, confirmed:0 };
+  live.forEach(t=>(t.subIds||[]).forEach(id=>{
+    const k = (t.confirm && t.confirm[id]) || 'pending';
+    (by[k][id] = by[k][id] || []).push(t); n[k]++;
+  }));
+  const none = live.filter(t=>!(t.subIds||[]).length);
+  $('statusBtn').innerHTML = 'Status' + (sched.sentAt && n.declined ? ` <span class="vs-no">· ${n.declined} declined</span>` : '');
+  $('vsHouse').textContent = [h.community, h.lot ? 'Lot ' + h.lot : '', h.client].filter(Boolean).join(' · ');
+  const days = t=>fmtDate(t.start) + (t.end && t.end !== t.start ? ' – ' + fmtDate(t.end) : '');
+  const why = (t, id, k)=>{
+    if(k === 'declined') return t.confirmNote && t.confirmNote[id] ? '“' + t.confirmNote[id] + '”' : '';
+    if(k !== 'pending' || !sched.sentAt) return '';
+    const s = subs.find(x=>x.id === id), a = t.asked && t.asked[id];
+    if(!s || !String(s.email || '').trim()) return 'No email address on file';
+    if(!a) return 'Not emailed yet';
+    return 'Emailed ' + new Date(a.at).toLocaleDateString(undefined, { month:'numeric', day:'numeric' }) + (a.start !== t.start || a.end !== t.end ? ' with the old dates' : '');
+  };
+  const job = (t, w)=>`<button type="button" class="vs-job" data-vs-job="${esc(t.id)}"><span><span class="vs-t">${esc(t.title || 'Untitled job')}</span>${w ? `<div class="vs-why">${esc(w)}</div>` : ''}</span><span class="vs-d">${esc(days(t))}</span></button>`;
+  const sec = (k, title, cls)=>{
+    const ids = Object.keys(by[k]).sort((a, b)=>(subName(a) || '').localeCompare(subName(b) || '', 'en', { sensitivity:'base' }));
+    return ids.length ? `<div class="vs-sec"><h3 class="${cls}">${title}</h3>${ids.map(id=>`<div class="vs-v"><strong>${esc(subName(id) || 'Removed vendor')}</strong>${by[k][id].map(t=>job(t, why(t, id, k))).join('')}</div>`).join('')}</div>` : '';
+  };
+  $('vsBody').innerHTML = (sched.sentAt ? '' : '<div class="muted small" style="margin-bottom:10px;">This schedule hasn\'t been sent to the vendors yet, so they haven\'t been asked.</div>')
+    + `<div class="vs-sum"><div><b class="vs-yes">${n.confirmed}</b>accepted</div><div><b class="vs-wait">${n.pending}</b>no answer yet</div><div><b class="vs-no">${n.declined}</b>declined</div></div>`
+    + sec('declined', 'Declined', 'vs-no') + sec('pending', 'No answer yet', 'vs-wait') + sec('confirmed', 'Accepted', 'vs-yes')
+    + (none.length ? `<div class="vs-sec"><h3>No vendor assigned</h3>${none.map(t=>job(t, '')).join('')}</div>` : '')
+    + (done ? `<div class="muted small">${done} job${done === 1 ? ' is' : 's are'} already done and not listed.</div>` : '');
+}
+$('statusBtn').addEventListener('click', ()=>{ $('statusOverlay').classList.add('show'); $('statusOverlay').scrollTop = 0; });
+$('vsBody').addEventListener('click', e=>{ const b = e.target.closest('[data-vs-job]'); if(b) openTaskPopup(b.dataset.vsJob); });
 
 /* ---- sending a house's schedule to its subs ----
    A schedule is a draft until the office presses "Send to subs". That stamps the house
