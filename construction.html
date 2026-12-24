@@ -340,6 +340,61 @@ html, body{max-width:100%; overflow-x:clip;}
   .sub-msg-t{font-size:14.5px; white-space:pre-wrap; color:var(--ink, #222);}
   .sub-msg-ph{display:flex; flex-wrap:wrap; gap:6px; margin-top:8px;}
   .sub-msg-ph img{width:72px; height:72px; object-fit:cover; border-radius:3px; display:block;}
+  /* ---- finding a home (owner, 2026-12-24) ---- */
+  .hs-pills{display:flex; gap:6px; flex-wrap:wrap; margin:-4px 0 14px;}
+  .hs-pills button{border:1px solid var(--steel-line); background:var(--paper-2); color:var(--ink); border-radius:20px; padding:7px 13px; font:inherit; font-size:13px; font-weight:600; cursor:pointer; white-space:nowrap;}
+  .hs-pills button.on{background:var(--navy); border-color:var(--navy); color:#fff;}
+  .pill.draft{background:#ecebe6; color:var(--ink-soft);}
+  .row-no{font-size:12px; font-weight:700; color:var(--danger); margin-top:3px;}
+  .phone-jobs, .phone-note{display:none;}
+  @media (max-width:760px){
+    /* 16px: an iPhone zooms the whole page in when you tap a smaller box, and then it slides side to side */
+    html body input:not([type=checkbox]):not([type=radio]), html body select, html body textarea{font-size:16px !important;}
+    html body .titlebar h1{font-size:22px !important; white-space:nowrap;}
+    html body .tabbar{flex-wrap:nowrap; gap:2px;}
+    html body .tab-btn{padding:8px 4px; font-size:14px;}
+    .tab-btn .tab-badge{display:none;}
+    html body #houseDetail .back-link{display:inline-block; font-size:15px; padding:8px 0; margin:0 0 6px;}
+    #panel-houses .search, #panel-subs .search{flex:1 1 100%;}
+    #panel-houses .search input, #panel-subs .search input{padding:13px 14px;}
+    #importBtn, .desk-only{display:none;}
+    .hs-pills{flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; margin:0 0 12px;} .hs-pills::-webkit-scrollbar{display:none;}
+    .hs-pills button{flex:1 0 auto; padding:9px 11px;}
+    .sel-wait > .muted{display:none;}
+    .sel-wait .btn{padding:8px 12px; font-size:13px; white-space:nowrap;}
+    /* the homes and vendors tables become plain rows */
+    .rows-phone, .rows-phone tbody{display:block; min-width:0; width:100%;} .rows-phone thead{display:none;}
+    .rows-phone tr{display:grid; gap:2px 12px; padding:12px 14px; border-bottom:1px solid #e9e6dd; align-items:start;}
+    .rows-phone tr:last-child{border-bottom:none;}
+    html body .rows-phone td{display:block; padding:0; border:0 !important; min-width:0;}
+    html body .titlebar-account{display:none;}   /* the hub-wide Search button sat right above this page's own search box */
+    #hdStart{width:100%; font-family:inherit; padding:8px;}
+    #housesBody tr{grid-template-columns:44px minmax(0,1fr) auto;}
+    #housesBody td:nth-child(1){grid-area:1/1; text-align:center;} #housesBody td:nth-child(2){grid-area:2/1; text-align:center; font-weight:700; font-size:15px;}
+    #housesBody td:nth-child(3){grid-area:1/2; font-size:16px;} #housesBody td:nth-child(4){grid-area:2/2; font-size:13px; color:var(--ink-soft);}
+    #housesBody td:nth-child(5){grid-area:1/3; text-align:right;}
+    #housesBody td:nth-child(7){grid-area:2/3; text-align:right; font-size:12.5px;} #housesBody td:nth-child(7)[data-l]::before{content:attr(data-l) " "; color:var(--ink-soft);}
+    #housesBody td:nth-child(6), #housesBody td:nth-child(8){display:none;}
+    #subsBody tr{grid-template-columns:minmax(0,1fr) auto;}
+    #subsBody td:nth-child(1){grid-area:1/1; font-size:16px;} #subsBody td:nth-child(2){grid-area:2/1; font-size:13px; color:var(--ink-soft);}
+    #subsBody td:nth-child(5){grid-area:1/2; text-align:right; font-size:15px;} #subsBody td:nth-child(6){grid-area:2/2; text-align:right;}
+    #subsBody td:nth-child(5) a{display:inline-block; padding:4px 0;}
+    #subsBody td:nth-child(3), #subsBody td:nth-child(4), #subsBody td:nth-child(7){display:none;}
+    /* one home */
+    .house-head{display:grid; grid-template-columns:1fr 1fr; gap:14px 12px;} .house-head > div:first-child{grid-column:1/-1;}
+    .house-head #deleteScheduleBtn{grid-column:1/-1; justify-self:start; border:none; background:none; padding:4px 0; font-size:13px;}
+    #viewToggle{flex:1 1 auto; display:flex;} #viewToggle button{flex:1;}
+    #houseDetail .toolbar .grow{display:none;}
+    #listView .table-wrap{display:none;} .phone-note{display:block;}
+    .phone-jobs{display:block; background:#fff; border-radius:14px; overflow:hidden; box-shadow:0 1px 3px rgba(0,0,0,.05);}
+    .pj{display:grid; grid-template-columns:10px minmax(0,1fr) auto; gap:2px 10px; width:100%; padding:12px 14px; border:0; border-bottom:1px solid #e9e6dd; background:none; font:inherit; color:inherit; text-align:left; cursor:pointer;}
+    .pj .dot{width:10px; height:10px; border-radius:50%; margin-top:6px;}
+    .pj .t{font-size:15.5px; font-weight:600; overflow-wrap:anywhere;} .pj .d{font-size:13px; color:var(--ink-soft); white-space:nowrap; margin-top:3px;}
+    .pj .w{grid-column:2/4; font-size:13px; color:var(--ink-soft);} .pj .w b{font-weight:700;}
+    .pj .plan-note{grid-column:2/4;}
+    .pj.done .t{text-decoration:line-through; color:var(--ink-soft); font-weight:400;}
+    .pj-more{display:block; width:100%; padding:12px 14px; border:0; border-bottom:1px solid #e9e6dd; background:#faf9f5; font:inherit; font-size:14px; font-weight:600; color:var(--navy); text-align:left; cursor:pointer;}
+  }
 </style>
 <link rel="stylesheet" href="apple.css?v=34">
 <script src="apple.js?v=14"></script>
@@ -408,13 +463,14 @@ html, body{max-width:100%; overflow-x:clip;}
         <div id="signedWaiting"></div>
         <div class="toolbar">
           <div class="search">
-            <input type="text" id="houseSearch" placeholder="Search name, lot, address, model…" autofocus>
+            <input type="text" id="houseSearch" placeholder="Search lot, name, street or style" autocomplete="off">
           </div>
           <label class="check-label"><input type="checkbox" id="showFinished"> Show finished homes</label>
           <button type="button" class="btn btn-ghost" id="importBtn" title="Bring a house's schedule over from a BuilderTrend Excel file">Import from BuilderTrend</button>
         </div>
+        <div class="hs-pills" id="houseShow"></div>
         <div class="table-wrap clickable">
-          <table>
+          <table class="rows-phone">
             <thead>
               <tr>
                 <th>Comm</th><th>Lot</th><th>Home</th><th>Model</th><th>Schedule</th>
@@ -484,6 +540,7 @@ html, body{max-width:100%; overflow-x:clip;}
         </div>
 
         <div id="listView">
+          <div class="phone-jobs" id="phoneJobs"></div>
           <div class="table-wrap">
             <table class="task-table">
               <thead>
@@ -498,7 +555,8 @@ html, body{max-width:100%; overflow-x:clip;}
           <div class="toolbar" style="margin-top:12px;">
             <button class="btn btn-ghost" id="addScheduleTaskBtn">+ Add Task</button>
           </div>
-          <div class="hint">
+          <div class="hint phone-note">Tap a job to change its dates, vendor or notes. To change the order of the jobs, use a computer.</div>
+          <div class="hint desk-only">
             Each task starts the working day after the one above it finishes (weekends are skipped). Change a task's days and everything below shifts.
             Pick a different start date on a task to add a gap or an overlap — everything below follows. Drag the handle to reorder.
             Changes here only affect this house, not the template.
@@ -573,7 +631,7 @@ html, body{max-width:100%; overflow-x:clip;}
         <button class="btn btn-primary" id="addSubBtn">+ Add Vendor</button>
       </div>
       <div class="table-wrap clickable">
-        <table>
+        <table class="rows-phone">
           <thead><tr><th>Company</th><th>Trade</th><th>Contact</th><th>Email</th><th>Phone</th><th>Send By</th><th>Usually Does</th></tr></thead>
           <tbody id="subsBody"></tbody>
         </table>
@@ -874,7 +932,10 @@ let templates = [], templatesLoaded = false;   // each is an ordered list of tas
 let taskLib = [];     // schedule-tasks: the master task list (usual days + who usually does it)
 let subs = [];        // vendors: subcontractors and suppliers
 let openScheduleId = null;
-let houseView = 'calendar';   // 'calendar' or 'list'
+let houseShow = '';           // homes list: '' all, 'sent', 'draft', 'none'
+let phoneDone = false;        // phone job list: finished jobs shown
+let houseView = matchMedia('(max-width:760px)').matches ? 'list' : 'calendar';   // 'calendar' or 'list' (phones start on the list)
+let shownHouse = null, listScroll = 0;   // so opening a home starts at its top and "All homes" returns to the same spot
 let calMonth = null;          // 'YYYY-MM' being shown; null = pick a sensible month for the open house
 let tkEditing = null;          // task whose edit box (pen button) is open
 let openTaskId = null;        // task shown in the schedule item popup
@@ -1464,10 +1525,27 @@ function renderPicksBar(sched){
     <div class="muted small">${n} job${n === 1 ? '' : 's'} get selections (no prices). Vendors see them on their link once the schedule is sent. <a href="selections.html?open=${encodeURIComponent(job.selPicks.sheetId)}">Open the selection sheet</a></div></div>
     <button type="button" class="btn ${stale ? 'btn-primary' : 'btn-ghost'}" id="picksApply">${stale ? 'Put the selections into the jobs' : 'Put them in again'}</button></div>`;
 }
+document.addEventListener('click', e=>{
+  const b = e.target.closest('[data-house-show]'); if(b){ houseShow = b.dataset.houseShow; renderHouses(); return; }
+  if(e.target.closest('[data-pj-done]')){ phoneDone = !phoneDone; renderAll(); return; }
+  const j = e.target.closest('[data-pj]'); if(j) openTaskPopup(j.dataset.pj);
+});
+// the List view on a phone: one tappable row per job instead of the wide editing table
+function phoneJobsHtml(tasks){
+  const done = tasks.filter(t=>t.done).length;
+  const row = t=>{
+    const who = (t.subIds || []).map(id=>{ const c = (t.confirm && t.confirm[id]) || 'pending';
+      return esc(subName(id) || 'Removed vendor') + (t.done ? '' : c === 'confirmed' ? ' <b class="vs-yes">accepted</b>' : c === 'declined' ? ' <b class="vs-no">declined</b>' : ' <span class="vs-wait">no answer yet</span>'); }).join(', ');
+    const d = x=>fmtDate(x).replace(/\/\d+$/, '');
+    return `<button type="button" class="pj${t.done ? ' done' : ''}" data-pj="${esc(t.id)}"><span class="dot" style="background:${PHASE_COLORS[t.phase] || '#b9b4a5'}"></span><span class="t">${esc(t.title || 'Untitled job')}</span><span class="d">${esc(d(t.start) + (t.end && t.end !== t.start ? ' – ' + d(t.end) : ''))}</span><span class="w">${who || 'No vendor yet'}</span>${planNote(t)}</button>`;
+  };
+  return (done ? `<button type="button" class="pj-more" data-pj-done>${phoneDone ? 'Hide' : 'Show'} ${done} finished job${done === 1 ? '' : 's'}</button>` : '')
+    + tasks.filter(t=>phoneDone || !t.done).map(row).join('');
+}
 function renderHouses(){
   const showAll = $('showFinished').checked;
   const q = $('houseSearch').value.trim().toLowerCase();
-  let rows = jobs.filter(j=>showAll || isActiveJob(j)).map(j=>({ id: j.id, sched: schedules.find(s=>s.id===j.id) || null, info: null, job: j }));
+  let rows = jobs.filter(j=>showAll || q || isActiveJob(j)).map(j=>({ id: j.id, sched: schedules.find(s=>s.id===j.id) || null, info: null, job: j }));
   // schedules whose job has since been removed from the production schedule
   if(showAll) schedules.filter(s=>!jobs.some(j=>j.id===s.id)).forEach(s=>rows.push({ id: s.id, sched: s, job: null }));
   rows.forEach(r=>{
@@ -1476,22 +1554,32 @@ function renderHouses(){
       model: r.job.model||'', move: r.job.move||'', settle: r.job.settle||'',
     };
   });
-  if(q) rows = rows.filter(r=>[r.info.community, r.info.lot, r.info.client, r.info.address, r.info.model].join(' ').toLowerCase().includes(q));
-  // soonest to settle first; homes with no settle date yet go last
-  rows.sort((a,b)=>(a.info.settle||'9999').localeCompare(b.info.settle||'9999') || String(a.info.lot).localeCompare(String(b.info.lot)));
+  // "AP 383", "ap383", "lot 383 bray": every word has to be found. A search looks at every home, finished ones too.
+  if(q) rows = rows.filter(r=>{ const i = r.info, hay = [i.community, i.lot, i.community + i.lot, 'lot', i.client, i.address, i.model].join(' ').toLowerCase(); return q.split(/[\s,#-]+/).filter(Boolean).every(w=>hay.includes(w)); });
+  // All / Sent / Not sent / No schedule, with how many of each (a search ignores them)
+  const kindOf = r=>r.sched ? (r.sched.sentAt ? 'sent' : 'draft') : 'none';
+  const num = k=>rows.filter(r=>!k || kindOf(r) === k).length;
+  $('houseShow').style.display = q ? 'none' : '';
+  $('houseShow').innerHTML = [['', 'All'], ['sent', 'Sent'], ['draft', 'Not sent'], ['none', 'No schedule']].map(([k, l])=>`<button type="button" data-house-show="${k}" class="${houseShow === k ? 'on' : ''}">${l} ${num(k)}</button>`).join('');
+  if(!q && houseShow) rows = rows.filter(r=>kindOf(r) === houseShow);
+  // the schedule sent out most recently first, then the ones not sent yet, then homes without a schedule (owner, 2026-12-24);
+  // inside those last two, soonest to settle first
+  const rank = { sent:0, draft:1, none:2 };
+  rows.sort((a,b)=>rank[kindOf(a)] - rank[kindOf(b)] || (kindOf(a) === 'sent' ? String(b.sched.sentAt).localeCompare(String(a.sched.sentAt)) : 0) || (a.info.settle||'9999').localeCompare(b.info.settle||'9999') || String(a.info.lot).localeCompare(String(b.info.lot)));
 
   $('housesEmpty').style.display = rows.length ? 'none' : 'block';
   $('housesBody').innerHTML = rows.map(r=>{
     const h = r.info, s = r.sched;
     const late = s && h.move && s.projectedEnd && s.projectedEnd > h.move;
+    const no = s && s.sentAt ? (s.tasks || []).reduce((n, t)=>n + (t.done ? 0 : confirmCounts(t).declined), 0) : 0;
     return `<tr data-id="${esc(r.id)}">
       <td><span class="tag" style="background:${communityColor(h.community)}">${esc(h.community||'—')}</span></td>
       <td class="mono">${esc(h.lot)}</td>
       <td><strong>${esc(h.client||'—')}</strong>${h.verbal?' <span class="verbal-tag" title="Verbal go-ahead, not signed yet">Verbal</span>':''}<div class="muted small">${esc(h.address)}</div></td>
       <td>${esc(h.model)}</td>
-      <td>${s ? `<span class="pill going">Scheduled</span>` : r.job && r.job.selectionSheet ? `<span class="pill signed">Signed · start schedule</span>` : `<span class="pill todo">Start schedule</span>`}</td>
+      <td>${s ? (s.sentAt ? `<span class="pill going">Sent ${esc(new Date(s.sentAt).toLocaleDateString(undefined, { month:'numeric', day:'numeric', year:'2-digit' }))}</span>` : '<span class="pill draft">Not sent</span>') + (no ? `<div class="row-no">${no} declined</div>` : '') : r.job && r.job.selectionSheet ? `<span class="pill signed">Signed · start schedule</span>` : `<span class="pill todo">Start schedule</span>`}</td>
       <td class="mono">${s ? fmtDate(s.startDate) : '<span class="muted">—</span>'}</td>
-      <td class="mono ${late?'late':''}">${s ? fmtDate(s.projectedEnd) : '<span class="muted">—</span>'}</td>
+      <td class="mono ${late?'late':''}"${s ? ' data-l="Move-in"' : ''}>${s ? fmtDate(s.projectedEnd) : '<span class="muted">—</span>'}</td>
       <td class="mono muted">${fmtDate(h.move) || '—'}</td>
     </tr>`;
   }).join('');
@@ -1593,6 +1681,7 @@ function renderHouseDetail(){
   const sched = openSchedule();
   $('housesList').style.display = sched ? 'none' : 'block';
   $('houseDetail').style.display = sched ? 'block' : 'none';
+  if((sched ? sched.id : null) !== shownHouse){ shownHouse = sched ? sched.id : null; phoneDone = false; window.scrollTo(0, sched ? 0 : listScroll); }
   if(!sched) return;
 
   const h = houseInfo(sched);
@@ -1623,7 +1712,8 @@ function renderHouseDetail(){
   $('addJobCalBtn').style.display = isCal ? '' : 'none';
   $('listView').style.display = isCal ? 'none' : 'block';
   if(isCal) renderCalendar(sched, laid);
-  else $('scheduleBody').innerHTML = laid.tasks.map((t,i)=>taskRowHtml(t, i, 'schedule', laid.span)).join('');
+  else $('phoneJobs').innerHTML = phoneJobsHtml(laid.tasks);
+  if(!isCal) $('scheduleBody').innerHTML = laid.tasks.map((t,i)=>taskRowHtml(t, i, 'schedule', laid.span)).join('');
   renderVendorStatus(sched, laid, h);
   renderTaskModal(sched, laid, h);
 }
@@ -1998,7 +2088,7 @@ function renderSubs(){
       <td>${esc(s.trade) || '<span class="muted">—</span>'}</td>
       <td>${esc(s.contact) || '<span class="muted">—</span>'}</td>
       <td>${esc(s.email) || '<span class="muted">—</span>'}</td>
-      <td class="mono">${esc(s.phone) || '<span class="muted">—</span>'}</td>
+      <td class="mono">${s.phone ? (/\d{3}\D*\d{3}\D*\d{4}/.test(s.phone) ? `<a href="tel:${s.phone.match(/\d{3}\D*\d{3}\D*\d{4}/)[0].replace(/\D/g, '')}" style="color:inherit">${esc(s.phone)}</a>` : esc(s.phone)) : '<span class="muted">—</span>'}</td>
       <td>${sendCell}</td>
       <td class="muted small" title="${esc(does.join(', '))}">${does.length ? esc(does.slice(0,3).join(', ')) + (does.length > 3 ? ` +${does.length-3} more` : '') : '—'}</td>
     </tr>`;
@@ -2492,6 +2582,7 @@ function openHouse(id){
   }
 }
 $('housesBody').addEventListener('click', e=>{
+  listScroll = window.scrollY;
   const row = e.target.closest('tr[data-id]');
   if(row) openHouse(row.dataset.id);
 });
@@ -2983,6 +3074,7 @@ function openSubModal(id){
 }
 $('addSubBtn').addEventListener('click', ()=>openSubModal(null));
 $('subsBody').addEventListener('click', e=>{
+  if(e.target.closest('a')) return;   // tapping the phone number calls
   const row = e.target.closest('tr[data-id]');
   if(row) openSubModal(row.dataset.id);
 });
