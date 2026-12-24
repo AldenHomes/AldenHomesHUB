@@ -733,6 +733,47 @@
   @media (max-width:820px){ .nr-main .rooms{grid-template-columns:1fr}.nr-head:not(.meet) .nr-who{display:none}.nr-title{text-align:left} }
 .nr-sched{background:#3f7a4e;border-color:#3f7a4e;color:#fff} .nr-sched.on{background:#eef4ef;color:#3f7a4e;text-decoration:none}
 .ff-note{margin:0 0 10px; padding:10px 12px; border:1px solid #e7cf9b; border-left:4px solid #c08a2b; background:#fdf7ea; border-radius:var(--radius, 3px); font-size:14px; color:var(--ink, #222);}
+  /* ---- finding a buyer on the leads page ---- */
+  .ld-find{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px} .ld-find input{flex:1 1 260px;padding:10px 12px;border:1px solid var(--line);border-radius:var(--radius);font:inherit;font-size:14px}
+  .ld-pills{display:flex;gap:6px} .ld-pills button{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:20px;padding:7px 13px;font:inherit;font-size:13px;font-weight:600;white-space:nowrap} .ld-pills button.on{background:var(--navy);border-color:var(--navy);color:#fff}
+  .secpick,.nr-tog,.roomnav button.sec-x{display:none}
+  /* ---- PHONES, same layout as the other apps (owner, 2026-12-24). html.phone comes from apple.js, so customer screens are never touched ---- */
+  html.phone .top-in{position:relative;padding:12px 16px 8px!important;gap:10px} html.phone .viewsw{flex:1 1 100%} html.phone .viewsw button{flex:1;padding:9px 6px}
+  html.phone #acct{position:absolute;top:10px;right:14px;display:flex;gap:8px} html.phone #acct .sync-badge{display:none}
+  html.phone #acct :is(.set-btn,.hub-search-btn.show){width:38px;height:38px;padding:0;justify-content:center;border-radius:50%;background:#fff;border:none;box-shadow:0 0 0 .5px rgba(0,0,0,.08);color:#4B4F54;font-size:0;gap:0}
+  html.phone body.custview #acct .set-btn{display:none}
+  html.phone body.meeting .top{position:static} html.phone body.meeting .brand-t, html.phone body.meeting #acct{display:none} html.phone body.meeting .viewsw{flex:1 1 0} html.phone body.meeting .top .grow{display:none}
+  /* leads */
+  html.phone .ld-head{margin-top:4px!important} html.phone .ld-head .eyebrow, html.phone .ld-head .lede{display:none} html.phone .ld-head h1{font-size:22px}
+  html.phone .ld-top .grow{display:none} html.phone .ld-top h2{flex:1 1 100%} html.phone .ld-top .btn{flex:1 1 0;white-space:nowrap}
+  html.phone .ld-find input{flex:1 1 100%;padding:13px 14px;background:#E3E3E8;border:none;border-radius:10px} html.phone .ld-pills{overflow-x:auto;scrollbar-width:none;width:100%} html.phone .ld-pills::-webkit-scrollbar{display:none} html.phone .ld-pills button{flex:1 0 auto;padding:9px 12px}
+  html.phone .lead{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:start;padding:14px 0}
+  html.phone .lead .who{grid-column:1;min-width:0;overflow-wrap:anywhere} html.phone .lead .amt{grid-column:2;grid-row:1;min-width:0} html.phone .lead .lead-st{grid-column:1;grid-row:2} html.phone .lead .lead-btns{grid-column:2;grid-row:2;width:108px}
+  html.phone .lead-fam .lead{padding-left:12px!important} html.phone .lead > div[style*="flex-basis"]{grid-column:1/-1;margin-top:0!important}
+  /* one buyer */
+  html.phone .nr-home h2{font-size:19px} html.phone .nr-cards{gap:10px}
+  html.phone .nr-card{flex-direction:row;flex-wrap:wrap;align-items:center;gap:8px 10px;min-height:0;padding:14px} html.phone .nr-card h3{flex:1 1 60%;margin:0;font-size:18px} html.phone .nr-card p{flex:1 1 100%;margin:0}
+  html.phone .nr-card .btn{flex:1 1 42%;font-size:13px;padding:10px 8px} html.phone .nr-card .btn.primary, html.phone .nr-card .btn.good, html.phone .nr-card .btn:disabled{flex:1 1 100%;font-size:15px;padding:12px}
+  html.phone .nr-tools{display:grid;grid-template-columns:1fr 1fr} html.phone .nr-tools > span, html.phone .nr-tools .nr-del, html.phone .nr-tools .nr-sched{grid-column:1/-1;margin:0} html.phone .nr-tools .btn{padding:10px 6px;text-align:center}
+  html.phone .buyer-r{text-align:left!important;width:100%} html.phone .buyer-r > .noprint{justify-content:flex-start!important} html.phone #shareBtn ~ #delLead{display:none}
+  /* a meeting: slim card, one sliding row of buttons, the section picker that stays at the top, the sheet folded */
+  html.phone .nr-head.meet{padding:10px 12px;margin-top:4px;gap:6px 10px} html.phone .nr-head.meet .nr-who{flex:1 1 0;display:block} html.phone .nr-head.meet .nr-title{display:none} html.phone .nr-head.meet .nr-act{flex:none}
+  html.phone .nr-head.meet .hasbar{display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:6px} html.phone .hasbar::-webkit-scrollbar{display:none} html.phone .nr-head.meet .hasbar > *{flex:none}
+  html.phone .nr-head.meet .hasbar .modesw{order:-2;margin:0} html.phone .nr-head.meet .hasbar .addhome-btn{order:-1} html.phone .nr-head.meet .hasbar > span:first-child{display:none}
+  html.phone .secpick{display:flex;gap:6px;position:sticky;top:0;z-index:30;margin:10px -12px 0;padding:8px 12px;background:#F2F2F7}
+  html.phone .secpick button{border:1px solid var(--line);background:#fff;border-radius:10px;color:var(--navy);font:inherit;min-height:48px;cursor:pointer} html.phone .secpick button:disabled{opacity:.35}
+  html.phone .secpick .sp-arr{flex:none;width:46px;font-size:24px;line-height:1} html.phone .secpick .sp-mid{flex:1;min-width:0;text-align:left;padding:5px 12px;display:flex;align-items:center;gap:8px}
+  html.phone .secpick .sp-mid > span{flex:1;min-width:0} html.phone .secpick b{display:block;font-size:15.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} html.phone .secpick small{font-size:12.5px;color:var(--ink-soft)}
+  html.phone .rooms{margin-top:8px} html.phone .roomnav{display:none}
+  html.phone body.sec-open{overflow:hidden} html.phone body.sec-open .roomnav{display:block;position:fixed!important;inset:0 0 calc(62px + env(safe-area-inset-bottom));z-index:60;background:#F2F2F7;overflow-y:auto;overscroll-behavior:contain;padding:14px 16px 24px}
+  html.phone .roomnav button[data-room]{display:block;width:100%;background:#fff;border:1px solid var(--line-soft);border-radius:10px;margin-bottom:6px;padding:11px 14px} html.phone .roomnav button[data-room].on{border-color:var(--navy)}
+  html.phone .roomnav .nav-prog{padding:0 0 10px} html.phone .roomnav button.sec-x{display:block;position:sticky;top:0;z-index:2;width:auto;min-width:0;margin:0 0 0 auto;box-shadow:0 2px 8px rgba(0,0,0,.12);border:1px solid var(--line);background:#fff;border-radius:20px;padding:9px 16px;font:inherit;font-size:14px;font-weight:700;color:var(--navy)}
+  html.phone .sec-h h2{display:none} html.phone .sec-h .btn{width:100%}
+  html.phone .nr-tog{display:block;border:1px solid var(--line);background:#fff;border-radius:20px;padding:6px 12px;font:inherit;font-size:12.5px;font-weight:700;color:var(--navy)} html.phone .nr-sh{align-items:center} html.phone .nr-sh span{display:none}
+  html.phone body:not(.side-open) .nr-side .nr-lines{display:none} html.phone .nr-side .nr-lines{max-height:none} html.phone .nr-iss{padding:10px;font-size:13.5px}
+  /* sheets */
+  html.phone .totalbar .in{flex-wrap:nowrap} html.phone .totalbar .in > .sub{display:none}
+  html.phone .nr-head:not(.meet){margin-top:4px}
 </style>
 <link rel="stylesheet" href="apple.css?v=35">
 <script src="apple.js?v=15"></script>
@@ -1613,7 +1654,7 @@ addEventListener('scroll', sideFit, { passive:true }); addEventListener('resize'
       if(on && now !== was && innerWidth > 820){ const n = nav.getBoundingClientRect(), b = on.getBoundingClientRect(); if(b.top < n.top + 8) nav.scrollTop -= n.top - b.top + 60; else if(b.bottom > n.bottom - 8) nav.scrollTop += b.bottom - n.bottom + 60; }
       was = now; } catch(e){}
     return r; }; }
-{ const draw = render; render = function(){ const r = draw.apply(this, arguments); try { paintStages(); } catch(e){} return r; }; }
+{ const draw = render; render = function(){ const r = draw.apply(this, arguments); try { paintStages(); } catch(e){} try { leadFilter(); if(tab !== 'v1' && tab !== 'full') document.body.classList.remove('sec-open'); } catch(e){} return r; }; }
 // back end: the office's own Benjamin Moore door colours
 function doorsScreen(){
   const row = (x, i)=>`<tr><td><input type="text" data-doorc="${i}|name" value="${esc(x.name)}" placeholder="Colour name" style="width:200px"></td><td><input type="text" data-doorc="${i}|num" value="${esc(x.num)}" placeholder="HC-154" style="width:110px"></td>
@@ -3066,13 +3107,34 @@ let leadForm = null;   // the lead form's job: null = new lead; { mode:'contact'
 const isContact = L=>L.stage === 'contact';
 const familyOf = L=>L.family || L.id;
 const buyerNames = L=>esc(L.name) + (L.name2 ? ' &amp; ' + esc(L.name2) : '');
+/* Finding a buyer (owner, 2026-12-24): a search box and All / Pricing / Selections / Signed buttons. Rows are hidden, not redrawn, so typing
+   isn't interrupted; a search ignores the buttons. */
+let leadQ = '', leadShow = '';
+const leadStage = L=>L.stage === 'signed' ? 'signed' : L.stage === 'v2' ? 'v2' : 'v1';
+function leadFilter(){
+  const box = $('leadRows'); if(!box) return;
+  const words = leadQ.toLowerCase().split(/[\s,#]+/).filter(Boolean); let n = 0;
+  if(leadShow === 'due' && !box.querySelector('.lead[data-lst~="due"]')) leadShow = '';
+  box.querySelectorAll('.lead').forEach(r=>{ const ok = words.length ? words.every(w=>r.dataset.hay.includes(w)) : !leadShow || r.dataset.lst.split(' ').includes(leadShow); r.style.display = ok ? '' : 'none'; if(ok) n++; });
+  box.querySelectorAll('.lead-fam').forEach(f=>{ f.style.display = [...f.querySelectorAll('.lead')].some(r=>r.style.display !== 'none') ? '' : 'none'; });
+  $('leadNone').style.display = n || !box.querySelector('.lead') ? 'none' : '';
+  document.querySelectorAll('[data-lead-show]').forEach(b=>b.classList.toggle('on', !words.length && b.dataset.leadShow === leadShow));
+}
+document.addEventListener('input', e=>{ if(e.target.id === 'leadFind'){ leadQ = e.target.value; leadFilter(); } });
+// phones: the section list and the folded sheet
+document.addEventListener('click', e=>{
+  const s = e.target.closest('[data-lead-show]'); if(s){ leadShow = s.dataset.leadShow; leadQ = ''; $('leadFind').value = ''; leadFilter(); return; }
+  if(e.target.closest('[data-secpick]')){ document.body.classList.toggle('sec-open'); const on = document.querySelector('.roomnav .on'); if(on && document.body.classList.contains('sec-open')) on.scrollIntoView({ block:'center' }); return; }
+  if(e.target.closest('[data-room], .roomnav button')) document.body.classList.remove('sec-open');
+  const g = e.target.closest('[data-nr-tog]'); if(g){ g.textContent = document.body.classList.toggle('side-open') ? 'Hide' : 'Show it'; }
+}, true);
 function leadsScreen(){
   const dueRank = L=>{ const f = followInfo(L); return f && f.days <= 0 ? 0 : 1; };
   const priced = leads.filter(L=>!isContact(L)), contacts = leads.filter(isContact).sort((a,b)=>(b.updated || '').localeCompare(a.updated || ''));
   const dueCount = priced.filter(L=>dueRank(L) === 0).length;
   const contactLine = L=>[L.phone, L.email].filter(Boolean).map(esc).join(' · ');
   const leadRow = (L, homeNo)=>`
-    <div class="lead">
+    <div class="lead" data-hay="${esc([L.name, L.name2, homeLabel(L), L.dev, L.lot, (L.dev || '') + (L.lot || ''), L.phone, String(L.phone || '').replace(/\D/g, ''), L.email, L.address].filter(Boolean).join(' ').toLowerCase())}" data-lst="${leadStage(L)}${dueRank(L) === 0 ? ' due' : ''}">
       <div class="who"><strong>${homeNo ? 'Home ' + homeNo : buyerNames(L)}</strong>
         <div class="muted" style="font-size:13.5px;margin-top:2px">${esc(homeLabel(L))}</div>
         ${homeNo ? '' : `<div class="muted" style="font-size:12.5px;margin-top:2px">${contactLine(L)}</div>`}
@@ -3102,10 +3164,10 @@ function leadsScreen(){
   const formTitle = !lf ? '' : lf.mode === 'lead' ? 'Price a home for ' + esc(lf.name || '') : lf.mode === 'home' ? 'Another home for ' + buyerNames(lfFrom || {}) : lf.mode === 'start' ? 'Start pricing for ' + buyerNames(lfFrom || {}) : lfFrom ? 'Edit contact' : 'New contact';
   const devOpts = DEVS.map(d=>`<option value="${d.code}">${d.code} — ${d.name}</option>`).join('');
   return `
-    <div style="margin-top:22px"><div class="eyebrow">Selections</div><h1>Leads &amp; selection sheets</h1>
+    <div class="ld-head" style="margin-top:22px"><div class="eyebrow">Selections</div><h1>Leads &amp; selection sheets</h1>
       <p class="lede">Everyone who sits down for a pricing meeting is saved here, whether or not they come back. Open one to pick up exactly where it was left, even months later.</p></div>
     <div class="card">
-      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><h2>${priced.length} on file${dueCount ? ` <span class="chip due" style="margin-left:8px;vertical-align:middle">${dueCount} to follow up</span>` : ''}</h2><div class="grow"></div>
+      <div class="ld-top" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><h2>${priced.length} on file${dueCount ? ` <span class="chip due" style="margin-left:8px;vertical-align:middle">${dueCount} to follow up</span>` : ''}</h2><div class="grow"></div>
         <button type="button" class="btn" id="newContactBtn">+ Add a contact</button><button type="button" class="btn primary" id="newLeadBtn">+ New lead</button></div>
       ${newOpen ? `<div id="leadFormBox" style="margin-top:14px;padding-top:14px;border-top:1px solid var(--line-soft)">
         ${formTitle ? `<h3 style="margin:0 0 10px;color:var(--navy)">${formTitle}</h3>` : ''}
@@ -3128,7 +3190,9 @@ function leadsScreen(){
         </div>
         <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">${contactOnly ? '<button type="button" class="btn good" id="nContactSave">Save contact</button>' : '<button type="button" class="btn good" id="nStart">Save lead &amp; start pricing</button>'}<button type="button" class="btn" id="nCancel">Cancel</button></div>
       </div>` : ''}
-      <div style="margin-top:8px">${rows || '<p class="muted" style="padding:14px 0">No leads yet.</p>'}</div>
+      ${priced.length ? `<div class="ld-find noprint"><input type="text" id="leadFind" placeholder="Search name, lot, style, phone" autocomplete="off" value="${esc(leadQ)}">
+        <div class="ld-pills">${[['', 'All'], ['v1', 'Pricing'], ['v2', 'Selections'], ['signed', 'Signed'], ...(dueCount ? [['due', 'Follow up']] : [])].map(([k, l])=>`<button type="button" data-lead-show="${k}" class="${leadShow === k ? 'on' : ''}">${l} ${k === 'due' ? dueCount : priced.filter(L=>!k || leadStage(L) === k).length}</button>`).join('')}</div></div>` : ''}
+      <div style="margin-top:8px" id="leadRows">${rows || '<p class="muted" style="padding:14px 0">No leads yet.</p>'}<p class="muted" id="leadNone" style="padding:14px 0;display:none">No one matches.</p></div>
     </div>
     ${contacts.length ? `<div class="card noprint"><h2>Contacts · not priced yet (${contacts.length})</h2><div style="margin-top:8px">${contactRows}</div></div>` : ''}
     <div class="card noprint" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
@@ -3229,7 +3293,7 @@ function nrSide(L, k){
   const ck = nrChecks(L, k), lock = locked(L), done = !!L.quoteOk;
   const items = [...ck.must, ...ck.need, ...ck.soft], shown = issAll ? items : items.slice(0, 5), miss = [...ck.must, ...ck.need].reduce((t, x)=>t + (x.n || 1), 0);
   const issue = (x, i)=>`<button type="button" class="nr-iss ${i < ck.must.length ? 'must' : i < ck.must.length + ck.need.length ? 'need' : ''}" data-nr-jump="${esc(x.room)}|${esc(x.q)}">${esc(x.t)}</button>`;
-  return `<aside class="nr-side" id="nrFinish"><div class="nr-sh"><b>${k === 'v1' ? 'Pricing sheet' : 'Selection sheet'}</b><span>Only you see prices</span></div>
+  return `<aside class="nr-side" id="nrFinish"><div class="nr-sh"><b>${k === 'v1' ? 'Pricing sheet' : 'Selection sheet'}</b><span>Only you see prices</span><button type="button" class="nr-tog" data-nr-tog="1">${document.body.classList.contains('side-open') ? 'Hide' : 'Show it'}</button></div>
     <div class="nr-lines"><div class="nr-ln plain"><span>Base price<small>${esc(styleName(L))}</small></span><em>${money(base(L))}</em></div>${group(row)}</div>
     <div class="nr-tot"><span>Total</span><span>${money(total(L))}</span></div>
     ${lock ? '<div class="nr-fin"><div class="nr-ok">Signed and locked</div></div>' : `<div class="nr-fin"><h4>Before you finish${miss ? ` <span class="rleft">${miss} left</span>` : ''}</h4>
@@ -3292,7 +3356,7 @@ function leadScreenOld(L){
           ? `<span class="noprint" style="display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap;vertical-align:middle">house $<input type="number" id="baseIn" min="0" step="100" value="${houseOf(L) || ''}" style="width:120px;padding:6px 8px"> + lot $<input type="number" id="lotIn" min="0" step="100" value="${Number(L.lotPrice) || ''}" style="width:110px;padding:6px 8px"><button type="button" class="btn sm primary" id="baseSave">Save</button><button type="button" class="btn sm" id="baseCancel">Cancel</button></span>`
           : money(base(L)) + (staff && !PRESENT ? ` <span class="staffline" style="display:inline">(house ${money(houseOf(L))} + lot ${money(Number(L.lotPrice) || 0)})</span>` : '') + (staff && !PRESENT && !locked(L) ? ' <button type="button" class="btn sm noprint" id="baseChange" style="padding:2px 9px;margin-left:4px">Change</button>' : '')}</div>
         ${staff && !PRESENT ? sizeLine(L) : ''}</div>
-      <div style="text-align:right">${PRESENT ? (sync.state === 'lost' ? '<span class="live" style="color:var(--red)">Connection lost — trying again</span>' : '<span class="live"><i></i>Live with your Alden Homes rep</span>')
+      <div class="buyer-r" style="text-align:right">${PRESENT ? (sync.state === 'lost' ? '<span class="live" style="color:var(--red)">Connection lost — trying again</span>' : '<span class="live"><i></i>Live with your Alden Homes rep</span>')
         : (custView() ? '' : stageChip(L)) + `<div class="muted" style="font-size:12.5px;margin-top:5px">Pricing meeting ${esc(nice(L.v1Date))}${L.signedOn ? ' · signed ' + esc(nice(L.signedOn)) : ''}</div>
           <div class="noprint" style="margin-top:8px;display:flex;gap:10px;align-items:center;justify-content:flex-end;flex-wrap:wrap">${present[L.id] ? liveBadge() : ''}<button type="button" class="btn sm" id="shareBtn">${shareOpen ? 'Hide' : present[L.id] ? 'Customer screen' : 'Open customer screen'}</button>${staff && !locked(L) ? '<button type="button" class="btn sm" id="delLead">Delete lead</button>' : ''}</div>`}</div>
     </div>
@@ -3648,8 +3712,11 @@ function sheetView(L, kind){
         ${next ? `<button type="button" class="btn primary" data-room="${next.id}">Next: ${esc(next.name)} &rarr;</button>` : (pricing ? '' : `<button type="button" class="btn primary" data-tab="summary">See the selection sheet &rarr;</button>`)}
       </div>`;
   }
-  return `<div class="rooms">
-    <div class="roomnav noprint">${nav}${tvJumpList(L, kind)}</div>
+  const lf0 = left[r.id] || 0;
+  return `${PRESENT ? '' : `<div class="secpick noprint"><button type="button" class="sp-arr" ${prev ? `data-room="${prev.id}"` : 'disabled'} aria-label="Section before">&#8249;</button>
+      <button type="button" class="sp-mid" data-secpick="1"><span><b>${esc(r.name)}</b><small>${pricing ? 'Pricing' : 'Selections'} · ${i + 1} of ${list.length}${lf0 ? ` · <span class="rleft">${lf0} left</span>` : ''}</small></span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+      <button type="button" class="sp-arr" ${next ? `data-room="${next.id}"` : 'disabled'} aria-label="Next section">&#8250;</button></div>`}<div class="rooms">
+    <div class="roomnav noprint">${PRESENT ? '' : '<button type="button" class="sec-x" data-secpick="1">Close</button>'}${nav}${tvJumpList(L, kind)}</div>
     <div>
       <div class="eyebrow ${PRESENT ? '' : 'dup'}">${pricing ? 'Pricing · first meeting' : 'Selections · the deep dive'} · section ${i+1} of ${list.length}</div>
       <div class="sec-h"><h2 style="font-size:22px;margin-top:4px">${esc(r.name)}</h2>
