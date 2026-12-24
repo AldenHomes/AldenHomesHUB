@@ -517,10 +517,13 @@
   .qr-arrow{flex:none;color:var(--ink-soft);transition:transform .12s}
   .qr.open .qr-arrow{transform:rotate(180deg)}
   .qr.open{box-shadow:inset 4px 0 0 var(--navy)} .qr.open .qr-h,.qr.open .qr-h:hover{background:var(--paper-2)}
-  .qr-b{padding:0 18px 16px 44px}
-  .qr-b > .sel{border-top:none;padding-top:0}
-  .qr-b > .sel > .sel-h > b,.qr-b > .sel > .sel-h .arrow{display:none}
-  .qr-f{display:flex;justify-content:flex-end;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px} .tv-here{margin-right:auto;font-size:13px;color:var(--ink-soft)}
+  .qr-b{padding:0 18px 12px 44px}
+  /* an open question fits the screen; when its choices are long, only they scroll (frameRow, owner 2026-12-24) */
+  .qr-s{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:2px 6px 4px 2px;margin:0 -6px 0 -2px}
+  .qr-more{display:none;margin-right:auto;font-size:13px;font-weight:700;color:var(--navy)} .qr-b.more .qr-more{display:inline} .qr-b.more .qr-f{box-shadow:0 -10px 12px -10px rgba(30,32,34,.28)}
+  .qr-s > .sel{border-top:none;padding-top:0}
+  .qr-s > .sel > .sel-h > b,.qr-s > .sel > .sel-h .arrow{display:none}
+  .qr-f{display:flex;justify-content:flex-end;align-items:center;gap:8px;flex-wrap:wrap;padding-top:10px} .tv-here{margin-right:auto;font-size:13px;color:var(--ink-soft)}
   .qr-all{display:flex;align-items:center;gap:12px;justify-content:flex-end;margin-top:10px;font-size:13.5px;color:var(--ink-soft)}
 
   @media (max-width:640px){ .qr-h{flex-wrap:wrap;row-gap:4px} .qr-a{order:4;flex:1 1 100%;text-align:left;padding-left:28px} .qr-p{order:5;min-width:0;padding-left:28px} .qr-b{padding:0 12px 14px 12px} }
@@ -771,6 +774,10 @@
   html.phone .sec-h h2{display:none} html.phone .sec-h .btn{width:100%}
   html.phone .nr-tog{display:block;border:1px solid var(--line);background:#fff;border-radius:20px;padding:6px 12px;font:inherit;font-size:12.5px;font-weight:700;color:var(--navy)} html.phone .nr-sh{align-items:center} html.phone .nr-sh span{display:none}
   html.phone body:not(.side-open) .nr-side .nr-lines{display:none} html.phone .nr-side .nr-lines{max-height:none} html.phone .nr-iss{padding:10px;font-size:13.5px}
+  /* photo choices two across */
+  html.phone .ph-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px} html.phone .ph-groups > *{flex:1 1 100%!important;width:100%!important;max-width:none!important}
+  html.phone .tv-btn{float:none;display:block;margin:0 0 8px}
+  html.phone .ph-fins{justify-content:flex-start;gap:3px;padding:3px 5px;left:6px;transform:none} html.phone .ph-fin{width:16px;height:16px} html.phone .ph-zoom{width:28px;height:28px;top:4px;right:4px}
   /* sheets */
   html.phone .totalbar .in{flex-wrap:nowrap} html.phone .totalbar .in > .sub{display:none}
   html.phone .nr-head:not(.meet){margin-top:4px}
@@ -1654,7 +1661,10 @@ addEventListener('scroll', sideFit, { passive:true }); addEventListener('resize'
       if(on && now !== was && innerWidth > 820){ const n = nav.getBoundingClientRect(), b = on.getBoundingClientRect(); if(b.top < n.top + 8) nav.scrollTop -= n.top - b.top + 60; else if(b.bottom > n.bottom - 8) nav.scrollTop += b.bottom - n.bottom + 60; }
       was = now; } catch(e){}
     return r; }; }
-{ const draw = render; render = function(){ const r = draw.apply(this, arguments); try { paintStages(); } catch(e){} try { leadFilter(); if(tab !== 'v1' && tab !== 'full') document.body.classList.remove('sec-open'); } catch(e){} return r; }; }
+{ const draw = render; render = function(){   // the open question keeps its scroll place
+    const was = document.querySelector('.qr.open'), at = was && was.querySelector('.qr-s') ? was.querySelector('.qr-s').scrollTop : 0;
+    const r = draw.apply(this, arguments), now = at && document.querySelector('.qr.open'); if(now && now.id === was.id){ fitRow(); now.querySelector('.qr-s').scrollTop = at; } return r; }; }
+{ const draw = render; render = function(){ const r = draw.apply(this, arguments); try { paintStages(); } catch(e){} try { fitRow(); } catch(e){} try { leadFilter(); if(tab !== 'v1' && tab !== 'full') document.body.classList.remove('sec-open'); } catch(e){} return r; }; }
 // back end: the office's own Benjamin Moore door colours
 function doorsScreen(){
   const row = (x, i)=>`<tr><td><input type="text" data-doorc="${i}|name" value="${esc(x.name)}" placeholder="Colour name" style="width:200px"></td><td><input type="text" data-doorc="${i}|num" value="${esc(x.num)}" placeholder="HC-154" style="width:110px"></td>
@@ -2692,7 +2702,7 @@ async function syncTick(){
       if(data.sheet){ if(forId === (PRESENT || cur)) takeRemote(data.sheet, sent, body); else { const i = leads.findIndex(l=>l.id === forId); if(i >= 0) leads[i] = norm(clone(data.sheet)); sync.last = clone(data.sheet); } sync.rev = data.rev; }
       if(data.nav && !body.nav && (PRESENT || (forId === cur && !['vendors','codes'].includes(tab)))){
         const nv = JSON.stringify(data.nav);
-        if(nv !== sync.nav){ sync.nav = nv; if(data.nav.tab !== tab || data.nav.roomId !== navRoom()){ tab = data.nav.tab || tab; setNavRoom(data.nav.roomId); render(); window.scrollTo(0, 0); } }
+        if(nv !== sync.nav){ sync.nav = nv; if(data.nav.tab !== tab || data.nav.roomId !== navRoom()){ tab = data.nav.tab || tab; setNavRoom(data.nav.roomId); render(); window.scrollTo(0, 0); if(qOpen) frameRow(); } }
       }
     }
     if(before !== sync.state) render();
@@ -3548,7 +3558,31 @@ function selRecap(L, r){
    tick (remembered per device, localStorage nrQ:<lead>:<v1|full>); a section whose rows have all been gone through turns green in the
    list. The customer's screen follows the open row (nav '<room>~q<question id>'). "One at a time" is still the other switch. */
 let qOpen = null;                                  // { lead, tab, room, id } — the open row
-function qScrollTo(id){ const el = id && modeOf() !== 'guide' && document.getElementById('q-' + id); if(el){ el.scrollIntoView({ block:'start' }); window.scrollBy(0, -80); } else window.scrollTo(0, 0); }
+function qScrollTo(id){ const el = id && modeOf() !== 'guide' && document.getElementById('q-' + id); if(el) frameRow(); else window.scrollTo(0, 0); }
+/* THE OPEN QUESTION IS FRAMED ON THE SCREEN (owner, 2026-12-24: "frame it on the screen so you don't have to scroll… scroll just in the
+   response section if it's too long"). fitRow() caps the choices (.qr-s) to the room between whatever is stuck to the top and bottom of the
+   screen, after every redraw; frameRow() also moves the page so the whole question shows. Its own scroll place survives redraws. */
+function rowRoom(){
+  const h = (sel, stuck)=>{ const e = document.querySelector(sel); return e && e.offsetHeight && (!stuck || getComputedStyle(e).position === 'sticky') ? e.offsetHeight : 0; };
+  return { top:Math.max(h('.top', true), h('.secpick', true)) + 8, bottom:innerHeight - Math.max(h('.ab-bar'), 0) - h('#totalbar') - 8 };
+}
+function fitRow(){
+  const row = document.querySelector('.qr.open'), box = row && row.querySelector('.qr-s'); if(!box) return null;
+  const r = rowRoom(), rest = row.offsetHeight - box.offsetHeight;   // the question's own line + the Done line
+  box.style.maxHeight = Math.max(180, r.bottom - r.top - rest) + 'px';
+  row.querySelector('.qr-b').classList.toggle('more', box.scrollHeight - box.scrollTop - box.clientHeight > 12);
+  return row;
+}
+let framed = 0;
+function frameRow(){
+  const row = fitRow(); if(!row) return; framed = Date.now();
+  const r = rowRoom(), b = row.getBoundingClientRect(), free = r.bottom - r.top - b.height;
+  const by = b.top - (r.top + Math.max(0, Math.min(free / 2, 120)));
+  if(Math.abs(by) > 4) window.scrollBy({ top:by, behavior:matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+}
+document.addEventListener('scroll', e=>{ if(e.target.classList && e.target.classList.contains('qr-s')) e.target.parentNode.classList.toggle('more', e.target.scrollHeight - e.target.scrollTop - e.target.clientHeight > 12); }, true);
+document.addEventListener('load', e=>{ if(e.target.tagName === 'IMG' && e.target.closest('.qr.open')) Date.now() - framed < 2500 ? frameRow() : fitRow(); }, true);   // pictures arrive a moment later
+addEventListener('resize', ()=>fitRow());
 const nrQKey = (L, k)=>'nrQ:' + L.id + ':' + k;
 function qSeenSet(L, k){ try{ return new Set(JSON.parse(localStorage.getItem(nrQKey(L, k)) || '[]')); } catch(e){ return new Set(); } }
 function qSeenAdd(L, k, ids){ const s = qSeenSet(L, k); ids.forEach(id=>s.add(id)); try{ localStorage.setItem(nrQKey(L, k), JSON.stringify([...s])); } catch(e){} }
@@ -3641,12 +3675,12 @@ function quietRow(q, L, r, k, seen, lock){
   const head = `<button type="button" class="qr-h" data-qr="${esc(q.id)}" aria-expanded="${open}"><span class="qr-ck" aria-hidden="true">&#10003;</span><span class="qr-t">${esc(qTitle(q))}${note && !cv ? '<small class="qr-n">note</small>' : ''}</span><span class="qr-a">${esc(a.t)}</span>${price}<svg class="qr-arrow" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg></button>`;
   if(!open) return `<div class="qr ${isSeen ? 'seen' : ''} ${a.ch ? 'ch' : ''} ${a.todo ? 'todo' : ''} ${a.need ? 'qneed' : ''} ${a.opt ? 'qopt' : ''}" id="q-${esc(q.id)}">${head}</div>`;
   const picked = choicesOf(q, L).some(c=>(L.answers[q.id + '#' + c.i] || {}).qty) || L.custom.some(c=>c.q === q.id);
-  return `<div class="qr open ${isSeen ? 'seen' : ''} ${a.ch ? 'ch' : ''}" id="q-${esc(q.id)}">${head}<div class="qr-b">
+  return `<div class="qr open ${isSeen ? 'seen' : ''} ${a.ch ? 'ch' : ''}" id="q-${esc(q.id)}">${head}<div class="qr-b"><div class="qr-s">
     ${nrGalleryHtml(q)}${prow(q, L, true)}
     ${!picked && !lock && !q.roomFloor && !stdOf(q, L) && !isIncl(q, L) && !q.v1 ? '<div class="g-std">Nothing picked yet.</div>' : ''}
     ${customBlock(L, r, q)}
     ${!PRESENT && !cv ? noteBox(qNoteKey(q), L, lock, 'Add a note', 'Note for this question', 'Anything to remember about ' + qTitle(q)) : ''}
-    <div class="qr-f noprint">${tvTourHere(q, L)}<button type="button" class="btn sm" data-qr-close="1">Done</button></div></div></div>`;
+    </div><div class="qr-f noprint"><span class="qr-more" aria-hidden="true">More below &darr;</span>${tvTourHere(q, L)}<button type="button" class="btn sm" data-qr-close="1">Done</button></div></div></div>`;
 }
 
 // One meeting's worth of sections, with the list down the side. kind 'v1' = Pricing (the lines on the paper pricing sheet),
@@ -4655,7 +4689,7 @@ document.addEventListener('click', async e=>{
   if(qrh && (tab === 'v1' || tab === 'full')){ const id = qrh.dataset.qr, row = qrh.closest('.qr'), top0 = row ? row.getBoundingClientRect().top : 0;
     qOpen = qOpen && qOpen.lead === cur && qOpen.tab === tab && qOpen.room === roomId && qOpen.id === id ? null : { lead:cur, tab, room:roomId, id };
     if(qOpen && !PRESENT) qSeenAdd(L, tab, [id]);
-    render(); const el = document.getElementById('q-' + id); if(el) window.scrollBy(0, el.getBoundingClientRect().top - top0); return; }
+    render(); const el = document.getElementById('q-' + id); if(el) window.scrollBy(0, el.getBoundingClientRect().top - top0); if(qOpen) frameRow(); return; }
   if(t.closest('[data-qr-close]')){ const id = qOpen && qOpen.id; qOpen = null; render(); const el = id && document.getElementById('q-' + id); if(el && el.getBoundingClientRect().top < 70) el.scrollIntoView({ block:'center' }); return; }
   if(t.closest('[data-qr-all]') && (tab === 'v1' || tab === 'full')){ const list = sectionsFor(L, tab === 'v1' ? PRICING : ROOMS), r = list.find(x=>x.id === roomId);
     if(r){ qSeenAdd(L, tab, r.qs.filter(q=>shownFor(q, L, tab === 'full')).map(q=>q.id)); nrMark(L, tab, r.id); }
