@@ -253,8 +253,8 @@ html, body{max-width:100%; overflow-x:clip;}
   table.lines th{font-size:10.5px; text-transform:uppercase; color:var(--ink-soft);} table.lines .num{text-align:right; white-space:nowrap;}
   @media (max-width:860px){ .ovbox{grid-template-columns:1fr; grid-template-rows:38vh minmax(0,1fr); inset:6px;} }
 </style>
-<link rel="stylesheet" href="apple.css?v=34">
-<script src="apple.js?v=14"></script>
+<link rel="stylesheet" href="apple.css?v=35">
+<script src="apple.js?v=15"></script>
 </head>
 <body>
 
@@ -291,18 +291,18 @@ html, body{max-width:100%; overflow-x:clip;}
     <a class="back-link" href="index.html">&larr; Back to the hub</a>
     <div class="notice" id="blockedNotice">Invoices couldn't be loaded. Check your connection and reload the page.</div>
 
-    <div class="card2">
+    <div class="card2" id="upCard">
       <h2>Upload this week's scan</h2>
       <p class="lede">One PDF of all the invoices (mail and emailed ones, scanned together) is fine. The hub splits it into invoices, reads each one, and fills in the lot and cost code where it can tell. Anything it isn't sure about goes to <strong>To review</strong>.</p>
       <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:12px;">
-        <label class="btn2 primary" style="cursor:pointer;">Choose the PDF<input type="file" id="scanFile" accept=".pdf,application/pdf" multiple style="display:none;"></label>
+        <label class="btn2 primary" style="cursor:pointer;"><span class="tl">Choose the PDF</span><span class="ts" style="display:none">Upload a scan</span><input type="file" id="scanFile" accept=".pdf,application/pdf" multiple style="display:none;"></label>
         <span class="muted" id="scanNote" style="font-size:13.5px;"></span>
       </div>
       <div id="batches" style="margin-top:10px;"></div>
     </div>
 
     <div class="tabs3" id="tabs"></div>
-    <div class="card2" style="margin-top:10px;">
+    <div class="card2" id="listCard" style="margin-top:10px;">
       <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;"><input type="text" id="search" placeholder="Search vendor, invoice #, lot…" style="flex:1 1 220px; padding:8px 10px; border:1px solid var(--steel-line); border-radius:var(--radius); font-size:14px; font-family:inherit;">
         <span id="bulk"></span></div>
       <div id="list"><p class="muted" style="margin-top:12px;">Loading…</p></div>
@@ -369,6 +369,7 @@ async function api(body, url){
 }
 let accountants = [], lastAlert = null;
 let invoices = [], batches = [], codes = {}, reviewers = [], staff = [], jobs = [], tab = 'review', openId = '', draft = null;
+const SHORT = { review:'To review', ready:'Ready', entered:'Entered', all:'All', items:'Prices' };   // on phones
 const STATUS = { review:'To review', ready:'Ready for QuickBooks', entered:'Entered in QuickBooks', all:'All', items:'Item prices' };
 /* ITEM PRICES (owner, 2026-10-26: "see if there would be a big increase on an exterior door model or something").
    Nothing extra is stored: every invoice keeps its item lines (item, sku, qty, unit, unitPrice), and this tab groups them by vendor +
@@ -443,10 +444,15 @@ async function load(){
   if(want && !load.opened && invoices.some(x=>x.id === want)){ load.opened = true; openInvoice(want); }
 }
 
+// every word typed has to be found; "cl28" also finds "CL · Lot 28"
+function wordsIn(q, text){
+  const t = text.toLowerCase(), hay = t + ' ' + t.replace(/\b([a-z]{2}|a6) · lot (\w+)/g, '$1$2');
+  return q.split(/[\s,#]+/).filter(Boolean).every(w=>hay.includes(w));
+}
 function render(){
   const n = s=>invoices.filter(x=>x.status === s).length;
   $('statReview').textContent = n('review'); $('statReady').textContent = n('ready');
-  $('tabs').innerHTML = ['review', 'ready', 'entered', 'all', 'items'].map(k=>`<button type="button" data-tab="${k}" class="${tab === k ? 'on' : ''}">${STATUS[k]}${k === 'items' ? '' : `<span class="n">${k === 'all' ? invoices.length : n(k)}</span>`}</button>`).join('');
+  $('tabs').innerHTML = ['review', 'ready', 'entered', 'all', 'items'].map(k=>`<button type="button" data-tab="${k}" class="${tab === k ? 'on' : ''}"><span class="tl">${STATUS[k]}</span><span class="ts" style="display:none">${SHORT[k]}</span>${k === 'items' ? '' : `<span class="n${k === 'all' || k === 'entered' ? ' tl' : ''}">${k === 'all' ? invoices.length : n(k)}</span>`}</button>`).join('');
   // the scans: being read, done, or failed. A scan drops off once every invoice in it is entered in QuickBooks (owner, 2026-11-02);
   // the invoices and the scanned PDF are still kept.
   const allEntered = b=>{ const its = invoices.filter(x=>x.batchId === b.id); return its.length > 0 && its.every(x=>x.status === 'entered'); };
@@ -460,11 +466,11 @@ function render(){
   const q = ($('search').value || '').trim().toLowerCase();
   if(tab === 'items'){ $('bulk').innerHTML = ''; $('list').innerHTML = itemsView(q); }
   else {
-  const rows = invoices.filter(x=>(tab === 'all' || x.status === tab) && (!q || [x.vendor, x.number, x.poJob, x.shipTo, ...(x.splits || []).map(s=>s.houseLabel)].join(' ').toLowerCase().includes(q)))
+  const rows = invoices.filter(x=>(tab === 'all' || x.status === tab) && (!q || wordsIn(q, [x.vendor, x.number, x.poJob, x.shipTo, ...(x.splits || []).map(s=>s.houseLabel)].join(' '))))
     .sort(scanOrder);
   $('bulk').innerHTML = tab === 'ready' ? `<button type="button" class="btn2 primary" id="alertAcct" title="Bell notice + email to ${esc(acctNames() || 'the accountant')}">Alert accountant for review</button>${lastAlert ? ` <span class="muted" style="font-size:12.5px;">last sent by ${esc(lastAlert.by)} ${esc(niceDate(lastAlert.at))}</span>` : ''} ` : '';
   if(tab === 'ready' && rows.length) $('bulk').innerHTML += `<button type="button" class="btn2" id="bulkPrint" disabled>Print ticked</button> <button type="button" class="btn2 good" id="bulkEntered" disabled>Mark ticked as entered</button>`;
-  $('list').innerHTML = rows.length ? `<table class="iv"><thead><tr>${tab === 'ready' ? '<th data-nosort><input type="checkbox" id="tickAll" title="Tick all"></th>' : ''}<th title="Where it is in the scanned PDF">Scan</th><th>Date</th><th>Vendor</th><th>Invoice #</th><th>Home</th><th>Cost code</th><th class="num">Total</th><th>${tab === 'review' ? 'Needs' : 'Status'}</th></tr></thead><tbody>
+  $('list').innerHTML = rows.length ? `<table class="iv t-${tab}"><thead><tr>${tab === 'ready' ? '<th data-nosort><input type="checkbox" id="tickAll" title="Tick all"></th>' : ''}<th title="Where it is in the scanned PDF">Scan</th><th>Date</th><th>Vendor</th><th>Invoice #</th><th>Home</th><th>Cost code</th><th class="num">Total</th><th>${tab === 'review' ? 'Needs' : 'Status'}</th></tr></thead><tbody>
     ${rows.map((x, ri)=>{ const sp = x.splits || [], k = x.batchId || x.id, many = new Set(rows.map(r=>r.batchId || r.id)).size > 1;
       const b = batches.find(z=>z.id === x.batchId), head = many && (!ri || (rows[ri - 1].batchId || rows[ri - 1].id) !== k)
         ? `<tr class="scanhead"><td colspan="${tab === 'ready' ? 9 : 8}">Scan${b && b.name ? ' “' + esc(b.name) + '”' : ''} · uploaded ${esc(niceDate(b ? b.at : x.createdAt))}</td></tr>` : '';

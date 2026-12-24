@@ -494,3 +494,77 @@ html.apple.phone.apple-hub .homes-card{order:5;}
 .ab-bar .ab-badge{top:-3px; right:calc(50% - 22px);}
 }
 @media print { .ab-bar, .ab-rail{display:none !important;} html.apple.desk body{padding-left:0;} }
+
+/* ============ PHONES: one layout for every app (owner, 2026-12-24: "most apps should have a similar design trend on mobile") ============
+   Same top as Construction and Production Schedule: a one-line title with round Search / Settings buttons beside it, a row of buttons
+   that never wraps (slide it for more), a full-width search box, then plain rows. */
+.ab-pills{display:none;}
+@media (max-width:760px){
+  html.apple.phone:is(.pg-service,.pg-leads,.pg-permits,.pg-jobcost,.pg-history,.pg-punch,.pg-packets,.pg-invoices,.pg-mywork,.pg-house) .titlebar{position:relative; padding-bottom:10px;}
+  html.apple.phone:is(.pg-service,.pg-leads,.pg-permits,.pg-jobcost,.pg-history,.pg-punch,.pg-packets,.pg-invoices,.pg-mywork,.pg-house) .titlebar h1{font-size:22px;}
+  html.apple.phone:is(.pg-service,.pg-leads,.pg-permits,.pg-jobcost,.pg-history,.pg-punch,.pg-packets,.pg-invoices,.pg-mywork,.pg-house) .titlebar-account{position:absolute; top:10px; right:14px; width:auto; display:flex; flex-wrap:nowrap; gap:8px;}
+  html.apple.phone:is(.pg-service,.pg-leads,.pg-permits,.pg-jobcost,.pg-history,.pg-punch,.pg-packets,.pg-invoices,.pg-mywork,.pg-house) :is(.hub-search-btn.show,.set-btn){width:38px; height:38px; padding:0; justify-content:center; border-radius:50%; background:#fff; border:none; box-shadow:0 0 0 0.5px rgba(0,0,0,.08); color:#4B4F54; font-size:0; gap:0;}
+  html.apple.phone .hub-search-btn span{display:none;}
+  html.apple.phone:not(.apple-hub):not(.pg-admin) .wrap{padding-top:10px;}
+  html.apple.phone.pg-selections .brand-t{font-size:22px;}
+  /* an iPhone zooms the whole page in when you tap a box with smaller text */
+  html.apple.phone body input:not([type=checkbox]):not([type=radio]), html.apple.phone body select, html.apple.phone body textarea{font-size:16px !important;}
+  /* the buttons across the top */
+  html.apple.phone .tabs3, html.apple.phone .tabs2, html.apple.phone .ab-pills{display:flex; flex-wrap:nowrap; gap:6px; background:none; padding:0; margin:0 0 12px; overflow-x:auto; scrollbar-width:none; max-width:100%;}
+  html.apple.phone .tabs3::-webkit-scrollbar, html.apple.phone .tabs2::-webkit-scrollbar, html.apple.phone .ab-pills::-webkit-scrollbar{display:none;}
+  html.apple.phone .tabs3 button, html.apple.phone .tabs2 button, html.apple.phone .ab-pills button{flex:1 0 auto; border:1px solid #D4D2C8; background:#fff; color:#33363a; border-radius:20px; padding:9px 12px; font:inherit; font-size:13px; font-weight:600; white-space:nowrap; box-shadow:none; cursor:pointer;}
+  html.apple.phone .tabs3 button.on, html.apple.phone .tabs2 button.on, html.apple.phone .ab-pills button.on{background:#4B4F54; border-color:#4B4F54; color:#fff;}
+  html.apple.phone .tabs3 .n, html.apple.phone .tabs3 button.on .n{background:none; padding:0; margin-left:3px; font-size:inherit;}
+  html.apple.phone select.ab-asPills{display:none !important;}
+  html.apple.phone .ab-pills{margin-top:10px;}
+  html.apple.phone :is(.filters,.pm-filters) input[type=text]{flex:1 1 100%; padding:13px 14px;}
+  html.apple.phone :is(.filters,.pm-filters) select{flex:1 1 40%; min-width:0;}
+  html.apple.phone.pg-service .toolbar .search{flex:1 1 100%; max-width:none;} html.apple.phone.pg-service .toolbar .search input{padding:13px 14px 13px 38px;}
+  html.apple.phone.pg-service .toolbar .btn{flex:1 1 0; justify-content:center; text-align:center; white-space:nowrap;}
+  html.apple.phone.pg-service .toolbar{margin-bottom:0;}
+  html.apple.phone.pg-leads .tabs3{flex:1 1 auto; margin:0;}
+  html.apple.phone .kpis{grid-template-columns:1fr 1fr; gap:8px;} html.apple.phone .kpi .v{font-size:19px;}
+  html.apple.phone.pg-history .filters2{display:flex; flex-wrap:wrap; gap:8px;} html.apple.phone.pg-history .filters2 select{flex:1 1 40%; min-width:0;}
+  html.apple.phone.pg-permits #homesView .card2{margin-top:0 !important;}
+  html.apple.phone.pg-permits #startBtn{flex:1 1 100%;}
+
+  /* Invoices: buttons, then the upload as one slim line, then search and the list */
+  html.apple.phone.pg-invoices .wrap{display:flex; flex-direction:column;}
+  html.apple.phone.pg-invoices #tabs{order:1;} html.apple.phone.pg-invoices #upCard{order:2;} html.apple.phone.pg-invoices #listCard{order:3;} html.apple.phone.pg-invoices footer{order:4;}
+  html.apple.phone.pg-invoices .tl, html.apple.phone.pg-invoices #upCard h2, html.apple.phone.pg-invoices #upCard .lede{display:none;}
+  html.apple.phone.pg-invoices .ts{display:inline !important;}
+  html.apple.phone.pg-invoices #upCard{padding:10px 14px; margin:0 0 12px;} html.apple.phone.pg-invoices #upCard > div{margin-top:0 !important;}
+  html.apple.phone.pg-invoices #upCard .btn2{padding:8px 12px; font-size:13px;} html.apple.phone.pg-invoices #batches .batch{font-size:13px; padding:8px 0 0; border:none;}
+  html.apple.phone.pg-invoices #listCard{margin:0 !important; padding:0; background:none; box-shadow:none; border:none;}
+  html.apple.phone.pg-invoices #search{flex:1 1 100% !important; padding:13px 14px !important; background:#E3E3E8; border:none !important; border-radius:10px !important;}
+  html.apple.phone.pg-invoices #bulk{display:flex; flex-wrap:wrap; gap:8px; align-items:center; width:100%;} html.apple.phone.pg-invoices #bulk:empty{display:none;}
+  html.apple.phone.pg-invoices #bulk .btn2{flex:1 1 40%; text-align:center;} html.apple.phone.pg-invoices #bulk .btn2:disabled{display:none;}
+  html.apple.phone.pg-invoices #list{margin-top:12px; overflow:visible;}
+  html.apple.phone.pg-invoices #list > *{background:#fff; border-radius:14px; box-shadow:0 0 0 0.5px rgba(0,0,0,.05), 0 1px 3px rgba(0,0,0,.05);} html.apple.phone.pg-invoices #list > p{padding:16px;}
+  html.apple.phone.pg-invoices table.iv tr.row{padding:12px 14px;} html.apple.phone.pg-invoices table.iv tr.scanhead td{padding:14px 14px 4px;}
+  html.apple.phone.pg-invoices table.iv tr.row:last-child{border-bottom:none;}
+  html.apple.phone.pg-invoices table.iv input.tick{width:22px; height:22px;}
+  html.apple.phone.pg-invoices table.iv.t-ready tr.row td:nth-last-child(1), html.apple.phone.pg-invoices table.iv.t-entered tr.row td:nth-last-child(1){display:none;}
+  /* one invoice: the whole screen, buttons in a row on top of the details */
+  html.apple.phone.pg-invoices .ovbox{inset:0; border-radius:0;}
+  html.apple.phone.pg-invoices .ovside > div:first-child{flex-direction:column-reverse; align-items:stretch !important;}
+  html.apple.phone.pg-invoices .navbtns{display:flex; align-items:center; gap:8px;} html.apple.phone.pg-invoices .navbtns #closeInv{margin-left:auto;}
+
+  /* Job Costing: name on its own line, then sold, profit and gross profit under it */
+  html.apple.phone.pg-jobcost table.jc.gp, html.apple.phone.pg-jobcost table.jc.gp > tbody{display:block; width:100%;}
+  html.apple.phone.pg-jobcost table.jc.gp > thead{display:none;}
+  html.apple.phone.pg-jobcost table.jc.gp > tbody > tr:not(.gp-detail){display:grid; grid-template-columns:1fr 1fr 1fr; gap:4px 10px; padding:12px 2px; border-bottom:0.5px solid #E3E3E8;}
+  html.apple.phone.pg-jobcost table.jc.gp > tbody > tr:not(.gp-detail) > td{padding:0; border:none; background:none; text-align:left; font-size:14.5px;}
+  html.apple.phone.pg-jobcost table.jc.gp > tbody > tr:not(.gp-detail) > td:nth-child(1){grid-column:1/-1; font-size:15.5px;}
+  html.apple.phone.pg-jobcost table.jc.gp > tbody > tr:not(.gp-detail) > td:nth-child(2)::before{content:"Sold"; display:block; font-size:12px; font-weight:400; color:#6C6C70;}
+  html.apple.phone.pg-jobcost table.jc.gp > tbody > tr:not(.gp-detail) > td:nth-child(6)::before{content:"Profit"; display:block; font-size:12px; font-weight:400; color:#6C6C70;}
+  html.apple.phone.pg-jobcost table.jc.gp > tbody > tr:not(.gp-detail) > td:nth-child(7)::before{content:"Gross profit"; display:block; font-size:12px; font-weight:400; color:#6C6C70;}
+  html.apple.phone.pg-jobcost table.jc.gp > tbody > tr.gp-detail, html.apple.phone.pg-jobcost table.jc.gp > tbody > tr.gp-detail > td{display:block; width:100%; box-sizing:border-box;}
+  /* an opened home: code, name, total and the last build (material / labor / average are on the computer) */
+  html.apple.phone.pg-jobcost tr.gp-detail table.jc{display:table; width:100%; white-space:normal;}
+  html.apple.phone.pg-jobcost tr.gp-detail > td > table.jc > thead th:is(:nth-child(3),:nth-child(4),:nth-child(7)), html.apple.phone.pg-jobcost tr.gp-detail tr.code-row > td:is(:nth-child(3),:nth-child(4),:nth-child(7)),
+  html.apple.phone.pg-jobcost tr.gp-detail > td > table.jc > tbody > tr.tot > td:is(:nth-child(2),:nth-child(3),:nth-child(6)){display:none;}
+  html.apple.phone.pg-jobcost tr.gp-detail table.jc :is(td,th){padding-left:4px; padding-right:4px; font-size:13.5px;}
+  html.apple.phone.pg-jobcost tr.gp-detail table.jc th{white-space:normal;} html.apple.phone.pg-jobcost tr.code-lines > td{max-width:0; overflow-x:auto; padding-left:8px !important;}
+  html.apple.phone.pg-jobcost #search{flex:1 1 100%; order:5; padding:13px 14px !important;}
+}

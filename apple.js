@@ -112,6 +112,27 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
       c.querySelector('b').textContent = name;
     }
   }
+  /* phones: a page's main status drop-down becomes the row of buttons across the top (owner, 2026-12-24). The drop-down itself stays the
+     real control (hidden): a button sets it and fires its change. Redrawn when the page redraws its filters. */
+  const PILL_SELECTS = { 'service.html':['statusFilter', '.toolbar'], 'leads.html':['fStatus', '#filters'], 'permits.html':['fState', '.pm-filters'] };
+  function pills(){
+    const cfg = PILL_SELECTS[page]; if(!cfg) return;
+    const sel = document.getElementById(cfg[0]), box = sel ? sel.closest(cfg[1]) : document.querySelector(cfg[1]);
+    let row = document.querySelector('.ab-pills');
+    if(!box) return;
+
+    if(!row){
+      row = document.createElement('div'); row.className = 'ab-pills'; box.parentNode.insertBefore(row, box.nextSibling);
+      row.addEventListener('click', e=>{ const b = e.target.closest('button'), s = document.getElementById(cfg[0]); if(!b || !s) return;
+        s.value = b.dataset.v; s.dispatchEvent(new Event('change', { bubbles:true })); pills(); });
+      box.addEventListener('change', ()=>pills());
+      new MutationObserver(()=>pills()).observe(box, { childList:true });
+    }
+    if(!sel){ row.innerHTML = ''; return; }   // the page hasn't drawn its filters yet, or this tab has none
+    sel.classList.add('ab-asPills');
+    const html = [...sel.options].map(o=>`<button type="button" data-v="${o.value}" class="${o.value === sel.value ? 'on' : ''}"></button>`).join('');
+    const at = row.scrollLeft; row.innerHTML = html; [...row.children].forEach((b, i)=>{ b.textContent = sel.options[i].textContent; }); row.scrollLeft = at;
+  }
   function hubTouches(){
     if(!isHub || !root.classList.contains('apple')) return;
     const aside = document.querySelector('.homes-card'); if(aside) aside.id = 'homes';
@@ -270,7 +291,7 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
     document.querySelectorAll('[data-ab-unread]').forEach(b=>{ b.textContent = unread || ''; b.hidden = !unread; });
   });
   window.addEventListener('hashchange', ()=>{ build(); hubTouches(); });
-  const ready = ()=>{ build(); hubTouches(); houseSections(); punchNewItem(); punchSwipe(); crumbs(); fabTuck(); };
+  const ready = ()=>{ build(); hubTouches(); pills(); houseSections(); punchNewItem(); punchSwipe(); crumbs(); fabTuck(); };
   // a home's name arrives after the page loads: keep its crumb current
   if(page === 'house.html') document.addEventListener('DOMContentLoaded', ()=>{ const h = document.getElementById('hTitle'); if(h) new MutationObserver(crumbs).observe(h, { childList: true, characterData: true, subtree: true }); });
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ready); else ready();
