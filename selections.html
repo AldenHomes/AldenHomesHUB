@@ -1093,7 +1093,7 @@ const FOLLOW_UPS = [
   /* GRAB BAR COLOR (owner, 2026-12-21: "they are always 24" and they just choose a color… note that the style will match"): one tile per
      finish (c.gbFin); the bar is 24" in the style of the bath's faucet collection (gbModel → Moen YG..24 when the collection has one). */
   ...[['mbath', '280'], ['bath2', '320'], ['bath3', '360'], ['powder', '386']].map(([rid, bt])=>['gbcol_' + rid, [bt], rid, 'Grab Bar Color', 50,
-    ()=>['ch', 'bn', 'brass', 'black', 'orb'].map(f=>({ t:'24" grab bar - ' + FIN_LABEL[f], p:0, unit:'', gbFin:f, img:moenImg('YG0424', f === 'orb' ? 'orb' : f), show:FIN_LABEL[f], sub:'24" · style matches the faucets' }))]),
+    ()=>['ch', 'bn', 'brass', 'black', 'orb'].map(f=>({ t:'24" grab bar - ' + FIN_LABEL[f], p:0, unit:'', gbFin:f, img:moenImg(f === 'orb' ? 'YG5124' : 'YG0424', f), show:FIN_LABEL[f], sub:'24" · style matches the faucets' }))]),
   // (owner, 2026-12-03 meeting): Castle Gate, English Walnut, Weathered Teak, Mahogany, Dark Hickory cost extra (k 'tt-premium', priced in Other option prices)
   ['ttcolor', ['182'], null, 'Composite Porch Color (TimberTech)', 40, ()=>TIMBERTECH.map(n=>({ t:'TimberTech - ' + n, p:0, unit:'', brand:'TimberTech', img:MISC + 'timbertech-' + slugOf(n) + '.jpg',
     ...(TT_PREMIUM.includes(n) ? { k:'tt-premium', p:null, sub:'Premium color' } : {}) }))],
@@ -1664,7 +1664,7 @@ addEventListener('scroll', sideFit, { passive:true }); addEventListener('resize'
 { const draw = render; render = function(){   // the open question keeps its scroll place
     const was = document.querySelector('.qr.open'), at = was && was.querySelector('.qr-s') ? was.querySelector('.qr-s').scrollTop : 0;
     const r = draw.apply(this, arguments), now = at && document.querySelector('.qr.open'); if(now && now.id === was.id){ fitRow(); now.querySelector('.qr-s').scrollTop = at; } return r; }; }
-{ const draw = render; render = function(){ const r = draw.apply(this, arguments); try { paintStages(); } catch(e){} try { fitRow(); } catch(e){} try { leadFilter(); if(tab !== 'v1' && tab !== 'full') document.body.classList.remove('sec-open'); } catch(e){} return r; }; }
+{ const draw = render; render = function(){ const r = draw.apply(this, arguments); try { paintStages(); } catch(e){} try { eagerPics(); fitRow(); } catch(e){} try { leadFilter(); if(tab !== 'v1' && tab !== 'full') document.body.classList.remove('sec-open'); } catch(e){} return r; }; }
 // back end: the office's own Benjamin Moore door colours
 function doorsScreen(){
   const row = (x, i)=>`<tr><td><input type="text" data-doorc="${i}|name" value="${esc(x.name)}" placeholder="Colour name" style="width:200px"></td><td><input type="text" data-doorc="${i}|num" value="${esc(x.num)}" placeholder="HC-154" style="width:110px"></td>
@@ -3566,6 +3566,11 @@ function rowRoom(){
   const h = (sel, stuck)=>{ const e = document.querySelector(sel); return e && e.offsetHeight && (!stuck || getComputedStyle(e).position === 'sticky') ? e.offsetHeight : 0; };
   return { top:Math.max(h('.top', true), h('.secpick', true)) + 8, bottom:innerHeight - Math.max(h('.ab-bar'), 0) - h('#totalbar') - 8 };
 }
+/* Photos of the open question load right away (2026-12-24): Safari only fetches a loading="lazy" photo once it is exactly on screen inside a
+   scrolling box, so scrolling the choices ran into blanks. One that fails (weak signal) is tried again twice. */
+function eagerPics(){ document.querySelectorAll('.qr.open img[loading="lazy"], .guide img[loading="lazy"]').forEach(i=>{ i.loading = 'eager'; }); }
+document.addEventListener('error', e=>{ const i = e.target; if(i.tagName !== 'IMG' || !i.closest('#root') || !/selection-photos/.test(i.src)) return;
+  const n = Number(i.dataset.tries) || 0; if(n > 1) return; i.dataset.tries = n + 1; const u = i.src; setTimeout(()=>{ if(i.isConnected){ i.src = ''; i.src = u; } }, 1500 * (n + 1)); }, true);
 function fitRow(){
   const row = document.querySelector('.qr.open'), box = row && row.querySelector('.qr-s'); if(!box) return null;
   const r = rowRoom(), rest = row.offsetHeight - box.offsetHeight;   // the question's own line + the Done line
