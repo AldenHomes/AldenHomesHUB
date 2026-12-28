@@ -6,10 +6,10 @@
    The picture is a stack of see-through layers in room-photos/mbath/ (rendered ahead of time; the 3D room lives in .claude/roomview/).
    EVERY BATHROOM (owner, 2026-12-28): `ROOMS`. The master has two sinks (room-photos/mbath/); the main, third and powder baths share a one-sink room with
    a toilet (room-photos/bath1/) and borrow the master's shower, door and shower faucet layers; the powder bath has a wall and door instead of a shower.
-   The master's toilet question is shown in the one-sink room, close up on the toilet. FIRST VERSION: only on sheets whose buyer name starts with "Test" (`on`). Cabinets, countertop, floor, wall color and typed tile aren't
+   The master has its toilet beside a 60" double vanity (owner: "yes put the toilet in the master bath picture"). FIRST VERSION: only on sheets whose buyer name starts with "Test" (`on`). Cabinets, countertop, floor, wall color and typed tile aren't
    real picks in the hub, so they are samples the rep can flip through (kept on this device). Uses selections.html's globals. */
 window.RoomView = (function(){
-  const DIR = 'room-photos/', V = "?v=2";
+  const DIR = 'room-photos/', V = "?v=3";
   // each bathroom and its questions
   const ROOMS = { mbath:{ name:'Master bath', dir:'mbath', two:1, size:'mmirror', mir:'b277', sh:'b256', lav:'b278', sf:'b270', sp:'b272', rod:'b268', wc:'b273', tile:'b523w' },
     bath2:{ name:'Main bath', dir:'bath1', mir:'b317', sh:'b300', lav:'b318', sf:'b310', sp:'b312', rod:'b308', wc:'b313', tile:'b523x' },
@@ -18,11 +18,11 @@ window.RoomView = (function(){
   Object.keys(ROOMS).forEach(k=>{ const m = ROOMS[k]; m.id = k; m.col = 'col_' + k; m.fin = 'fin_' + k; if(m.sh) m.door = 'door_' + k; });
   const roomOf = id=>Object.values(ROOMS).find(m=>['size', 'mir', 'sh', 'door', 'fin', 'col', 'lav', 'sf', 'sp', 'wc'].some(k=>m[k] === id));
   // where each kind of layer sits in the 3200 x 2000 picture (same numbers the pictures were rendered with)
-  const BOX = { wall:[0,0,3200,2000], floor:[0,1520,3200,480], cab:[500,1160,1240,600], top:[500,1040,1240,190], mir:[540,480,1240,620], sh:[1960,60,1240,1860], dr:[1960,60,1240,1860],
-    fit:[2690,380,380,730], spa:[2690,480,380,800], spt:[2760,1240,260,150], lav:[690,940,980,260], hw:[500,290,1440,1420] };
-  const BOX1 = { cab:[1060,1160,720,600], top:[1040,1060,740,180], mir:[1140,460,560,640], lav:[1240,1000,360,200], hw:[1060,290,880,1350], wc:[560,1140,440,680], close:[1960,0,1240,1920] };   // the one-sink room, where it differs
+  const BOX = { wall:[0,0,3200,2000], floor:[0,1520,3200,480], cab:[840,1160,1000,600], top:[810,1040,1030,200], mir:[860,460,980,640], wc:[420,1140,480,680], sh:[1960,60,1240,1860], dr:[1960,60,1240,1860],
+    fit:[2690,380,380,730], spa:[2690,480,380,800], spt:[2760,1240,260,150], lav:[920,940,870,260], hw:[880,290,1080,1350] };
+  const BOX1 = { cab:[1060,1160,720,600], top:[1040,1060,740,180], mir:[1140,460,560,640], lav:[1240,1000,360,200], hw:[1060,290,880,1350], wc:[500,1140,560,680], close:[1960,0,1240,1920] };   // the one-sink room, where it differs
   const ORDER = ['wall', 'floor', 'sh', 'close', 'wc', 'cab', 'top', 'mir', 'hw', 'lav', 'fit', 'spa', 'spt', 'dr'];
-  const VIEWS = { room:[50, 50, 1], vanity:[36, 42, 1.9], sinks:[27, 51, 4.2], shower:[80, 50, 1.65], fit:[89, 38, 2.3] }, VIEWS1 = { ...VIEWS, vanity:[44, 47, 1.9], sinks:[44, 55, 5], toilet:[23, 74, 2.5] }, WCVIEW = [20, 73, 3];
+  const VIEWS = { room:[50, 50, 1], vanity:[42, 45, 1.9], sinks:[34, 53, 4.2], toilet:[20, 74, 2.5], shower:[80, 50, 1.65], fit:[89, 38, 2.3] }, VIEWS1 = { ...VIEWS, vanity:[44, 47, 1.9], sinks:[44, 55, 5], toilet:[23, 74, 2.5] };
   const ZOOM = { size:'vanity', mir:'vanity', lav:'sinks', col:'vanity', fin:'vanity', sh:'shower', door:'shower', sf:'fit', sp:'fit', wc:'toilet' }, kindOf = id=>{ const m = roomOf(id); return Object.keys(ZOOM).find(k=>m && m[k] === id); };
   const SAMPLE = { wall:['Walls', { white:'Soft white', greige:'Warm greige', sage:'Sage', blue:'Misty blue' }], tile:['Shower tile', { marble:'Marble look', subway:'White subway', sand:'Sand stone', slate:'Charcoal slate' }],
     cab:['Cabinets', { oak:'Natural wood', white:'White', sage:'Sage green', navy:'Navy' }], top:['Countertop', { quartz:'White quartz', granite:'Granite', black:'Honed black' }], floor:['Floor', { oak:'Light oak', gray:'Gray oak', tile:'Stone-look tile', dark:'Dark walnut' }] };
@@ -66,11 +66,10 @@ window.RoomView = (function(){
     const m = lab(M.mir, L), two = !!M.two && pick1('mmirror', L) === 1, mt = m ? m.t : '', shape = /round/i.test(mt) ? 'round' : /rectangle/i.test(mt) ? 'rect' : 'plate', n = two ? 2 : 1;
     ly.mir = shape === 'plate' ? 'mir-plate' + n : 'mir-' + shape + n + '-' + (/gold/i.test(mt) ? 'gold' : /silver/i.test(mt) ? 'silver' : 'blk');
     say(two ? 'Mirrors' : 'Mirror', (M.two ? (two ? 'Two smaller' : 'One large') + ' · ' : '') + (shape === 'plate' ? 'standard plate mirror' : mt.toLowerCase()), true);
-    // toilet: in the one-sink room; the master's own picture has none, so its toilet question borrows that room
+    // toilet
     const wi = pick1(M.wc, L), wt = qById(M.wc); if(wt) say('Toilet', String(wt.c[wi == null ? 0 : wi].show || wt.c[wi == null ? 0 : wi].t), true);
-    const borrow = !!M.two && !!cur && cur.q === M.wc && !cur.done; if(M.dir === 'bath1' || borrow) ly.wc = 'wc-' + (wi == null ? 0 : wi);
-    if(borrow){ ly.mir = ly.mir.replace(/(plate|rect|round)2/, '$11'); }
-    const own = borrow ? 'bath1' : M.dir, done = ()=>{ Object.keys(ly).forEach(k=>{ ly[k] = (/^(sh|dr|fit|spa|spt)$/.test(k) ? 'mbath' : own) + '/' + ly[k]; }); o.ly = ly; o.info = info; if(okFin(C) !== fin) info.push(['Note', C + ' isn’t made in ' + finName.toLowerCase() + ', so its faucets show in chrome', true]); return o; };
+    ly.wc = 'wc-' + (wi == null ? 0 : wi);
+    const done = ()=>{ Object.keys(ly).forEach(k=>{ ly[k] = (/^(sh|dr|fit|spa|spt)$/.test(k) ? 'mbath' : M.dir) + '/' + ly[k]; }); o.ly = ly; o.info = info; if(okFin(C) !== fin) info.push(['Note', C + ' isn’t made in ' + finName.toLowerCase() + ', so its faucets show in chrome', true]); return o; };
     if(!M.sh){ ly.close = 'close-' + o.smp.wall; return done(); }
     // shower or tub
     const sq = qById(M.sh), sd = stdOf(sq, L), si = pick1(M.sh, L) == null ? (sd && sd.idx >= 0 ? sd.idx : 0) : pick1(M.sh, L), KIND = ['s60', 'ts60', 'tile-bfg', 'tile-btile', 'tile-btile', 'tile-bfg', 'stts', 'fgw', 'tile-tub', 't18-tub'], kd = KIND[si] || 's60', tub = /ts60|fgw|tub/.test(kd), tiled = /^t(ile|18)-/.test(kd);
@@ -121,7 +120,7 @@ window.RoomView = (function(){
   let el = null, L = null;
   const lead = ()=>leads.find(x=>x.id === (L && L.id)) || L;
   function fit(){ if(!el) return; const p = el.querySelector('.rv-pic'), b = el.querySelector('.rv-left'); if(!matchMedia('(max-width:820px),(orientation:portrait)').matches){ const w = Math.min(b.clientWidth, (b.clientHeight - 56) * 1.6); p.style.width = w + 'px'; p.style.height = w / 1.6 + 'px'; }else p.style.width = p.style.height = '';
-    const kd = kindOf(cur.q), v = rm.two && kd === 'wc' && !cur.done ? WCVIEW : (rm.two ? VIEWS : VIEWS1)[cur.zoom && !cur.done ? ZOOM[kd] : 'room'], k = v[2], cl = c=>Math.max(100 / k / 2, Math.min(100 - 100 / k / 2, c)), x = cl(v[0]), y = cl(v[1]); el.querySelector('.rv-in').style.transform = `scale(${k}) translate(${-(x - 50 / k)}%,${-(y - 50 / k)}%)`; }
+    const kd = kindOf(cur.q), v = (rm.two ? VIEWS : VIEWS1)[cur.zoom && !cur.done ? ZOOM[kd] : 'room'], k = v[2], cl = c=>Math.max(100 / k / 2, Math.min(100 - 100 / k / 2, c)), x = cl(v[0]), y = cl(v[1]); el.querySelector('.rv-in').style.transform = `scale(${k}) translate(${-(x - 50 / k)}%,${-(y - 50 / k)}%)`; }
   const priceOf = c=>view === 'customer' || c.i < 0 ? '' : c.tbd ? 'price to come' : c.p ? (c.p < 0 ? '− ' : '+ ') + money(Math.abs(c.p)) : '';
   const swatches = (o, ks)=>ks.map(k=>{ const [t, m] = SAMPLE[k]; return `<div class="rv-s"><span>${t}: <b>${m[o.smp[k]]}</b></span>${Object.keys(m).map(v=>`<button type="button" data-rv-smp="${k}|${v}" class="${o.smp[k] === v ? 'on' : ''}" style="background:${DOT[v]}" aria-label="${t}: ${m[v]}" title="${m[v]}"></button>`).join('')}</div>`; }).join('');
   function pills(l){ const done = seen[l.id] || {}; el.querySelector('.rv-views').innerHTML = steps(l).map(([id, t])=>{ const ok = done[id] || picks(qById(id), l).length; return `<button type="button" data-rv-step="${id}" class="${cur.q === id && !cur.done ? 'on' : ''} ${ok ? 'ok' : ''}">${ok ? '✓ ' : ''}${t}</button>`; }).join('') + `<button type="button" data-rv-step="done" class="${cur.done ? 'on' : ''}">All of it</button>`; const on = el.querySelector('.rv-views .on'); if(on && on.scrollIntoView) on.scrollIntoView({ block:'nearest', inline:'center' }); }
@@ -135,7 +134,7 @@ window.RoomView = (function(){
       ft.innerHTML = '<button type="button" class="bk" data-rv-back="1">Back</button><button type="button" data-rv-close="1">Done</button>'; fit(); return;
     }
     const q = qById(cur.q), st = STEPS(rm).find(x=>x[0] === cur.q), cs = choices(q, l), tr = cur.i == null ? cs.find(c=>c.on) : cs.find(c=>c.i === cur.i), sl = steps(l), at = sl.findIndex(x=>x[0] === cur.q), last = at === sl.length - 1;
-    tag.textContent = tr ? pn(tr.t) : 'Nothing picked yet'; zm.style.display = rm.two && cur.q === rm.wc ? 'none' : ''; zm.textContent = cur.zoom ? 'Whole room' : 'Zoom in';
+    tag.textContent = tr ? pn(tr.t) : 'Nothing picked yet'; zm.style.display = ''; zm.textContent = cur.zoom ? 'Whole room' : 'Zoom in';
     li.innerHTML = `<h3>${esc(st ? st[2] : qTitle(q))}</h3>${view !== 'customer' && q.v1 && l.quoteOk && !q.col ? '<p class="rv-sub">This one is part of the confirmed price. Changing it means confirming the price again.</p>' : ''}<div class="rv-opts">${cs.map(c=>`<button type="button" class="rv-o ${tr && tr.i === c.i ? 'try' : ''}" data-rv-try="${c.i}">${c.img ? `<img src="${esc(c.img)}" alt="">` : ''}<span>${esc(pn(c.t))}<small>${[c.on ? '<span class="pk">✓ Picked</span>' : '', esc(c.sub), esc(priceOf(c))].filter(Boolean).join(' · ')}</small></span></button>`).join('')}</div>
       ${cur.q === rm.sh && o.tiled ? swatches(o, ['tile']) + '<p class="rv-sub" style="margin-top:4px">The tile is a sample. The real one is typed on the sheet.</p>' : ''}
       <details class="rv-more" ${open ? 'open' : ''}><summary>What’s in this picture</summary><p>A typical ${rm.name.toLowerCase()}, not this home’s floor plan. Shapes are close; the small photos are the real products.</p>
