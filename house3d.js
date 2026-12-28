@@ -325,9 +325,9 @@
   }
   // a flat coloured picture of a garage door (for the question's tiles and the "Just the door" view)
   const picCache = {};
-  function garagePic(spec, hex, w = 480){
-    const key = spec + '|' + hex + '|' + w; if(picCache[key]) return picCache[key];
-    const m = garageMaps(spec), h = Math.round(w * m.shade.height / m.shade.width), c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d');
+  function garagePic(spec, hex, w = 480, inW = 192){
+    const key = spec + '|' + hex + '|' + w + '|' + inW; if(picCache[key]) return picCache[key];
+    const m = garageMaps(spec, inW), h = Math.round(w * m.shade.height / m.shade.width), c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d');
     x.fillStyle = hex || '#f2f2ee'; x.fillRect(0, 0, w, h); x.globalCompositeOperation = 'multiply'; x.drawImage(m.shade, 0, 0, w, h);
     const gl = document.createElement('canvas'); gl.width = w; gl.height = h; const gx = gl.getContext('2d'), gr = gx.createLinearGradient(0, 0, 0, h * 0.3);
     gr.addColorStop(0, '#5e6b75'); gr.addColorStop(1, '#2f3a43'); gx.fillStyle = gr; gx.fillRect(0, 0, w, h);
