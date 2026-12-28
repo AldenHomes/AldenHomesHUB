@@ -254,7 +254,7 @@ html, body{max-width:100%; overflow-x:clip;}
   table.sz input{width:90px; padding:7px 8px; border:1px solid var(--steel-line); border-radius:6px; font-size:14px; font-family:inherit;}
 </style>
 <link rel="stylesheet" href="apple.css?v=35">
-<script src="apple.js?v=17"></script>
+<script src="apple.js?v=18"></script>
 </head>
 <body>
 
@@ -297,7 +297,7 @@ html, body{max-width:100%; overflow-x:clip;}
       <div class="card2" style="margin-top:10px;">
         <div class="pm-filters">
           <select id="fDev"><option value="">Every development</option></select>
-          <select id="fState"><option value="open">Still to do</option><option value="todo">To send</option><option value="new">Nothing recorded yet</option><option value="waiting">With the borough</option><option value="done">All approved</option><option value="all">Every home</option></select>
+          <select id="fState"><option value="all">All lots</option><option value="open">Still to do</option><option value="todo">To send</option><option value="new">Nothing recorded yet</option><option value="waiting">With the borough</option><option value="done">All approved</option><option value="had">Already has its permits</option></select>
           <input type="text" id="fFind" placeholder="Find a lot, buyer or street…" style="flex:1 1 200px;">
           <button type="button" class="btn2 primary" id="startBtn">+ Start permits for a home</button>
         </div>
@@ -395,19 +395,19 @@ function renderList(){
   fd.innerHTML = '<option value="">Every development</option>' + devs.map(d=>`<option value="${esc(d)}">${esc(d)}${Permits.DEVS[d] ? ' (forms ready)' : ''}</option>`).join('');
   fd.value = devs.includes(keep) ? keep : '';
   const dev = fd.value, st = $('fState').value, q = $('fFind').value.trim().toLowerCase();
-  // homes marked "already has its permits" are left off the list (owner, 2026-11-16)
-  const rows = jobs.filter(j=>active(j) || (j.permits || {}).start).map(j=>({ j, s: Permits.status(j) })).filter(r=>r.s.state !== 'had');
+  // opens on every lot being built; ones marked "already has its permits" sit at the bottom (owner, 2026-12-28: "he could see more lots")
+  const rows = jobs.filter(j=>active(j) || (j.permits || {}).start).map(j=>({ j, s: Permits.status(j) }));
   $('statTodo').textContent = rows.filter(r=>r.s.state === 'todo').length;
   $('statWait').textContent = rows.filter(r=>r.s.state === 'waiting').length;
-  const shown = rows.filter(r=>(!dev || r.j.community === dev) && (st === 'all' || (st === 'open' ? r.s.state !== 'done' : r.s.state === st))
+  const shown = rows.filter(r=>(!dev || r.j.community === dev) && (st === 'all' || (st === 'open' ? !['done', 'had'].includes(r.s.state) : r.s.state === st))
       && (!q || [r.j.community, r.j.lot, r.j.client, r.j.address, r.j.model].join(' ').toLowerCase().includes(q)))
-    .sort((a, b)=>({ todo:0, waiting:1, new:2, done:3 }[a.s.state] - { todo:0, waiting:1, new:2, done:3 }[b.s.state]) || ((b.j.selectionSheet ? 1 : 0) - (a.j.selectionSheet ? 1 : 0))
+    .sort((a, b)=>({ todo:0, waiting:1, new:2, done:3, had:4 }[a.s.state] - { todo:0, waiting:1, new:2, done:3, had:4 }[b.s.state]) || ((b.j.selectionSheet ? 1 : 0) - (a.j.selectionSheet ? 1 : 0))
       || String(a.j.community).localeCompare(String(b.j.community)) || String(a.j.lot).localeCompare(String(b.j.lot), undefined, { numeric:true }));
   $('list').innerHTML = shown.length ? `<table class="iv"><thead><tr><th>Home</th><th>Address</th><th>Style</th><th>Permits</th><th>Step</th><th>Since</th></tr></thead><tbody>
     ${shown.map(({ j, s })=>`<tr class="row" data-open="${esc(j.id)}"><td><span class="devtag">${esc(j.community || '?')}</span>${esc(label(j))}${j.selectionSheet && s.state === 'todo' ? ' <span class="chip-todo" title="Signed through Selections">signed</span>' : (j.permits || {}).start && !j.selectionSheet && s.state === 'todo' ? ' <span class="chip-todo" title="Permits started before Selections">started early</span>' : ''}</td>
       <td>${esc(j.address || '')}</td><td>${esc(j.model || '')}</td>
       <td><span class="${s.state === 'todo' ? 'chip-todo' : s.state === 'waiting' ? 'chip-wait' : s.state === 'new' ? 'chip-new' : 'chip-done'}">${esc(s.label)}</span></td>
-      <td>${s.done} of ${s.of} approved</td><td>${s.since ? esc(nice(s.since)) : ''}</td></tr>`).join('')}</tbody></table>`
+      <td>${s.state === 'had' ? '' : `${s.done} of ${s.of} approved`}</td><td>${s.since ? esc(nice(s.since)) : ''}</td></tr>`).join('')}</tbody></table>`
     : '<p class="muted" style="margin-top:12px;">No homes here.</p>';
 }
 function openHome(id){

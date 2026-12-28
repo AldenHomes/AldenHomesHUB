@@ -16,6 +16,15 @@ window.hubNoPersist = (function(){
 if('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')){
   window.addEventListener('load', ()=>{ navigator.serviceWorker.register('sw.js').catch(()=>{}); });
 }
+/* Date boxes: the browser says "changed" on the first digit of the year, so "2026" was saved as year 0002 and the box redrawn before the
+   rest was typed (lost lot 45's permit dates, found 2026-12-28). Hold those back until the year is whole; a year left short ("26") becomes 2026. */
+(function(){
+  const short = el=>el && el.matches && el.matches('input[type=date]') && /^0\d{3}-/.test(el.value);
+  ['input', 'change'].forEach(ev=>window.addEventListener(ev, e=>{ if(short(e.target)) e.stopImmediatePropagation(); }, true));
+  window.addEventListener('focusout', e=>{ const el = e.target; if(!short(el)) return;
+    const y = Number(el.value.slice(0, 4)); el.value = y >= 20 && y < 100 ? '20' + el.value.slice(2) : '';
+    ['input', 'change'].forEach(ev=>el.dispatchEvent(new Event(ev, { bubbles:true }))); }, true);
+})();
 /* Who can open what (owner, 2026-12-28), set in Admin Settings → Team: everything (custom claim hubFull), or the apps ticked for that
    login (hubApps; never set = EVERYDAY). This part hides what isn't theirs and covers a page opened by its address; the money itself is
    guarded by the server (functions/index.js hubAccess). The answer is remembered on the device so nothing flashes. */

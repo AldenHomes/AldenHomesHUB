@@ -433,7 +433,7 @@
   }
 </style>
 <link rel="stylesheet" href="apple.css?v=35">
-<script src="apple.js?v=17"></script>
+<script src="apple.js?v=18"></script>
 </head>
 <body>
 
@@ -1821,11 +1821,13 @@ deleteBtn.addEventListener('click', async ()=>{
   if(restoreLot) restoreBits.push(`Lot ${restoreLot.lot} back to Available Lots`);
   if(restoreSlot && restoreSlot.settle) restoreBits.push(`the ${fmtDate(restoreSlot.settle)} settle date back to Open Dates`);
 
+  // permits live on this same record, so they'd go with it (lot 45's were lost that way, 2026-12-28)
+  const pm = job.permits || {}, hasPermits = !!pm.start || Object.values(pm).some(v=>v && typeof v === 'object' && (v.sent || v.ok));
   const msg = restoreBits.length
     ? `Delete this job from the schedule?\n\nThis will put ${restoreBits.join(' and ')}.`
     : 'Delete this job from the schedule? This cannot be undone.';
 
-  if(!confirm(msg)) return;
+  if(!confirm((hasPermits ? 'This home has permits recorded on it. Deleting it also deletes its permit dates and filled-in forms.\n\n' : '') + msg)) return;
 
   const id = editingJobId;
   closeJobModal();
