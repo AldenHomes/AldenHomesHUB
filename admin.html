@@ -105,6 +105,7 @@
   .person .email small{display:block; font-size:11.5px; color:var(--ink-soft); margin-top:2px;}
   .person input{width:220px; max-width:100%; padding:9px 10px; border:1px solid var(--steel-line); border-radius:var(--radius); font-size:14px; color:var(--ink); background:#fff; font-family:inherit;}
   .person input:focus{outline:2px solid var(--amber); outline-offset:0; border-color:var(--amber);}
+  .person select{padding:9px 10px; border:1px solid var(--steel-line); border-radius:var(--radius); font-size:14px; color:var(--ink); background:#fff; font-family:inherit;}
   .person .ok{width:46px; font-size:12px; font-weight:700; color:var(--good); opacity:0; transition:opacity .2s;}
   .person .ok.show{opacity:1;}
   .fact{font-size:13px; color:var(--ink-soft); margin-top:16px; padding-top:14px; border-top:1px solid #ece8dd; line-height:1.6;}
@@ -147,7 +148,7 @@ html, body{max-width:100%; overflow-x:clip;}
   }
 </style>
 <link rel="stylesheet" href="apple.css?v=35">
-<script src="apple.js?v=15"></script>
+<script src="apple.js?v=16"></script>
 </head>
 <body>
 
@@ -227,7 +228,7 @@ html, body{max-width:100%; overflow-x:clip;}
     </div>
 
     <!-- ===================== EMAILS TO SUBS ===================== -->
-    <div class="section">
+    <div class="section full-only">
       <h2>Emails to subcontractors</h2>
       <p class="lead">The hub emails subs when a house is sent to them, and follows up each morning. Switch it off while you're setting up or testing schedules so nobody gets emailed by accident.</p>
 
@@ -267,7 +268,7 @@ html, body{max-width:100%; overflow-x:clip;}
     </div>
 
     <!-- ===================== JOB COSTING ===================== -->
-    <div class="section">
+    <div class="section full-only">
       <h2>Job costing</h2>
       <p class="lead">Numbers used when the hub works out what a home has cost and how much of the sale price is left.</p>
       <div class="setting">
@@ -280,7 +281,7 @@ html, body{max-width:100%; overflow-x:clip;}
     </div>
 
     <!-- ===================== PERMIT FORMS ===================== -->
-    <div class="section">
+    <div class="section full-only">
       <h2>Permit forms</h2>
       <p class="lead">What the permit applications say for Alden Homes, and each home style's size, are now set in the <a href="permits.html">Permits app</a> → "Settings for the forms".</p>
       <style>.pf-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(240px,1fr)); gap:12px; margin-top:10px;}
@@ -289,14 +290,15 @@ html, body{max-width:100%; overflow-x:clip;}
     </div>
 
     <!-- ===================== TEAM ===================== -->
-    <div class="section">
+    <div class="section full-only">
       <h2>Team</h2>
       <p class="lead">Everyone with a hub login. Give each person the name the team knows them by — it's what shows on their notes and photos, and what people pick when they type @ in a note.</p>
+      <p class="lead"><strong>What they can open:</strong> <b>Everything</b>, or <b>Everyday apps</b>: Production Schedule, Construction, Punch List, Selections, Leads, Live View Map and Sales Packets. New logins start with the everyday apps.</p>
       <div id="teamList"><div class="note">Loading the team…</div></div>
       <div class="fact">Logins are created and removed in the Firebase console (Authentication → Users). New logins appear here automatically.</div>
     </div>
 
-    <p class="note">Anyone who can sign in to the hub can change these settings. More settings will be added here as the hub grows.</p>
+    <p class="note full-only">Only people who can open everything see all of these settings. More settings will be added here as the hub grows.</p>
 
     <footer>Alden Homes internal tools — settings apply to everyone straight away.</footer>
   </div>
@@ -441,9 +443,10 @@ function renderNotices(){
   if(!myNotices) return;
   let last = '';
   $('myNotices').innerHTML = `<div class="nt-head"><span></span><span>In the hub</span><span>On my phone</span></div>` + NOTICES.map(n=>{
+    const cls = ['invoices', 'permitsNeeded', 'serviceNew', 'costOver'].includes(n.key) ? ' full-only' : '';   // about apps a limited login can't open
     const head = n.group !== last ? `<div class="nt-group">${esc(n.group)}</div>` : ''; last = n.group;
     const h = hubOn(n), p = phoneOn(n);
-    return head + `<div class="nt-row">
+    return head + `<div class="nt-row${cls}">
       <div class="txt"><div class="name">${esc(n.name)}</div><div class="what">${esc(n.what)}</div></div>
       <div class="nt-sw"><span class="nt-lab">In the hub</span>${n.hub === 'always' ? '<span class="always">Always</span>'
         : `<button type="button" class="switch small${h ? '' : ' off'}" role="switch" aria-checked="${h}" aria-label="${esc(n.name)} — in the hub" data-notice="${n.key}"></button>`}</div>
@@ -634,10 +637,21 @@ function renderTeam(){
   $('teamList').innerHTML = team.length ? team.map(p=>`<div class="person">
       <div class="email">${esc(p.email)}${me && me.uid === p.uid ? '<small>This is you</small>' : ''}</div>
       <input type="text" data-uid="${esc(p.uid)}" value="${esc(p.setName || '')}" placeholder="${esc(p.email.split('@')[0])}" maxlength="40" autocomplete="off" aria-label="Name for ${esc(p.email)}">
+      <select data-access="${esc(p.uid)}" aria-label="What ${esc(p.email)} can open"${me && me.uid === p.uid ? ' disabled title="You can\'t change your own"' : ''}><option value="full"${p.full ? ' selected' : ''}>Everything</option><option value="some"${p.full ? '' : ' selected'}>Everyday apps</option></select>
       <span class="ok" data-ok="${esc(p.uid)}">Saved</span>
     </div>`).join('') : '<div class="note">No logins found.</div>';
 }
 $('teamList').addEventListener('change', async e=>{
+  const acc = e.target.closest('select[data-access]');
+  if(acc){
+    const p = team.find(x=>x.uid === acc.dataset.access), full = acc.value === 'full'; if(!p) return;
+    if(full && !confirm(`Let ${p.name || p.email} open everything, including costs, invoices and permits?`)){ acc.value = 'some'; return; }
+    acc.disabled = true;
+    try{ await hubApi({ action:'setAccess', uid: p.uid, full }); p.full = full;
+      const ok = document.querySelector(`[data-ok="${p.uid}"]`); ok.classList.add('show'); setTimeout(()=>ok.classList.remove('show'), 1800);
+    } catch(err){ console.error(err); acc.value = p.full ? 'full' : 'some'; alert('Could not change what they can open. Check your connection and try again.'); }
+    acc.disabled = false; return;
+  }
   const input = e.target.closest('input[data-uid]');
   if(!input) return;
   const person = team.find(p=>p.uid === input.dataset.uid);

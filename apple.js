@@ -16,6 +16,52 @@ window.hubNoPersist = (function(){
 if('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')){
   window.addEventListener('load', ()=>{ navigator.serviceWorker.register('sw.js').catch(()=>{}); });
 }
+/* Who can open what (owner, 2026-12-28). A login marked "Everything" (custom claim hubFull, set in Admin Settings → Team) opens every app;
+   everyone else gets the everyday apps. This part hides what isn't theirs and closes a page opened by its address; the money itself is
+   guarded by the server (hubApi, invoicesApi, issuesApi check the login). The answer is remembered on the device so nothing flashes. */
+window.hubAccess = (function(){
+  const CLOSED = ['service.html', 'invoices.html', 'permits.html', 'jobcost.html', 'history.html'];
+  const root = document.documentElement, page = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
+  const KEY = 'hubAccess', read = ()=>{ try{ return localStorage.getItem(KEY) || ''; } catch(e){ return ''; } };
+  const api = { closed: CLOSED, limited: ()=>state === 'limited', onchange: null };
+  let state = read();
+  if(/[?&](present|quote|show|tv)(=|&|$)/.test(location.search)) return api;   // customer screens
+  const st = document.createElement('style');
+  st.textContent = CLOSED.map(p=>`html.ab-limited .tile[href^="${p}"]`).join(',') + ', html.ab-limited .full-only, html.ab-limited #costs, html.ab-limited #invCard, html.ab-limited #serviceCard, html.ab-limited #permitsCard, html.ab-limited #permitsMount, html.ab-limited #permitsBanner, html.ab-limited [data-sec-btn="costs"]{display:none !important;}'
+    + CLOSED.map(p=>`html.ab-limited a[href^="${p}"]`).join(',') + '{pointer-events:none; color:inherit; text-decoration:none;}'
+    + '.ab-noaccess{position:fixed; inset:0; z-index:900; background:#F5F5F2; display:flex; align-items:center; justify-content:center; padding:24px; text-align:center; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; color:#33363a;}'
+    + '.ab-noaccess h1{font-size:22px; margin:0 0 8px;} .ab-noaccess p{margin:0 0 18px; font-size:15px; line-height:1.5; max-width:380px; color:#6b6e72;} .ab-noaccess a{display:inline-block; background:#4B4F54; color:#fff; text-decoration:none; font-weight:600; padding:12px 20px; border-radius:12px;}';
+  (document.head || root).appendChild(st);
+  function show(){
+    const no = state === 'limited';
+    root.classList.toggle('ab-limited', no);
+    let o = document.querySelector('.ab-noaccess');
+    if(no && CLOSED.includes(page)){
+      if(!o && document.body){ o = document.createElement('div'); o.className = 'ab-noaccess'; o.innerHTML = '<div><h1>This app isn\'t part of your login</h1><p>If you need it, ask James, Chase, Bill, Ellyce or Blake to turn it on for you.</p><a href="index.html">Back to the hub</a></div>'; document.body.appendChild(o); }
+    } else if(o) o.remove();
+  }
+  function set(v){ if(v !== state){ state = v; try{ v ? localStorage.setItem(KEY, v) : localStorage.removeItem(KEY); } catch(e){} } show(); if(api.onchange) api.onchange(); }
+  async function check(user){
+    if(!user){ set(''); return; }           // signed out: the next person starts fresh
+    if(user.isAnonymous) return;
+    try{
+      let t = await user.getIdTokenResult();
+      // a login just switched on still holds its old pass: ask for a new one, at most every 5 minutes
+      if(t.claims.hubFull !== true){
+        let last = 0; try{ last = Number(sessionStorage.getItem('hubAccessAsked')) || 0; } catch(e){}
+        if(Date.now() - last > 300000 || state === 'full'){ t = await user.getIdTokenResult(true); try{ sessionStorage.setItem('hubAccessAsked', String(Date.now())); } catch(e){} }
+      }
+      set(t.claims.hubFull === true ? 'full' : 'limited');
+    } catch(err){ console.error('Could not check what this login can open', err); if(!state) set('limited'); }
+  }
+  let tries = 0;
+  (function wait(){
+    if(window.firebase && firebase.auth && firebase.apps && firebase.apps.length){ firebase.auth().onAuthStateChanged(check); return; }
+    if(++tries < 200) setTimeout(wait, 50);
+  })();
+  show(); document.addEventListener('DOMContentLoaded', show);
+  return api;
+})();
 (function(){
   if(/[?&](present|quote|show|tv)(=|&|$)/.test(location.search)) return;
   const root = document.documentElement;
@@ -82,7 +128,7 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
       const rail = document.createElement('nav');
       rail.className = 'ab-rail'; rail.setAttribute('aria-label', isHub ? 'Shortcuts' : 'Apps');
       rail.innerHTML = `<a class="ab-app ab-home" href="index.html" title="Hub" aria-label="Hub"><img src="icons/icon-192.png" alt=""></a>`
-        + (isHub ? [] : APPS).map(([href, name, color, p])=>`<a class="ab-app${page === href ? ' here' : ''}" href="${href}" title="${name}" aria-label="${name}"><span style="background:${color}">${svg(p, 17)}</span></a>`).join('')
+        + (isHub ? [] : APPS.filter(a=>!(hubAccess.limited() && hubAccess.closed.includes(a[0])))).map(([href, name, color, p])=>`<a class="ab-app${page === href ? ' here' : ''}" href="${href}" title="${name}" aria-label="${name}"><span style="background:${color}">${svg(p, 17)}</span></a>`).join('')
         + '<span class="ab-grow"></span>'
         + `<a class="ab-app ab-plain${page === 'mywork.html' ? ' here' : ''}" href="mywork.html" title="My work" aria-label="My work">${svg(ICON.work, 21)}</a>`
         + chatBtn('ab-app ab-plain', 21)
@@ -297,6 +343,7 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ready); else ready();
   (phoneMQ.addEventListener ? phoneMQ.addEventListener('change', ready) : phoneMQ.addListener(ready));
 
+  hubAccess.onchange = ()=>{ if(document.body) build(); };
   // Admin Settings and the hub call these. set('apple' | '') switches this device right away.
   window.hubTheme = {
     get: pref,

@@ -731,6 +731,13 @@ async function staffFromRequest(req){
     return who;
   } catch(err){ return null; }
 }
+/* Who can open what (owner, 2026-12-28): a login with the custom claim hubFull opens everything. Every other login gets the Production
+   Schedule, Construction, Punch List, Selections, Leads, Live View Map and Sales Packets only. The claim is looked up on the login
+   itself, not read from the token, so a change in Admin Settings → Team counts straight away. Only hubApi setAccess changes it. */
+async function hasFullAccess(who){
+  try{ return ((await admin.auth().getUser(who.uid)).customClaims || {}).hubFull === true; }
+  catch(err){ logger.error('hasFullAccess', { error: String(err) }); return false; }
+}
 function staffName(user){
   return user.displayName || String(user.email || '').split('@')[0] || 'Someone';
 }
@@ -1006,6 +1013,23 @@ exports.hubApi = onRequest({ cors: ALLOWED_ORIGINS, maxInstances: 10, ...(EMAIL_
     const who = await staffFromRequest(req);
     if(!who){ res.status(401).json({ error: 'sign-in' }); return; }
     const body = req.body || {};
+    const full = await hasFullAccess(who);
+    // everything here is money or settings except these two
+    if(!full && !['homeLinkEmail', 'staff'].includes(body.action)){ res.status(403).json({ error: 'access' }); return; }
+
+    // Admin Settings → Team: open everything, or just the everyday apps
+    if(body.action === 'setAccess'){
+      if(typeof body.uid !== 'string' || !body.uid || typeof body.full !== 'boolean'){ res.status(400).json({ error: 'uid' }); return; }
+      if(body.uid === who.uid && !body.full){ res.status(400).json({ error: 'self' }); return; }   // nobody can lock themselves out
+      const user = await admin.auth().getUser(body.uid).catch(()=>null);
+      if(!user || !user.email){ res.status(404).json({ error: 'no-user' }); return; }
+      const claims = { ...(user.customClaims || {}) };
+      if(body.full) claims.hubFull = true; else delete claims.hubFull;
+      await admin.auth().setCustomUserClaims(body.uid, claims);
+      logger.info('Hub access changed', { who: who.email || who.uid, login: user.email, full: body.full });
+      res.json({ uid: body.uid, full: body.full });
+      return;
+    }
 
     // Email the buyer the link to their own page (after signing, or again from the home's page). The addresses
     // confirmed in the pop-up become the home's email.
@@ -1029,7 +1053,7 @@ exports.hubApi = onRequest({ cors: ALLOWED_ORIGINS, maxInstances: 10, ...(EMAIL_
       const staff = list.users
         .filter(u=>u.email && !u.disabled)
         // name = what shows in notes and the @ menu; setName = what was typed on Admin Settings ('' if nothing yet)
-        .map(u=>({ uid: u.uid, email: u.email, name: staffName(u), setName: u.displayName || '' }));
+        .map(u=>({ uid: u.uid, email: u.email, name: staffName(u), setName: u.displayName || '', ...(full ? { full: (u.customClaims || {}).hubFull === true } : {}) }));
       // Two logins can share a name (the same person at two email addresses, say).
       // Add the email's domain to those so each one can be @mentioned on its own.
       const seen = {};
@@ -1427,6 +1451,9 @@ ASSISTANT_TOOLS.push(
     allowed_callers: ['code_execution_20260120'] },
   { type: 'code_execution_20260120', name: 'code_execution' },
 );
+// not offered to a login without full access (invoices, costs, service requests, reading whole collections)
+const ASSISTANT_FULL_ONLY = ['find_invoices', 'hub_data', 'code_execution', 'list_service_requests', 'add_service_request'];
+const NO_ACCESS_TEXT = 'This person\'s login does not include that part of the hub (invoices, costs, permits, service requests). Say so politely; James, Chase, Bill, Ellyce or Blake can look it up.';
 const ASSISTANT_WRITES = ['add_note', 'add_punch_item', 'complete_punch_item', 'add_service_request'];
 
 const ASSISTANT_RULES = `You are the assistant built into the Alden Homes Hub, the internal tool the office staff of a home builder use to run their jobs. People press a button and speak, so what you receive is speech turned into text. Expect slips: lot numbers and names can come through slightly wrong ("a p forty", "AP40", "lot fourty"), and a first name may be spelled differently from the team list.
@@ -1478,6 +1505,7 @@ async function assistantContext(who, page){
 
 // The look-ups the assistant can run by itself. Each returns plain text for it to read.
 async function assistantLookup(name, input, ctx){
+  if(!ctx.full && ASSISTANT_FULL_ONLY.includes(name)) return NO_ACCESS_TEXT;
   if(name === 'get_home'){
     const job = ctx.jobs.find(j=>j.id === input.home_id);
     if(!job) return 'There is no home with that id. Use an id from the list of homes.';
@@ -1502,7 +1530,7 @@ async function assistantLookup(name, input, ctx){
       },
       open_punch_items: notes.filter(n=>n.todo && !n.done).map(n=>({ item_id: n.id, text: n.text || '', for: n.mentionNames || [], needed_by: n.due || '', high_priority: n.priority === 'high' })),
       recent_notes: notes.filter(n=>!n.todo).slice(0, 10).map(n=>({ when: (n.at || '').slice(0, 10), by: (n.by && n.by.name) || '', text: n.text || '' })),
-      service_requests: reqSnap.docs.map(d=>d.data()).filter(r=>{ const h = homeForRequest(r, ctx.jobs); return h && h.id === job.id; })
+      service_requests: !ctx.full ? 'Not part of this person\'s login.' : reqSnap.docs.map(d=>d.data()).filter(r=>{ const h = homeForRequest(r, ctx.jobs); return h && h.id === job.id; })
         .map(r=>({ submitted: (r.submittedAt || '').slice(0, 10), status: r.status === 'sent' ? 'complete' : (r.status || 'new'), assigned_to: r.vendorName || '', description: r.description || '' })),
     });
   }
@@ -1678,13 +1706,14 @@ if(ASSISTANT_ON) exports.hubAssistant = onRequest({ cors: ALLOWED_ORIGINS, maxIn
     if(!who){ res.status(401).json({ error: 'sign-in' }); return; }
     const body = req.body || {};
     const ctx = await assistantContext(who, body.context);
+    ctx.full = await hasFullAccess(who);
 
     // The person pressed Confirm: do what was proposed.
     if(body.action === 'run'){
       const actions = Array.isArray(body.actions) ? body.actions.slice(0, 10) : [];
       const results = [];
       for(const a of actions){
-        const problem = await assistantRun(a || {}, ctx);
+        const problem = !ctx.full && a && a.type === 'add_service_request' ? 'Service requests aren\'t part of your login.' : await assistantRun(a || {}, ctx);
         results.push({ ok: !problem, problem, ...(a && a.photosSent ? { photosSaved: a.photosSaved || 0 } : {}) });
       }
       logger.info('Assistant actions run', { by: ctx.me.name, actions: actions.map(a=>a && a.type), failed: results.filter(r=>!r.ok).length,
@@ -1721,8 +1750,8 @@ if(ASSISTANT_ON) exports.hubAssistant = onRequest({ cors: ALLOWED_ORIGINS, maxIn
       // (reading handwriting off a photo is worth more care)
       output_config: { effort: img ? 'medium' : 'low' },
       // the instructions never change, so they can be cached; the lists of homes and people follow
-      system: [{ type: 'text', text: ASSISTANT_RULES, cache_control: { type: 'ephemeral' } }, { type: 'text', text: ctx.facts }],
-      tools: ASSISTANT_TOOLS,
+      system: [{ type: 'text', text: ASSISTANT_RULES, cache_control: { type: 'ephemeral' } }, { type: 'text', text: ctx.facts + (ctx.full ? '' : '\n\n' + NO_ACCESS_TEXT) }],
+      tools: ctx.full ? ASSISTANT_TOOLS : ASSISTANT_TOOLS.filter(t=>!ASSISTANT_FULL_ONLY.includes(t.name)),
     };
     // If Claude's safety checks ever decline a request, let the service retry it on its fallback
     // model instead of failing. If this account can't use that option, carry on without it.
@@ -2603,6 +2632,7 @@ exports.invoicesApi = onRequest({ cors: ALLOWED_ORIGINS, maxInstances: 10, timeo
   try{
     const who = await staffFromRequest(req);
     if(!who){ res.status(401).json({ error: 'sign-in' }); return; }
+    if(!(await hasFullAccess(who))){ res.status(403).json({ error: 'access' }); return; }
     const b = req.body || {}, now = new Date().toISOString();
     const by = String(who.name || String(who.email || '').split('@')[0] || 'Someone').slice(0, 60);
     if(b.action === 'list'){
@@ -3686,6 +3716,7 @@ if(ASSISTANT_ON){
     try{
       const who = await staffFromRequest(req);
       if(!who){ res.status(401).json({ error: 'sign-in' }); return; }
+      if(!(await hasFullAccess(who))){ res.status(403).json({ error: 'access' }); return; }
       if((req.body || {}).action === 'sort'){ res.json(await issueSortRun(String(who.name || String(who.email || '').split('@')[0] || 'Someone').slice(0, 60))); return; }
       res.status(400).json({ error: 'action' });
     } catch(err){

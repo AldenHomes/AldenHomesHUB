@@ -125,7 +125,7 @@
       out.push({ rank: 2, kind: 'Vendor', cls: 'vendor', title: v.name || 'Unnamed vendor', meta: [v.contact, v.phone, v.email].filter(Boolean).join(' · ') || 'No contact details yet',
         href: 'construction.html?vendor=' + encodeURIComponent(v.id) });
     });
-    data.requests.filter(r=>hit([r.name, r.address, r.lot ? 'lot ' + r.lot : '', r.phone, r.email, r.description, r.vendorName].join(' '))).forEach(r=>{
+    (window.hubAccess && hubAccess.limited() ? [] : data.requests).filter(r=>hit([r.name, r.address, r.lot ? 'lot ' + r.lot : '', r.phone, r.email, r.description, r.vendorName].join(' '))).forEach(r=>{
       out.push({ rank: r.status === 'sent' ? 4 : 3, at: r.submittedAt || '', kind: 'Service', cls: 'service', title: r.description || 'Service request',
         meta: [r.name, r.address, r.status === 'sent' ? 'complete' : (r.status === 'in-progress' ? 'in progress' : 'new'), shortDay(r.submittedAt || '')].filter(Boolean).join(' · '),
         href: 'service.html?open=' + encodeURIComponent(r.id) });

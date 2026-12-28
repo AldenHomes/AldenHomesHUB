@@ -404,7 +404,7 @@ html.apple.phone .share-ask{bottom:calc(84px + env(safe-area-inset-bottom));}
 @media (hover:none) and (pointer:coarse){ .cam-btn{display:inline-flex !important; align-items:center;} .cam-btn + .btn{margin-left:0 !important;} }
 </style>
 <link rel="stylesheet" href="apple.css?v=35">
-<script src="apple.js?v=15"></script>
+<script src="apple.js?v=16"></script>
 </head>
 <body>
 
@@ -815,7 +815,7 @@ function attachListeners(){
 
   // Service history: every request, plus every home so a request can be matched to the right one
   db.collection('service-requests').onSnapshot(s=>{
-    serviceRequests = s.docs.map(d=>({ id: d.id, ...d.data() }));
+    serviceRequests = window.hubAccess && hubAccess.limited() ? [] : s.docs.map(d=>({ id: d.id, ...d.data() }));   // not part of a limited login (card and timeline)
     serviceState = 'ready';
     render();
   }, err=>{ console.error('service-requests listener error', err); serviceState = 'blocked'; render(); });
