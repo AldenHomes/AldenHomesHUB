@@ -105,7 +105,10 @@
   .person .email small{display:block; font-size:11.5px; color:var(--ink-soft); margin-top:2px;}
   .person input{width:220px; max-width:100%; padding:9px 10px; border:1px solid var(--steel-line); border-radius:var(--radius); font-size:14px; color:var(--ink); background:#fff; font-family:inherit;}
   .person input:focus{outline:2px solid var(--amber); outline-offset:0; border-color:var(--amber);}
-  .person select{padding:9px 10px; border:1px solid var(--steel-line); border-radius:var(--radius); font-size:14px; color:var(--ink); background:#fff; font-family:inherit;}
+  .person label{display:inline-flex; align-items:center; gap:8px; font-size:14px; font-weight:400; text-transform:none; letter-spacing:0; color:var(--ink); margin:0; cursor:pointer;}
+  .person input[type=checkbox]{width:18px; height:18px; padding:0; margin:0; flex:none; accent-color:var(--navy);}
+  .person .acc-all{font-weight:600;}
+  .acc-apps{flex:1 1 100%; display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:10px 14px; padding:2px 0 4px;}
   .person .ok{width:46px; font-size:12px; font-weight:700; color:var(--good); opacity:0; transition:opacity .2s;}
   .person .ok.show{opacity:1;}
   .fact{font-size:13px; color:var(--ink-soft); margin-top:16px; padding-top:14px; border-top:1px solid #ece8dd; line-height:1.6;}
@@ -143,12 +146,12 @@ html, body{max-width:100%; overflow-x:clip;}
   }
   @media (max-width:640px){
     .section{padding:18px 16px;}
-    .person input, .setting input[type=text]{width:100%;}
+    .person input[type=text], .setting input[type=text]{width:100%;}
     .switch-row{flex-wrap:wrap;}
   }
 </style>
 <link rel="stylesheet" href="apple.css?v=35">
-<script src="apple.js?v=16"></script>
+<script src="apple.js?v=17"></script>
 </head>
 <body>
 
@@ -293,7 +296,7 @@ html, body{max-width:100%; overflow-x:clip;}
     <div class="section full-only">
       <h2>Team</h2>
       <p class="lead">Everyone with a hub login. Give each person the name the team knows them by — it's what shows on their notes and photos, and what people pick when they type @ in a note.</p>
-      <p class="lead"><strong>What they can open:</strong> <b>Everything</b>, or <b>Everyday apps</b>: Production Schedule, Construction, Punch List, Selections, Leads, Live View Map and Sales Packets. New logins start with the everyday apps.</p>
+      <p class="lead"><strong>What they can open:</strong> tick the apps for each person. <b>Everything</b> also gives them these settings and lets them change what other people can open. A change shows up for them within a few minutes.</p>
       <div id="teamList"><div class="note">Loading the team…</div></div>
       <div class="fact">Logins are created and removed in the Firebase console (Authentication → Users). New logins appear here automatically.</div>
     </div>
@@ -443,7 +446,7 @@ function renderNotices(){
   if(!myNotices) return;
   let last = '';
   $('myNotices').innerHTML = `<div class="nt-head"><span></span><span>In the hub</span><span>On my phone</span></div>` + NOTICES.map(n=>{
-    const cls = ['invoices', 'permitsNeeded', 'serviceNew', 'costOver'].includes(n.key) ? ' full-only' : '';   // about apps a limited login can't open
+    const app = { invoices:'invoices', permitsNeeded:'permits', serviceNew:'service', costOver:'jobcost' }[n.key], cls = app ? ' need-' + app : '';   // about an app: hidden when this login can't open it
     const head = n.group !== last ? `<div class="nt-group">${esc(n.group)}</div>` : ''; last = n.group;
     const h = hubOn(n), p = phoneOn(n);
     return head + `<div class="nt-row${cls}">
@@ -632,25 +635,33 @@ async function loadTeam(){
     $('teamList').innerHTML = '<div class="note">Couldn\'t load the team just now. Check your connection and reload the page.</div>';
   }
 }
+const HUB_APPS = [['schedule', 'Production Schedule'], ['construction', 'Construction'], ['punch', 'Punch List'], ['selections', 'Selections'], ['leads', 'Leads'], ['livemap', 'Live View Map'],
+  ['packets', 'Sales Packets'], ['service', 'Service Center'], ['invoices', 'Invoices'], ['permits', 'Permits'], ['jobcost', 'Job Costing'], ['history', 'Cost History']];
 function renderTeam(){
   const me = firebase.auth().currentUser;
   $('teamList').innerHTML = team.length ? team.map(p=>`<div class="person">
       <div class="email">${esc(p.email)}${me && me.uid === p.uid ? '<small>This is you</small>' : ''}</div>
       <input type="text" data-uid="${esc(p.uid)}" value="${esc(p.setName || '')}" placeholder="${esc(p.email.split('@')[0])}" maxlength="40" autocomplete="off" aria-label="Name for ${esc(p.email)}">
-      <select data-access="${esc(p.uid)}" aria-label="What ${esc(p.email)} can open"${me && me.uid === p.uid ? ' disabled title="You can\'t change your own"' : ''}><option value="full"${p.full ? ' selected' : ''}>Everything</option><option value="some"${p.full ? '' : ' selected'}>Everyday apps</option></select>
+      <label class="acc-all"><input type="checkbox" data-access-full="${esc(p.uid)}"${p.full ? ' checked' : ''}${me && me.uid === p.uid ? ' disabled' : ''}> Everything</label>
       <span class="ok" data-ok="${esc(p.uid)}">Saved</span>
+      ${p.full ? '' : `<div class="acc-apps">${HUB_APPS.map(([k, n])=>`<label><input type="checkbox" data-access-app="${k}" data-for="${esc(p.uid)}"${(p.apps || []).includes(k) ? ' checked' : ''}> ${n}</label>`).join('')}</div>`}
     </div>`).join('') : '<div class="note">No logins found.</div>';
 }
 $('teamList').addEventListener('change', async e=>{
-  const acc = e.target.closest('select[data-access]');
-  if(acc){
-    const p = team.find(x=>x.uid === acc.dataset.access), full = acc.value === 'full'; if(!p) return;
-    if(full && !confirm(`Let ${p.name || p.email} open everything, including costs, invoices and permits?`)){ acc.value = 'some'; return; }
-    acc.disabled = true;
-    try{ await hubApi({ action:'setAccess', uid: p.uid, full }); p.full = full;
+  const all = e.target.closest('[data-access-full]'), one = e.target.closest('[data-access-app]');
+  if(all || one){
+    const p = team.find(x=>x.uid === (all ? all.dataset.accessFull : one.dataset.for)); if(!p) return;
+    const was = { full: p.full, apps: p.apps };
+    if(all && all.checked && !confirm(`Let ${p.name || p.email} open everything, including costs, invoices and permits, and change what other people can open?`)){ all.checked = false; return; }
+    if(all){ p.full = all.checked; if(!p.full) p.apps = HUB_APPS.slice(0, 7).map(a=>a[0]); }
+    else p.apps = HUB_APPS.map(a=>a[0]).filter(k=>k === one.dataset.accessApp ? one.checked : (p.apps || []).includes(k));
+    if(all) renderTeam();
+    // one save at a time for each person, in the order pressed
+    const mine = p.saving = (p.saving || Promise.resolve()).then(()=>hubApi({ action:'setAccess', uid: p.uid, full: p.full, apps: p.apps }));
+    try{ await mine;
       const ok = document.querySelector(`[data-ok="${p.uid}"]`); ok.classList.add('show'); setTimeout(()=>ok.classList.remove('show'), 1800);
-    } catch(err){ console.error(err); acc.value = p.full ? 'full' : 'some'; alert('Could not change what they can open. Check your connection and try again.'); }
-    acc.disabled = false; return;
+    } catch(err){ console.error(err); p.saving = null; p.full = was.full; p.apps = was.apps; renderTeam(); alert('Could not change what they can open. Check your connection and try again.'); }
+    return;
   }
   const input = e.target.closest('input[data-uid]');
   if(!input) return;
