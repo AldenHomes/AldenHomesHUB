@@ -3766,7 +3766,7 @@ function sheetView(L, kind){
     <div>
       <div class="eyebrow ${PRESENT ? '' : 'dup'}">${pricing ? 'Pricing · first meeting' : 'Selections · the deep dive'} · section ${i+1} of ${list.length}</div>
       <div class="sec-h"><h2 style="font-size:22px;margin-top:4px">${esc(r.name)}</h2>
-        ${!pricing && !PRESENT && !custView() && !lock && hasPricing(r.id) ? `<button type="button" class="btn sm noprint" data-to-pricing="${esc(r.id)}" title="Opens ${esc(r.name)} on the Pricing side. A change there un-confirms the price until it is confirmed again.">Change pricing for ${esc(r.name)}</button>` : ''}
+        ${window.RoomView ? RoomView.start(r, L) : ''}${!pricing && !PRESENT && !custView() && !lock && hasPricing(r.id) ? `<button type="button" class="btn sm noprint" data-to-pricing="${esc(r.id)}" title="Opens ${esc(r.name)} on the Pricing side. A change there un-confirms the price until it is confirmed again.">Change pricing for ${esc(r.name)}</button>` : ''}
         ${pricing && backSel && !PRESENT ? `<button type="button" class="btn sm primary noprint" data-back-sel="1">&larr; Back to Selections · ${esc((ROOMS.find(x=>x.id === backSel.room) || {}).name || '')}</button>` : ''}</div>
       ${body}
       ${pricing ? '' : selRecap(L, r)}
@@ -5636,7 +5636,7 @@ boot();
 </script>
 <script src="sorttables.js"></script>
 <script src="house3d.js?v=13"></script>
-<script src="roomview.js?v=1"></script>
+<script src="roomview.js?v=2"></script>
 <script>RoomView.lead = ()=>cur;</script>
 <script>
 /* SQ FT CALCULATOR (owner, 2026-10-27: "a little simple pop out tool to calculate sqft on the right side of the screen when doing the
