@@ -328,6 +328,8 @@ html, body{max-width:100%; overflow-x:clip;}
           <label>Email<input type="text" data-co="email"></label>
           <label>State contractor license #<input type="text" data-co="license"></label>
           <label>Applicant (prints and signs)<input type="text" data-co="applicant" placeholder="Full name"></label>
+          <label>Chief executive officer<input type="text" data-co="ceo" placeholder="Full name"></label>
+          <label>Person in charge of work<input type="text" data-co="charge" placeholder="Blank = the applicant"></label>
           <label>Workers' compensation proof<input type="text" data-co="wcomp" placeholder="On file"></label>
           <div style="grid-column:1/-1;margin-top:8px;"><b>Subcontractors on the building permit (page 2)</b><div class="muted" style="font-size:12.5px;margin:2px 0 8px;">These fill in on every home's building permit. You can still change them on one home's form.</div>
             <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:8px;"><input type="text" data-co="sub0" placeholder="Subcontractor 1" aria-label="Subcontractor 1"><input type="text" data-co="subc0" placeholder="City, state, zip" aria-label="Subcontractor 1 city, state, zip"><input type="text" data-co="subp0" placeholder="Phone" aria-label="Subcontractor 1 phone"></div>
@@ -569,7 +571,7 @@ firebase.auth().onAuthStateChanged(user=>{
   } else showLoginGate();
 });
 </script>
-<script src="permits.js?v=13"></script>
+<script src="permits.js?v=14"></script>
 <script src="moneyfmt.js?v=2"></script>
 <script src="sorttables.js"></script>
 <script src="hubsearch.js"></script>
