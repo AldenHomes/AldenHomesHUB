@@ -261,12 +261,12 @@
       { k: 'ccity', l: 'City', p: 1, x: 102, y: 654, def: c=>addr(c.co.address).city },
       { k: 'cstate', l: 'State', p: 1, x: 352, y: 654, def: c=>addr(c.co.address).state },
       { k: 'czip', l: 'Zip', p: 1, x: 466, y: 654, def: c=>addr(c.co.address).zip },
-      { k: 'wcomp', l: 'Proof of workman\'s compensation insurance', p: 1, x: 248, y: 634, s: 9.5, def: ()=>'Certificate attached' },
-      { sec: '6. Subcontractors (optional)' },
+      { k: 'wcomp', l: 'Proof of workman\'s compensation insurance', p: 1, x: 248, y: 634, s: 9.5, def: c=>c.co.wcomp || 'On file' },
+      { sec: '6. Subcontractors (from the Permits app, Settings)' },
       ...[583, 553, 523, 493, 463].flatMap((y, i)=>[
-        { k: 'sub' + i, l: 'Subcontractor ' + (i + 1), p: 1, x: 85, y, s: 9.5 },
-        { k: 'subc' + i, l: 'City, state, zip', p: 1, x: 287, y, s: 9.5 },
-        { k: 'subp' + i, l: 'Phone no.', p: 1, x: 442, y, s: 9.5 }]),
+        { k: 'sub' + i, l: 'Subcontractor ' + (i + 1), p: 1, x: 85, y, s: 9.5, def: c=>c.co['sub' + i] },
+        { k: 'subc' + i, l: 'City, state, zip', p: 1, x: 287, y, s: 9.5, def: c=>c.co['subc' + i] },
+        { k: 'subp' + i, l: 'Phone no.', p: 1, x: 442, y, s: 9.5, def: c=>c.co['subp' + i] }]),
     ] },
   };
 

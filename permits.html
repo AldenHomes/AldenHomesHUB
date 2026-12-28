@@ -328,6 +328,14 @@ html, body{max-width:100%; overflow-x:clip;}
           <label>Email<input type="text" data-co="email"></label>
           <label>State contractor license #<input type="text" data-co="license"></label>
           <label>Applicant (prints and signs)<input type="text" data-co="applicant" placeholder="Full name"></label>
+          <label>Workers' compensation proof<input type="text" data-co="wcomp" placeholder="On file"></label>
+          <div style="grid-column:1/-1;margin-top:8px;"><b>Subcontractors on the building permit (page 2)</b><div class="muted" style="font-size:12.5px;margin:2px 0 8px;">These fill in on every home's building permit. You can still change them on one home's form.</div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:8px;"><input type="text" data-co="sub0" placeholder="Subcontractor 1" aria-label="Subcontractor 1"><input type="text" data-co="subc0" placeholder="City, state, zip" aria-label="Subcontractor 1 city, state, zip"><input type="text" data-co="subp0" placeholder="Phone" aria-label="Subcontractor 1 phone"></div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:8px;"><input type="text" data-co="sub1" placeholder="Subcontractor 2" aria-label="Subcontractor 2"><input type="text" data-co="subc1" placeholder="City, state, zip" aria-label="Subcontractor 2 city, state, zip"><input type="text" data-co="subp1" placeholder="Phone" aria-label="Subcontractor 2 phone"></div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:8px;"><input type="text" data-co="sub2" placeholder="Subcontractor 3" aria-label="Subcontractor 3"><input type="text" data-co="subc2" placeholder="City, state, zip" aria-label="Subcontractor 3 city, state, zip"><input type="text" data-co="subp2" placeholder="Phone" aria-label="Subcontractor 3 phone"></div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:8px;"><input type="text" data-co="sub3" placeholder="Subcontractor 4" aria-label="Subcontractor 4"><input type="text" data-co="subc3" placeholder="City, state, zip" aria-label="Subcontractor 4 city, state, zip"><input type="text" data-co="subp3" placeholder="Phone" aria-label="Subcontractor 4 phone"></div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:8px;"><input type="text" data-co="sub4" placeholder="Subcontractor 5" aria-label="Subcontractor 5"><input type="text" data-co="subc4" placeholder="City, state, zip" aria-label="Subcontractor 5 city, state, zip"><input type="text" data-co="subp4" placeholder="Phone" aria-label="Subcontractor 5 phone"></div>
+          </div>
         </div>
       </div>
       <div class="card2">
@@ -561,7 +569,7 @@ firebase.auth().onAuthStateChanged(user=>{
   } else showLoginGate();
 });
 </script>
-<script src="permits.js?v=12"></script>
+<script src="permits.js?v=13"></script>
 <script src="moneyfmt.js?v=2"></script>
 <script src="sorttables.js"></script>
 <script src="hubsearch.js"></script>
