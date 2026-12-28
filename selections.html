@@ -2570,7 +2570,7 @@ function prow(q, L, force){
   return `<div class="sel ${isOpen ? 'open' : ''}" id="q-${q.id}"><button type="button" class="sel-h" ${force ? '' : `data-sel="${esc(q.id)}"`} aria-expanded="${isOpen}"><b>${esc(qTitle(q))}</b>${autoNow ? '<span class="chip plain">same as master bath</span>' : ''}${q.line && LINE_NAMES[q.line] ? '' : (q.line ? `<span class="chip plain">${esc(q.line)}</span>` : '')}${isOpen ? '' : picked}${changed}
       ${staff ? `<span class="staffline" style="display:inline-block">BT ${esc(q.bt || '—')} · code ${q.cc}</span>` : ''}${isOpen || got.length || std ? '' : `<span class="cnt">${shown.length} choice${shown.length === 1 ? '' : 's'}</span>`}
       <svg class="arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg></button>
-    ${isOpen ? tvBtn(q) + (q.id === 'idstyle' ? idNote(L) : /^gbcol_/.test(q.id) ? gbNote(q, L) : '') + stdNote + plainRow + (rows ||'<div class="q-sub">No choices are set up for this one yet.</div>') : ''}</div>`;
+    ${isOpen ? tvBtn(q) + (window.RoomView ? RoomView.btn(q, L) : '') + (q.id === 'idstyle' ? idNote(L) : /^gbcol_/.test(q.id) ? gbNote(q, L) : '') + stdNote + plainRow + (rows ||'<div class="q-sub">No choices are set up for this one yet.</div>') : ''}</div>`;
 }
 
 // follow-up: how soon, in words and colour
@@ -5636,6 +5636,8 @@ boot();
 </script>
 <script src="sorttables.js"></script>
 <script src="house3d.js?v=13"></script>
+<script src="roomview.js?v=1"></script>
+<script>RoomView.lead = ()=>cur;</script>
 <script>
 /* SQ FT CALCULATOR (owner, 2026-10-27: "a little simple pop out tool to calculate sqft on the right side of the screen when doing the
    pricing part and selections"). Office view only, on the Pricing and Selections tabs of an open sheet: a "Sq ft" tab on the right edge
