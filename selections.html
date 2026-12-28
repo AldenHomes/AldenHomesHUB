@@ -2293,6 +2293,9 @@ function stdRow(q, L, std, active, lock){
 const isLotPrem = q=>!q.num && /lot premium/i.test(q.t);
 // the laundry tub: in the garage unless "Move the laundry tub to the laundry room" is picked, then in the laundry section
 // what a line also has to say (owner, 2026-12-23): the handle's colour, and the barn door's track and colours
+// only an electric fireplace on the sheet: the fan kit doesn't work with one (owner, 2026-12-28)
+function elecOnly(L){ const q = ALL_QS.find(x=>x.bt === '550' && x.c.some((c, i)=>(L.answers[x.id + '#' + i] || {}).qty)); if(!q) return false;
+  const on = q.c.filter((c, i)=>(L.answers[q.id + '#' + i] || {}).qty); return on.every(c=>/electric/i.test(c.t)); }
 function lineExtra(q, L, c){
   const pick = id=>{ const x = ALL_QS.find(y=>y.id === id || y.bt === id), i = x ? pickedIdx(x, L) : -1; return i >= 0 ? x.c[i].t : ''; };
   if(q.bt === '564' && c && c.t === 'Fireplace fan') return ' — blower kit with speed control and thermostat · order GFK-160A (GFK160-KT)';   // owner's part number, 2026-12-28
@@ -2372,7 +2375,7 @@ const choicesOf = (q, L)=>{ if(q.bt === '790' && L) return q.c.map((c, i)=>({ ..
   if(q.ceil) return q.c.map((c, i)=>({ ...c, i, t: c.ceilAdd ? 'Add a foot of ceiling height' : c.h + "' ceilings (standard height)", p: c.ceilAdd ? ceilFt() : 0 }));
   const all = q.c.map((c, i)=>({ ...c, i, ...(c.k ? { p: q.bt === '790' ? floorPrice(c, L) : optPrice(c.k) } : {}), ...(c.kf && L ? { p:optPrice(headPriceKey(c, L, q)) } : {}) }));
   if(q.bt === '564'){ const sq = ALL_QS.find(x=>x.bt === '556'), had = !!sq && sq.c.some((c, i)=>(L.answers[sq.id + '#' + i] || {}).qty);   // a stone surround picked at Pricing: not offered twice
-    return all.filter(c=>(L.answers[q.id + '#' + c.i] || {}).qty || (!/^(ignition|kit insert)$/i.test(c.t) && !(had && c.typed))); }
+    return all.filter(c=>(L.answers[q.id + '#' + c.i] || {}).qty || (!/^(ignition|kit insert)$/i.test(c.t) && !(had && c.typed) && !(c.t === 'Fireplace fan' && elecOnly(L)))); }
   if(q.bt === '523') return all.filter(c=>c.typed || (L.answers[q.id + '#' + c.i] || {}).qty);   // only the typed allowance is offered (BuilderTrend's $ line shows only where it was already picked)
   if(q.bt === '518') return all.filter(c=>!/^(adjustable wire|adjustable melamine|cali closet)/i.test(c.t) || (L.answers[q.id + '#' + c.i] || {}).qty);   // pantry: these three taken off (owner, 2026-12-23); hidden, not removed, so older answers keep their place
   if(q.bt === '432' && smartIncl(L)) return all.filter(c=>!/lutron/i.test(c.t) || (L.answers[q.id + '#' + c.i] || {}).qty);   // the package is already included
@@ -4896,6 +4899,7 @@ document.addEventListener('click', async e=>{
       if(wq && !c.wood && gdWood(L)){ wq.c.forEach((x, j)=>{ delete L.answers['gdwood#' + j]; }); } }
     if(q.id === 'fdcolor' && c.hex){ a.label = c.short + ' ' + c.num; a.hex = c.hex; a.num = c.num; }
     if(a.qty) L.answers[k] = a; else delete L.answers[k];
+    if(q.bt === '550' && elecOnly(L)) ALL_QS.filter(x=>x.bt === '564').forEach(x=>x.c.forEach((y, j)=>{ if(y.t === 'Fireplace fan') delete L.answers[x.id + '#' + j]; }));
     if(['256', '300', '340'].includes(q.bt) && tg){ const fq = ALL_QS.find(x=>FAUCET_KIND[x.bt] === 'shower' && x.room.id === q.room.id);
       if(fq){ const tb = bathTub(L, q.room.id); fq.c.forEach((x, j)=>{ if(x.fkind && (x.fkind === 'tub') !== tb) delete L.answers[fq.id + '#' + j]; }); } }   // a tub only takes a tub/shower faucet
     const closeRow = tg && a.qty && q.one && !c.side && !c.unit && !c.txt && !isAllow(q, c) && modeOf() !== 'guide' && qOpen && qOpen.id === q.id;
