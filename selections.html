@@ -1582,7 +1582,7 @@ function houseAttrs(L, opt = {}){
 const PART_NO = /\b(?=[A-Z0-9-]*\d)[A-Z0-9]+(?:-[A-Z0-9]+)*\b(?!['’"″])/g;
 const notPart = t=>(!/[A-Z]/.test(t) && !/\d{4}/.test(t)) || /^R-?\d+$|^CAT\d|^\d+X\d+$|^\d{1,3}(ST|ND|RD|TH)$|^L\d{1,2}$|^\dSR$/.test(t);
 const noPart = str=>String(str == null ? '' : str).replace(/:?\s*F10[A-Z]{3}\d* hall\/closet, F40[A-Z]{3}\d* bed\/bath/g, '').replace(PART_NO, t=>notPart(t) ? t : '')
-  .replace(/\s\+\s*(?=$|·|\))/g, '').replace(/\s*·\s*order\b(?=\s*(?:·|×|$))/g, '').replace(/\s*\(order every part in [^)]*\)/g, '')
+  .replace(/\s\+\s*(?=$|·|\))/g, '').replace(/\s*·\s*order\b(?:\s*\(\s*\))?(?=\s*(?:·|×|$))/g, '').replace(/\s*\(order every part in [^)]*\)/g, '')
   .replace(/\(\s*[,·+\s]*\)/g, '').replace(/\(\s*[,·+]?\s*/g, '(').replace(/\s*[,·+]?\s*\)/g, ')')
   .replace(/(,\s*)+,/g, ',').replace(/\s+,/g, ',').replace(/·\s*·/g, '·').replace(/:\s*,\s*/g, ': ').replace(/\s{2,}/g, ' ')
   .replace(/^[\s·,:-]+|[\s·,+-]+$/g, '').trim();
@@ -2293,8 +2293,9 @@ function stdRow(q, L, std, active, lock){
 const isLotPrem = q=>!q.num && /lot premium/i.test(q.t);
 // the laundry tub: in the garage unless "Move the laundry tub to the laundry room" is picked, then in the laundry section
 // what a line also has to say (owner, 2026-12-23): the handle's colour, and the barn door's track and colours
-function lineExtra(q, L){
+function lineExtra(q, L, c){
   const pick = id=>{ const x = ALL_QS.find(y=>y.id === id || y.bt === id), i = x ? pickedIdx(x, L) : -1; return i >= 0 ? x.c[i].t : ''; };
+  if(q.bt === '564' && c && c.t === 'Fireplace fan') return ' — blower kit with speed control and thermostat · order GFK-160A (GFK160-KT)';   // owner's part number, 2026-12-28
   if(q.id === 'dhstyle'){ const f = pick('dhfin'); return f ? ' · ' + f : ''; }
   if(TOILET_BT.includes(q.bt)) return ' · white';
   if(q.bt === '232' && encPicked(L)){ const i = encIdx(L), f = pick('dhfin'); const e = i >= 0 ? qById('enccolor').c[i] : null; return e ? ' · ' + e.trim + ' shape · ' + e.show + ' · order ' + e.encPart : f ? ' · color to be chosen' : ' · color matches the interior door handles (not picked yet)'; }
@@ -2431,7 +2432,7 @@ function lines(L){
       if(c.mv) return;   // "move the tub": the tub prints under the room it goes in, and vendors get its place (owner, 2026-12-23)
       if((c.t === 'None' || c.t === 'No stone') && q.room.id === 'ext') return;   // "None" picked in Exterior isn't printed (owner, 2026-12-02)   // nothing to build or order, so it stays off the sheets (owner, 2026-12-02)
       out.push({ key:k, q, where:'', place:q.bt === '156' ? (tubMoved(q, L) ? 'goes in the laundry room' : 'goes in the garage') : '', qn:c.txt || q.parts || q.col || /\b(color|finish|size|style|glass)\b/i.test(q.t) && !c.unit ? '' : c.unit ? a.qty.toLocaleString('en-US') + ' ' + c.unit : isAllow(q, c) ? '' : String(a.qty * perBath(q, L)),
-        label:(q.col && FAUCET_COUNT[q.room.id] && !lavPicked(L, q.room.id) ? c.t + ' — ' + FAUCET_COUNT[q.room.id] : q.ceil ? ceilLabel(L, c, a.qty) : (q.fauc || q.sh || c.gb) && (c.model || c.kit) ? orderLabel(q, c, L) : q.bt === '232' && i === 0 ? fdhLabel(L) : q.id === 'fdcolor' ? 'Benjamin Moore ' + (a.label || '(name to come)') : c.txt ? c.t + ': ' + (a.label || '') : q.id === 'fdstyle' && c.model ? fdLabel(c, L) : q.id === 'idstyle' ? idLabel(c, L) : c.gbFin ? gbLabel(q, c, L) : c.hwFin ? hwLabel(c, L) : isPlate(q, c) ? plateName(q, L) + ' — ' + c.spec : c.spec ? (c.show || c.t) + ' — ' + c.spec : c.t) + (c.unit ? ' · ' + a.qty.toLocaleString('en-US') + ' ' + c.unit : a.qty * perBath(q, L) > 1 && !c.ceilAdd && !isPlate(q, c) ? ' × ' + a.qty * perBath(q, L) : '') + lineExtra(q, L), price:a.price * a.qty * priceMult(q, L), cost:0, std:false, count:a.qty, tbd: c.kf ? optPrice(headPriceKey(c, L, q)) == null : c.k ? optPrice(c.k) == null : c.ceilAdd ? ceilFt() == null : c.p == null });
+        label:(q.col && FAUCET_COUNT[q.room.id] && !lavPicked(L, q.room.id) ? c.t + ' — ' + FAUCET_COUNT[q.room.id] : q.ceil ? ceilLabel(L, c, a.qty) : (q.fauc || q.sh || c.gb) && (c.model || c.kit) ? orderLabel(q, c, L) : q.bt === '232' && i === 0 ? fdhLabel(L) : q.id === 'fdcolor' ? 'Benjamin Moore ' + (a.label || '(name to come)') : c.txt ? c.t + ': ' + (a.label || '') : q.id === 'fdstyle' && c.model ? fdLabel(c, L) : q.id === 'idstyle' ? idLabel(c, L) : c.gbFin ? gbLabel(q, c, L) : c.hwFin ? hwLabel(c, L) : isPlate(q, c) ? plateName(q, L) + ' — ' + c.spec : c.spec ? (c.show || c.t) + ' — ' + c.spec : c.t) + (c.unit ? ' · ' + a.qty.toLocaleString('en-US') + ' ' + c.unit : a.qty * perBath(q, L) > 1 && !c.ceilAdd && !isPlate(q, c) ? ' × ' + a.qty * perBath(q, L) : '') + lineExtra(q, L, c), price:a.price * a.qty * priceMult(q, L), cost:0, std:false, count:a.qty, tbd: c.kf ? optPrice(headPriceKey(c, L, q)) == null : c.k ? optPrice(c.k) == null : c.ceilAdd ? ceilFt() == null : c.p == null });
       });
       if(q.roomFloor) out.push(...frLines(q, L));
       const so = stdOf(q, L);
