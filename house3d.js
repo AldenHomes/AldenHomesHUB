@@ -420,5 +420,8 @@
   new MutationObserver(check).observe(document.documentElement, { childList: true, subtree: true });
   document.addEventListener('DOMContentLoaded', check);
 
-  window.House3D = { has: style=>!!keyOf(style), models: MODELS, garagePic };
+  // the picked front door as a flat picture: painted in the picked colour, soft grey glass (used by housetour.js)
+  async function doorPic(src, hex){ const m = await doorMaps(src), c = document.createElement('canvas'); c.width = m.shade.width; c.height = m.shade.height; const x = c.getContext('2d', { willReadFrequently:true }); x.drawImage(m.shade, 0, 0); x.globalCompositeOperation = 'multiply'; x.fillStyle = hex; x.fillRect(0, 0, c.width, c.height);
+    const a = x.getImageData(0, 0, c.width, c.height), k = m.mask.getContext('2d').getImageData(0, 0, c.width, c.height).data; for(let i = 0; i < a.data.length; i += 4) if(k[i] > 128){ const y = (i / 4 / c.width | 0) / c.height, v = 132 + 42 * (1 - y); a.data[i] = v * .94; a.data[i + 1] = v; a.data[i + 2] = v * 1.03; } x.putImageData(a, 0, 0); return c; }
+  window.House3D = { doorPic, has: style=>!!keyOf(style), models: MODELS, garagePic };
 })();
