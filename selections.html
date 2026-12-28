@@ -1702,6 +1702,7 @@ function syncBaths(L){
       const m = master.qs.find(x=>x.tw === t.tw); if(!m || !asked(m, L)) return;
       m.c.forEach((c, i)=>{ const a = L.answers[m.id + '#' + i]; if(!a || !a.qty) return;
         const j = t.c.findIndex(x=>x.t === c.t); if(j < 0) return;
+        if(t.fauc && !t.mix && !t.c[j].up && L.answers['own:col_' + rid] && faucetCol(L, rid) && t.c[j].brand !== faucetCol(L, rid)) return;   // this bath has its own faucet style: the master's faucets don't belong here
         const k = t.id + '#' + j; if(L.answers[k]) return;
         L.answers[k] = { qty:a.qty, price: isAllow(t, t.c[j]) ? a.price : choicePrice(t, j, L), auto:true }; });
     });
@@ -5636,7 +5637,7 @@ boot();
 </script>
 <script src="sorttables.js"></script>
 <script src="house3d.js?v=13"></script>
-<script src="roomview.js?v=3"></script>
+<script src="roomview.js?v=4"></script>
 <script>RoomView.lead = ()=>cur;</script>
 <script>
 /* SQ FT CALCULATOR (owner, 2026-10-27: "a little simple pop out tool to calculate sqft on the right side of the screen when doing the
