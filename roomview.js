@@ -7,10 +7,10 @@
    FIRST VERSION: only on sheets whose buyer name starts with "Test" (`on`). Cabinets, countertop, floor, wall color and typed tile aren't
    real picks in the hub, so they are samples the rep can flip through (kept on this device). Uses selections.html's globals. */
 window.RoomView = (function(){
-  const DIR = 'room-photos/mbath/', V = '?v=1', RID = 'mbath';
+  const DIR = 'room-photos/mbath/', V = "?v=2", RID = 'mbath';
   // where each kind of layer sits in the 3200 x 2000 picture (same numbers the pictures were rendered with)
-  const BOX = { wall:[0,0,3200,2000], floor:[0,1520,3200,480], cab:[500,1160,1240,600], top:[500,1040,1240,190], mir:[600,480,1180,620], sh:[1960,60,1240,1860], dr:[1960,60,1240,1860],
-    fit:[2690,380,380,730], spa:[2690,480,380,800], spt:[2760,1240,260,150], lav:[690,940,900,260], hw:[500,290,1440,1420] };
+  const BOX = { wall:[0,0,3200,2000], floor:[0,1520,3200,480], cab:[500,1160,1240,600], top:[500,1040,1240,190], mir:[540,480,1240,620], sh:[1960,60,1240,1860], dr:[1960,60,1240,1860],
+    fit:[2690,380,380,730], spa:[2690,480,380,800], spt:[2760,1240,260,150], lav:[690,940,980,260], hw:[500,290,1440,1420] };
   const ORDER = ['wall', 'floor', 'sh', 'cab', 'top', 'mir', 'hw', 'lav', 'fit', 'spa', 'spt', 'dr'];
   const VIEWS = { room:['Whole room', 50, 50, 1], vanity:['Vanity', 36, 42, 1.9], sinks:['Sink up close', 27, 51, 4.2], shower:['Shower', 80, 50, 1.65], fit:['Shower fittings', 89, 38, 2.3] };
   const Q = { b277:'vanity', mmirror:'vanity', b278:'sinks', ['col_' + RID]:'room', ['fin_' + RID]:'room', b256:'shower', ['door_' + RID]:'shower', b270:'fit', b272:'fit' };
