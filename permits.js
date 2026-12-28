@@ -255,7 +255,7 @@
       { k: 'cphone', l: 'Phone no.', p: 1, x: 424, y: 735, def: c=>c.co.phone },
       { k: 'ceo', l: 'Chief executive officer', p: 1, x: 166, y: 715, def: c=>c.co.ceo },
       { k: 'ceophone', l: 'CEO phone no.', p: 1, x: 426, y: 715 },
-      { k: 'charge', l: 'Person in charge of work', p: 1, x: 174, y: 695, def: c=>c.co.charge || c.co.applicant },
+      { k: 'charge', l: 'Person in charge of work', p: 1, x: 174, y: 695, def: c=>c.co.charge || c.co.applicant, names: c=>[...new Set([c.co.applicant, 'Chase Martin', c.co.charge].filter(Boolean))] },
       { k: 'chphone', l: 'Phone no. (person in charge)', p: 1, x: 427, y: 695, def: c=>c.co.phone },
       { k: 'caddr', l: 'Contractor address', p: 1, x: 152, y: 675, def: c=>addr(c.co.address).street },
       { k: 'ccity', l: 'City', p: 1, x: 102, y: 654, def: c=>addr(c.co.address).city },
@@ -369,6 +369,8 @@
     .pf-ol input.pf-in{position:absolute; box-sizing:border-box; border:none !important; border-bottom:1px dashed rgba(31,53,80,.3) !important; background:rgba(255,228,120,.22); color:#0d1f73; font-family:Helvetica,Arial,sans-serif; padding:0 2px !important; margin:0; outline:none; border-radius:2px; box-shadow:none !important; min-height:0; line-height:1;}
     .pf-ol input.pf-in:hover{background:rgba(255,228,120,.38);} .pf-ol input.pf-in:focus{background:rgba(120,170,255,.22); border-bottom:1px solid #1f3550 !important;}
     .pf-ol input.pf-in.changed{background:rgba(255,190,60,.38);}
+    .pf-names{position:absolute; border:none !important; border-radius:3px; background:#1f3550 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M2 3.5l3 3 3-3' fill='none' stroke='white' stroke-width='1.5'/%3E%3C/svg%3E") center/70% no-repeat; appearance:none; -webkit-appearance:none; color:transparent; font-size:16px; padding:0 !important; margin:0; min-height:0; cursor:pointer;} .pf-names option{color:#222; background:#fff;}
+    .pf-f .pf-pick{display:flex; gap:6px;} .pf-f .pf-pick input{flex:1; min-width:0;} .pf-f .pf-names{position:static; width:40px; flex:none;}
     .pf-in::placeholder{color:rgba(60,60,60,.28);}
     .pf-ring{position:absolute; border:1.5px dashed rgba(31,53,80,.25); border-radius:50%; background:none; cursor:pointer; padding:0; margin:0;}
     .pf-ring:hover{border-color:rgba(31,53,80,.6);} .pf-ring.on{border:2px solid #1f3d8a;}
@@ -547,10 +549,12 @@
           : `<button type="button" class="pf-mark" data-choice="${f.k}|${esc(o.v)}" title="${esc(f.l)}: ${esc(o.v)}" style="${pos(o.mark[0] - 3, o.mark[1] + 13, 16, 15, H)}"></button>`).join('');
         if(f.type === 'sig') return `<button type="button" class="pf-sigbox" data-sig="${f.k}" title="${esc(f.l)}" style="${pos(f.x, f.y + 26, f.w || 190, 30, H)}"></button>`;
         const sz = f.s || 10.5;
-        return `<input type="text" class="pf-in" data-pf="${f.k}" title="${esc(f.l)}" placeholder="${esc(f.l)}" autocomplete="off" ${f.money ? 'inputmode="decimal"' : ''} style="${pos(f.x - 2, f.y + sz + 1.5, f.slots ? f.slots[f.slots.length - 1] + 26 - f.x : widthOf(f, form), sz + 5, H)} font-size:${(sz / 612 * 100).toFixed(3)}cqw;">`;
+        return `<input type="text" class="pf-in" data-pf="${f.k}" title="${esc(f.l)}" placeholder="${esc(f.l)}" autocomplete="off" ${f.money ? 'inputmode="decimal"' : ''} style="${pos(f.x - 2, f.y + sz + 1.5, f.slots ? f.slots[f.slots.length - 1] + 26 - f.x : widthOf(f, form), sz + 5, H)} font-size:${(sz / 612 * 100).toFixed(3)}cqw;">` + (f.names ? namesPick(f, pos(f.x + 198, f.y + sz + 1.5, 17, sz + 5, H)) : '');
       }).join('');
     }
   }
+  // a small arrow beside a name box: pick one of the usual people, or keep typing (owner, 2026-12-28: person in charge = James, with a drop-down)
+  const namesPick = (f, css)=>`<select class="pf-names" data-names="${f.k}" aria-label="Choose the ${esc(f.l.toLowerCase())}" title="Choose a name" style="${css || ''}"><option value="">Choose a name</option>${f.names(ctx()).map(n=>`<option>${esc(n)}</option>`).join('')}</select>`;
   function refreshOverlays(form, c){
     const s = saved(form), sig = settings && settings.signature, host = $('pfPages'); if(!host) return;
     const miss = new Set(missingKeys(form.id, c));
@@ -587,7 +591,7 @@
         grid.push(`<label class="pf-f ${changed ? 'changed' : ''} ${miss.has(f.k) ? 'need' : ''}">${esc(f.l)}${f.req ? ' *' : ''}<select data-pf="${f.k}"><option value="">(none)</option>${f.opts.map(o=>`<option ${o.v === v ? 'selected' : ''}>${esc(o.v)}</option>`).join('')}</select>${undo}</label>`);
         return;
       }
-      grid.push(`<label class="pf-f ${changed ? 'changed' : ''} ${miss.has(f.k) ? 'need' : ''}">${esc(f.l)}${f.req ? ' *' : ''}<input type="text" data-pf="${f.k}" value="${esc(f.money && v ? Number(v).toLocaleString('en-US') : v)}" ${f.money ? 'inputmode="decimal"' : ''}>${undo}</label>`);
+      grid.push(`<label class="pf-f ${changed ? 'changed' : ''} ${miss.has(f.k) ? 'need' : ''}">${esc(f.l)}${f.req ? ' *' : ''}${f.names ? '<span class="pf-pick">' : ''}<input type="text" data-pf="${f.k}" value="${esc(f.money && v ? Number(v).toLocaleString('en-US') : v)}" ${f.money ? 'inputmode="decimal"' : ''}>${f.names ? namesPick(f) + '</span>' : ''}${undo}</label>`);
     });
     flush();
     return body;
@@ -638,7 +642,9 @@
     save(patch);
   }
   function onEdChange(e){
-    const el = e.target; if(!el.dataset || !el.dataset.pf) return;
+    const el = e.target; if(!el.dataset) return;
+    if(el.dataset.names){ const box = document.querySelector(`#pfOv input[data-pf="${el.dataset.names}"]`); if(box && el.value){ box.value = el.value; box.dispatchEvent(new Event('change', { bubbles:true })); } el.value = ''; return; }
+    if(!el.dataset.pf) return;
     const f = FORMS[ed.form].fields.find(x=>x.k === el.dataset.pf); if(!f) return;
     let v = el.type === 'checkbox' ? el.checked : el.value.trim().slice(0, 200);
     if(f.money && v !== '') v = String(v).replace(/[$,\s]/g, '');
