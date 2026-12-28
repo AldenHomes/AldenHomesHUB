@@ -3324,6 +3324,7 @@ function nrHead(L, title, btn, more){
   return `<div class="nr-head noprint ${more ? 'meet' : ''}"><div class="nr-who"><b>${esc(L.name)}${L.name2 ? ' &amp; ' + esc(L.name2) : ''}</b><span>${esc(homeLabel(L))}</span></div><div class="nr-title">${esc(title)}</div><div class="nr-act">${btn}</div>${more || ''}</div>`;
 }
 function nrRoom(L, k){
+  if(k === 'full' && window.HouseTour && HouseTour.on()) return '<div style="min-height:70vh"></div>';   // the house tour draws the questions itself
   const sv = sheetView(L, k); if(!PRESENT) nrMark(L, k, roomId);
   const head = PRESENT ? `<div class="nr-head noprint"><div class="nr-title" style="text-align:left">${k === 'v1' ? 'Your home' : 'Your selections'}</div></div>` : nrHead(L, k === 'v1' ? 'Pricing' : 'Selections', '<button type="button" class="btn sm" data-nr-leave="0">Save &amp; leave</button>', meetBar);
   return `${head}${tvBar(L)}${scanCard(L, k === 'v1' ? 'P' : 'S')}<div class="nr-grid"><div class="nr-main">${sv}</div>${nrSide(L, k)}</div>${addHomeHtml(L)}`;
@@ -3337,7 +3338,7 @@ function nrHome(L){
   const canSign = lock || (open && ok);
   return `${scanCard(L, 'P')}${scanCard(L, 'S')}<div class="nr-home noprint"><h2>Where are we with this home?</h2><div class="nr-cards">
     ${card(1, 'Pricing', pSub, lock || ok, `<button type="button" class="btn primary" data-nr-enter="v1">${lock || ok ? 'Open again' : n('v1') ? 'Keep going' : 'Start'} &rarr;</button>${ok || lock || (n('v1') && !custView()) ? '<button type="button" class="btn" data-tab="quote">See the pricing sheet</button>' : ''}${view === 'staff' && !lock ? '<button type="button" class="btn qk-print" data-tab="pcircle">Print the questionnaire</button><button type="button" class="btn qk-print" data-scan="P">Scan the filled-in paper</button>' : ''}`, open && !ok && !lock)}
-    ${card(2, 'Selections', sSub, lock, open ? `<button type="button" class="btn primary" data-nr-enter="full">${lock ? 'Open again' : n('full') ? 'Keep going' : 'Start'} &rarr;</button>${n('full') || lock ? '<button type="button" class="btn" data-tab="summary">See the selection sheet</button>' : ''}${view === 'staff' && !lock ? '<button type="button" class="btn qk-print" data-tab="circle">Print the questionnaire</button><button type="button" class="btn qk-print" data-scan="S">Scan the filled-in paper</button>' : ''}` : '<button type="button" class="btn" disabled>Finish Pricing first</button>')}
+    ${card(2, 'Selections', sSub, lock, open ? `<button type="button" class="btn primary" data-nr-enter="full">${lock ? 'Open again' : n('full') ? 'Keep going' : 'Start'} &rarr;</button>${window.HouseTour ? HouseTour.start(L) : ''}${n('full') || lock ? '<button type="button" class="btn" data-tab="summary">See the selection sheet</button>' : ''}${view === 'staff' && !lock ? '<button type="button" class="btn qk-print" data-tab="circle">Print the questionnaire</button><button type="button" class="btn qk-print" data-scan="S">Scan the filled-in paper</button>' : ''}` : '<button type="button" class="btn" disabled>Finish Pricing first</button>')}
     ${card(3, 'Sign', lock ? 'Signed ' + nice(L.signedOn) : canSign ? 'Ready when they are' : 'Opens once the sheet is confirmed', lock, canSign ? `<button type="button" class="btn ${lock ? '' : 'good'}" data-tab="sign">${lock ? 'Signed copy' : 'Review and sign'}</button>` : '<button type="button" class="btn" disabled>Not ready yet</button>')}
     </div>${view === 'staff' ? `<div class="nr-tools"><span>Office:</span><button type="button" class="btn sm" data-add-home="${L.id}">+ Price another home</button><button type="button" class="btn sm" data-tab="quote">Pricing sheet</button><button type="button" class="btn sm" data-tab="summary">Selection sheet</button><button type="button" class="btn sm" data-tab="vendors">Vendor sheet</button><button type="button" class="btn sm" data-tab="drafter">For the drafter</button><button type="button" class="btn sm" data-tab="pcircle">Pricing questionnaire</button><button type="button" class="btn sm" data-tab="circle">Selections questionnaire</button><button type="button" class="btn sm" data-tab="codes">By cost code</button>${!locked(L) ? (schedHome(L) ? `<a class="btn sm nr-sched on" href="house.html?id=${encodeURIComponent(schedHome(L))}">On the Production Schedule · Open the home</a>` : '<button type="button" class="btn sm nr-sched" id="toSched">Move to Job Production Schedule</button>') : ''}${!locked(L) ? '<button type="button" class="btn sm nr-del" id="delLead">Delete this pricing</button>' : ''}</div>` : ''}</div>`;
 }
@@ -5637,8 +5638,9 @@ boot();
 </script>
 <script src="sorttables.js"></script>
 <script src="house3d.js?v=13"></script>
-<script src="roomview.js?v=5"></script>
+<script src="roomview.js?v=6"></script>
 <script>RoomView.lead = ()=>cur;</script>
+<script src="housetour.js?v=1"></script>
 <script>
 /* SQ FT CALCULATOR (owner, 2026-10-27: "a little simple pop out tool to calculate sqft on the right side of the screen when doing the
    pricing part and selections"). Office view only, on the Pricing and Selections tabs of an open sheet: a "Sq ft" tab on the right edge
