@@ -3250,13 +3250,14 @@ const nrHit = (keys, q)=>keys.split(' ').some(k=>k === 'ANY' || (k.endsWith('*')
 const nrStdPic = (q, label)=>{ const r = NR_PICS.find(([k, re])=>nrHit(k, q) && re.test(String(label))); return r ? 'selection-photos/options/' + r[2] + '.jpg' : ''; };
 const NR_CAPTION = { 'ceiling-vault':'Vaulted', 'ceiling-cathedral':'Cathedral', 'ceiling-tray':'Tray', 'basement-roughin':'Rough-in', 'basement-bath':'Finished bath', 'fp-linear':'Electric', 'fp-shiplap':'Gas or propane', 'patio':'Patio', 'deck-wood':'Pressure treated', 'deck-composite':'Composite', 'barn-single':'Single', 'barn-double':'Double', 'stairs-open':'Open', 'stairs-closed':'Closed', 'counter-granite':'Granite', 'counter-quartz':'Quartz', 'painted-cabinets':'Painted cabinets', 'shower-tile':'Frameless', 'shower-framed':'Framed', 'stairs-wood':'Oak', 'stairs-carpet':'Carpet', 'garage-step':'With a step', 'garage-zero-entry':'Zero entry (no step)' };
 const nrGalleryHtml = q=>!q || !q.nrGallery ? '' : `<div class="nr-gal n${Math.min(q.nrGallery.length, 3)}">${q.nrGallery.map(f=>{ const cap = q.nrGallery.length > 1 ? NR_CAPTION[f.split('/').pop().replace('.jpg', '')] || '' : ''; return `<figure><img src="${esc(f)}" alt="${esc(cap || qTitle(q))}" loading="lazy">${cap ? `<figcaption>${esc(cap)}</figcaption>` : ''}</figure>`; }).join('')}</div>`;
+const NR_COVER = ['154'];   // the picture goes across the top of the question, not beside one choice (owner, 2026-12-28)
 function nrPictures(){
   const hit = nrHit;
   ALL_QS.filter(q=>q.id === 'ze_house').forEach(q=>{ q.nrGallery = ['selection-photos/options/garage-step.jpg', 'selection-photos/options/garage-zero-entry.jpg']; q.c[0].nrThumb = q.nrGallery[1]; });
   ALL_QS.forEach(q=>{ q.c.forEach(c=>{ if(c.img) return; const name = String(c.show || c.t), r = NR_PICS.find(([k, re])=>hit(k, q) && re.test(name)); if(r){ c.img = 'selection-photos/options/' + r[2] + '.jpg'; c.nrPic = true; } });
     const nrc = q.c.filter(c=>c.nrPic), pics = nrc.map(c=>c.img); let stdPic = '';
     try{ const so = stdOf(q, { answers:{}, custom:[], model:'', line:'', id:'' }); if(so && !q.c.some(c=>c.t === so.label)) stdPic = nrStdPic(q, so.label); } catch(e){}
-    const stdFile = stdPic; if(new Set(pics).size < pics.length || (stdFile && pics.includes(stdFile))){ q.nrGallery = [...new Set([...(stdFile ? [stdFile] : []), ...pics])]; nrc.forEach(c=>{ c.nrThumb = c.img; delete c.img; delete c.nrPic; }); }
+    const stdFile = stdPic; if(NR_COVER.includes(q.bt) && pics.length || new Set(pics).size < pics.length || (stdFile && pics.includes(stdFile))){ q.nrGallery = [...new Set([...(stdFile ? [stdFile] : []), ...pics])]; nrc.forEach(c=>{ c.nrThumb = c.img; delete c.img; delete c.nrPic; }); }
     if(!q.photo && q.one && q.c.length && q.bt !== '790' && !q.ceil && q.c.every(c=>c.img && !c.unit && !c.rate && !c.typed && !isAllow(q, c))) q.photo = true; });
 }
 const nrOpen = L=>locked(L) || L.stage === 'v2' || !!L.quoteOk;
