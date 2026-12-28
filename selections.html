@@ -1103,13 +1103,15 @@ const FOLLOW_UPS = [
 ];
 const VESTA_COLORS = ['Warm Teak', 'Natural Oak', 'Smokey Ash', 'Amber Cherry', 'Gilded Grain', 'Autumn Thistle', 'Aged Walnut', 'Dark Espresso', 'Driftwood', 'Sand Dollar'];
 // Stone Veneer choices (owner's Drohan Brick sample wall, 2026-12-14): [brand, photo prefix, profile, colour]
-const STONE_READY = false;   // turn on when the office's stone photos are in
+const STONE_READY = true;   // the office's own sample-board photos are in (2026-12-28)
 const STONE_COLORS = [['Eldorado Stone', 'es', 'Stacked Stone', 'Alderwood'], ['Eldorado Stone', 'es', 'Stacked Stone', 'Daybreak'],
   ['Eldorado Stone', 'es', 'Mountain Ledge', 'Asheville'], ['Eldorado Stone', 'es', 'Mountain Ledge', 'Charleston'],
   ['Eldorado Stone', 'es', 'Cliffstone', 'Whitebark'], ['Eldorado Stone', 'es', 'Limestone', 'Grand Banks'],
   ['Eldorado Stone', 'es', 'Vintage Ranch', 'Foxwood'], ['Eldorado Stone', 'es', 'Vintage Ranch', 'Dawnwood'],
   ['StoneCraft', 'sc', 'Ledgestone', 'Tennessee'], ['StoneCraft', 'sc', 'Ledgestone', 'Chardonnay'], ['StoneCraft', 'sc', 'Ledgestone', 'Pennsylvania'],
-  ['StoneCraft', 'sc', 'Fieldstone', 'Bucktown'], ['Casa di Sassi', 'cds', 'EZ Ledge', 'Cremona'], ['Casa di Sassi', 'cds', 'EZ Ledge', 'Niveo']];
+  ['StoneCraft', 'sc', 'Fieldstone', 'Bucktown'], ['Casa di Sassi', 'cds', 'EZ Ledge', 'Cremona'], ['Casa di Sassi', 'cds', 'EZ Ledge', 'Niveo'],
+  ['Drohan Brick', 'ss', 'Dry Ledge', 'Boardwalk'], ['Drohan Brick', 'ss', 'Dry Ledge', 'DQ Elkwood'], ['Drohan Brick', 'ss', 'Dry Ledge', 'Special Gray w/ White'], ['Drohan Brick', 'ss', 'Dry Ledge', 'Shinnecock'],
+  ['Drohan Brick', 'ss', 'Cobble Ledge', 'Shinnecock', 'shinnecock-cobble']];   // label code SS: maker not known yet, so named by the supplier
 const SHAKE_COLORS = [['Smart Styles', ['Country Beige', 'Wheat', 'Aspen White', 'Cypress', 'Pearl', 'Mocha', 'Saddle', 'Clay', 'Bone', 'Greystone', 'Rye', 'Driftwood']],
   ['Smart Styles Woodland', ['Black Walnut', 'Sedona Shadow', 'Mountain Ash', 'Rustic Gray']], ['Smart Styles Weathered', ['Gray Moss', 'Cottonwood', 'Aged Pewter', 'Stonehedge']]];
 const ZERO_ENTRY = [['ze_house', 'Zero Entry: Garage into House'], ['ze_deck', 'Zero Entry: Deck/Patio'], ['ze_door', 'Zero Entry: Front Door to Porch'], ['ze_walk', 'Zero Entry: Walk to Porch']];
@@ -1940,7 +1942,7 @@ function buildCatalog(cat){
   if(STONE_READY){ const ext = SECTIONS.find(r=>r.qs.some(q=>q.id === 'caststone')), at = ext ? ext.qs.findIndex(q=>q.id === 'caststone') : -1;
     if(at >= 0) ext.qs.splice(at, 0, { id:'stone', bt:'', num:174, t:'Stone Veneer', cc:ext.qs[at].cc, line:'', room:ext, opt:1, type:'bt', v1:0, one:true, photo:true,
       c:[{ t:'No stone', p:0, unit:'', noimg:'No stone on this home' },
-        ...STONE_COLORS.map(([brand, code, profile, n])=>({ t:brand + ' ' + profile + ' - ' + n, p:0, unit:'', brand:brand + ' ' + profile, note:'stone veneer', img:'selection-photos/stone/' + code + '-' + slugOf(n) + '.jpg' }))] }); }
+        ...STONE_COLORS.map(([brand, code, profile, n, file])=>({ t:brand + ' ' + profile + ' - ' + n, p:0, unit:'', brand:brand + ' ' + profile, note:'stone veneer', img:'selection-photos/stone/' + code + '-' + (file || slugOf(n)) + '.jpg?v=2' }))] }); }
   FOLLOW_UPS.forEach(([id, after, rid, title, cc, make, afterRe])=>{
     const parent = SECTIONS.flatMap(r=>r.qs).filter(q=>after.includes(q.bt) && (!rid || q.room.id === rid)); if(!parent.length) return;
     const sec = parent[0].room, at = sec.qs.lastIndexOf(parent[parent.length - 1]);
