@@ -708,6 +708,15 @@ html, body{max-width:100%; overflow-x:clip;}
   </div>
 </div>
 
+<!-- Vendors with no email, asked for before a schedule goes out (owner, 2026-12-28) -->
+<div class="overlay" id="emailOverlay" style="z-index:400;">
+  <div class="modal" style="max-width:560px;">
+    <div class="modal-head"><h2 id="emTitle">Missing email</h2><button class="modal-close" data-em="cancel" aria-label="Cancel">&times;</button></div>
+    <div class="modal-body"><p class="muted" id="emLede" style="margin-top:0;"></p><div id="emRows"></div></div>
+    <div class="modal-foot" style="gap:10px;"><button type="button" class="btn btn-ghost" data-em="cancel">Cancel</button><button type="button" class="btn btn-primary" data-em="go" id="emGo"></button></div>
+  </div>
+</div>
+
 <!-- Schedule item (one task on a house) -->
 <div class="overlay" id="taskOverlay">
   <div class="modal">
@@ -2447,7 +2456,7 @@ $('tkBody').addEventListener('change', e=>{
     t.subIds = [...(t.subIds||[]), id];
     t.confirm = { ...(t.confirm||{}), [id]: 'pending' };
     const open = openSchedule();
-    if(open && open.sentAt) open.askNow = { at: new Date().toISOString(), subIds: [id] };
+    if(open && open.sentAt) { if(String((subs.find(x=>x.id===id)||{}).email||'').trim()) open.askNow = { at: new Date().toISOString(), subIds: [id] }; else setTimeout(askForNewVendor, 400, open.id, t.id, id); }
   }
   else if(e.target.id === 'tkAfter'){
     const t = ctx.tasks[idx], to = e.target.value;
@@ -2467,7 +2476,7 @@ $('tkBody').addEventListener('change', e=>{
     delete t.confirm[oldId];
     // on a house the subs already have, the new vendor is emailed straight away (the server watches askNow)
     const open = openSchedule();
-    if(open && open.sentAt) open.askNow = { at: new Date().toISOString(), subIds: [pickedId] };
+    if(open && open.sentAt) { if(String((subs.find(x=>x.id===pickedId)||{}).email||'').trim()) open.askNow = { at: new Date().toISOString(), subIds: [pickedId] }; else setTimeout(askForNewVendor, 400, open.id, t.id, pickedId); }
   }
   else return;
   e.target.blur(); // let the popup refresh with the new dates
@@ -2613,6 +2622,45 @@ $('hdStart').addEventListener('change', e=>{
   saveSchedule(sched, sched.tasks || [], start);
 });
 
+/* MISSING VENDOR EMAILS (owner, 2026-12-28: "it should request one with a ignore button if needed"): a box per vendor that has no email.
+   Typed ones are saved on the vendor first. Every vendor needs an email or "Ignore" before it can go on. → true = go on, false = cancelled. */
+let emAsk = null;
+const emailOk = v=>{ const a = String(v || '').split(/[,;]/).map(x=>x.trim()).filter(Boolean); return a.length > 0 && a.every(x=>/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]{2,}$/.test(x)); };
+function askEmails(people, opts){
+  return new Promise(done=>{
+    emAsk = { people, done, skip: new Set(), go: opts.go, val: {} };
+    $('emTitle').textContent = people.length === 1 ? people[0].name + ' has no email' : people.length + ' vendors have no email';
+    $('emLede').textContent = opts.lede;
+    $('emRows').innerHTML = people.map(v=>`<div data-em-row="${esc(v.id)}" style="padding:12px 0;border-top:1px solid var(--line);">
+      <label style="display:block;font-weight:600;" for="em-${esc(v.id)}">${esc(v.name)}</label><div class="muted small" style="margin:2px 0 7px;">${esc((opts.jobs && opts.jobs[v.id] || []).join(', '))}${v.phone ? ' · ' + esc(v.phone) : ''}</div>
+      <div style="display:flex;gap:8px;"><input type="email" id="em-${esc(v.id)}" data-em-in="${esc(v.id)}" placeholder="name@company.com" autocomplete="off" style="flex:1;min-width:0;font:inherit;font-size:16px;padding:9px 11px;border:1px solid var(--line);border-radius:8px;"><button type="button" class="btn btn-ghost" data-em-skip="${esc(v.id)}">Ignore</button></div></div>`).join('');
+    drawAsk(); openOverlay('emailOverlay'); const f = $('emRows').querySelector('input'); if(f) f.focus();
+  });
+}
+function drawAsk(){
+  const a = emAsk; if(!a) return;
+  a.people.forEach(v=>{ const row = $('emRows').querySelector(`[data-em-row="${CSS.escape(v.id)}"]`), off = a.skip.has(v.id), b = row.querySelector('button'), i = row.querySelector('input'); i.disabled = off; row.style.opacity = off ? .6 : 1; b.textContent = off ? 'Undo' : 'Ignore'; });
+  const left = a.people.filter(v=>!a.skip.has(v.id) && !emailOk(a.val[v.id])).length;
+  $('emGo').disabled = left > 0; $('emGo').textContent = left ? `${left} still need${left === 1 ? 's' : ''} an email or Ignore` : a.go(a.skip.size);
+}
+$('emailOverlay').addEventListener('input', e=>{ const id = e.target.dataset.emIn; if(id && emAsk){ emAsk.val[id] = e.target.value.trim(); drawAsk(); } });
+$('emailOverlay').addEventListener('keydown', e=>{ if(e.key === 'Enter' && e.target.dataset.emIn && !$('emGo').disabled) $('emGo').click(); });
+$('emailOverlay').addEventListener('click', async e=>{
+  const k = e.target.closest('[data-em-skip]'), b = e.target.closest('[data-em]'), a = emAsk; if(!a) return;
+  if(k){ a.skip.has(k.dataset.emSkip) ? a.skip.delete(k.dataset.emSkip) : a.skip.add(k.dataset.emSkip); drawAsk(); return; }
+  if(!b) return;
+  if(b.dataset.em === 'cancel'){ emAsk = null; closeOverlay('emailOverlay'); a.done(false); return; }
+  if($('emGo').disabled) return; $('emGo').disabled = true; $('emGo').textContent = 'Saving…';
+  for(const v of a.people) if(!a.skip.has(v.id)){ if(await save(subsCol.doc(v.id).set({ email: a.val[v.id] }, { merge: true }))) v.email = a.val[v.id]; else { drawAsk(); return; } }
+  emAsk = null; closeOverlay('emailOverlay'); a.done(true);
+});
+// a vendor just put on a job of a house that was already sent: they'd be emailed right away, so ask for the email then too
+async function askForNewVendor(schedId, taskId, subId){
+  const v = subs.find(x=>x.id === subId), sc = schedules.find(x=>x.id === schedId), t = sc && (sc.tasks || []).find(x=>x.id === taskId);
+  if(!v || String(v.email || '').trim() || emailsPaused) return;
+  const ok = await askEmails([v], { jobs: { [subId]: [t ? t.title : ''] }, lede: 'They were put on the job, but the hub can\'t email them about it. Add an email to send it now, or press Ignore.', go: n=>n ? 'Done' : 'Save and email them' });
+  if(ok && v.email) await save(schedCol.doc(schedId).update({ askNow: { at: new Date().toISOString(), subIds: [subId], taskIds: [taskId], force: true } }));
+}
 $('sendSubsBtn').addEventListener('click', async ()=>{
   const sched = openSchedule();
   if(!sched) return;
@@ -2624,13 +2672,16 @@ $('sendSubsBtn').addEventListener('click', async ()=>{
     (t.subIds||[]).forEach(id=>{ if(((t.confirm && t.confirm[id]) || 'pending') === 'pending') ids.add(id); });
   });
   const people = [...ids].map(id=>subs.find(s=>s.id===id)).filter(Boolean);
-  const noEmail = people.filter(s=>!s.email).map(s=>s.name);
-  const willGet = people.length - noEmail.length;
+  const missing = people.filter(s=>!String(s.email || '').trim());
   if(!people.length){ alert('Nothing to send — every sub on this house has already answered, or no tasks have a sub assigned.'); return; }
-  let msg = `Email ${willGet} sub${willGet===1?'':'s'} their jobs for this house so they can confirm?`;
-  if(noEmail.length) msg += `\n\nThese have no email address on the Vendors tab and will be skipped:\n• ${noEmail.join('\n• ')}`;
+  let msg = `Email ${people.length} sub${people.length===1?'':'s'} their jobs for this house so they can confirm?`;
   if(emailsPaused) msg = 'Emails to subs are switched OFF in Admin Settings, so nobody will be emailed.\n\nShare this house with subs anyway? They would be able to see it from their link.';
-  if(!confirm(msg)) return;
+  if(missing.length && !emailsPaused){
+    const jobs = {}; missing.forEach(v=>{ jobs[v.id] = (sched.tasks||[]).filter(t=>!t.done && t.start && t.end >= today && (t.subIds||[]).includes(v.id) && ((t.confirm && t.confirm[v.id]) || 'pending') === 'pending').map(t=>t.title); });
+    const emails = n=>`${n} vendor${n === 1 ? '' : 's'}`;
+    if(!await askEmails(missing, { jobs, lede: 'Add an email and it\'s saved on the vendor for next time. Ignore sends to everyone else without them.', go: skipped=>people.length - skipped ? `Send to ${emails(people.length - skipped)}` : 'Share without emailing anyone' })) return;
+  }
+  else if(!confirm(msg)) return;
   const now = new Date().toISOString();
   // the first send keeps a copy of the dates as the original plan
   const laidNow = layoutTasks(sched.startDate, sched.tasks || []);
